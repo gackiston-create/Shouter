@@ -142,6 +142,37 @@ for action in list(bpy.data.actions):
 assert kept_actions, "No safe locomotion/stance animations survived filtering"
 assert not any(any(token in n.lower() for token in ("shoot", "fire", "reload", "pistol", "rifle", "punch", "hit", "death", "attack", "grenade", "sword")) for n in kept_actions), "Combat animation leaked into the retained clip list"
 
+# Bind the visor to the head before posing so it follows the selected preview animation.
+for obj in (mask_backing, mask_checker):
+    world = obj.matrix_world.copy()
+    obj.parent = armature
+    obj.parent_type = "BONE"
+    obj.parent_bone = head_bone.name
+    obj.matrix_world = world
+
+# Never render the first imported clip blindly: the first clip can be Crouch idle.
+idle_action = next((a for a in bpy.data.actions if a.name.lower() == "idle"), None)
+if idle_action is None:
+    idle_action = next((a for a in bpy.data.actions
+                        if "idle" in a.name.lower() and "crouch" not in a.name.lower()), None)
+assert idle_action is not None, "A neutral Idle animation is required for the character review render"
+armature.animation_data_create()
+armature.animation_data.action = idle_action
+preview_frame = int(round((idle_action.frame_range[0] + idle_action.frame_range[1]) * 0.5))
+scene = bpy.context.scene
+scene.frame_set(preview_frame)
+bpy.context.view_layer.update()
+
+# Recalculate framing from the posed character, not the bind pose.
+depsgraph = bpy.context.evaluated_depsgraph_get()
+points = []
+for obj in meshes:
+    evaluated = obj.evaluated_get(depsgraph)
+    points.extend(evaluated.matrix_world @ Vector(corner) for corner in evaluated.bound_box)
+minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+center = (minimum + maximum) * 0.5
+
 # Render a review image from the character's true front axis.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE"
@@ -209,14 +240,6 @@ print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 for obj in (camera, key, fill):
     bpy.data.objects.remove(obj, do_unlink=True)
 
-# Preserve the visor world placement while binding both pieces to the head bone.
-for obj in (mask_backing, mask_checker):
-    world = obj.matrix_world.copy()
-    obj.parent = armature
-    obj.parent_type = "BONE"
-    obj.parent_bone = head_bone.name
-    obj.matrix_world = world
-
 bpy.ops.object.select_all(action="DESELECT")
 for obj in meshes + [armature, mask_backing, mask_checker]:
     obj.select_set(True)
@@ -265,6 +288,7 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
     report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
     report.write("FACE_MASK=rounded checkerboard visor parented to head bone\n")
+    report.write("PREVIEW_ACTION=" + idle_action.name + " FRAME=" + str(preview_frame) + "\n")
     report.write("FBX_BYTES=" + str(os.path.getsize(fbx_path)) + "\n")
 
 print("SHOUTER_FIELD_OPERATOR_BLENDER_OK")
