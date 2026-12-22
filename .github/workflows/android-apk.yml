@@ -69,8 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup \\
-            --python tools/blender/process_field_operator.py
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_field_operator.py
           test -s artifacts/FieldOperator.fbx
           test -s artifacts/FieldOperator-preview.png
           cp artifacts/FieldOperator.fbx Assets/Characters/FieldOperator.fbx
