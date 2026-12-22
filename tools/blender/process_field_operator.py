@@ -154,10 +154,13 @@ scene.world.color = (0.012, 0.016, 0.022)
 
 bpy.ops.object.camera_add(location=center + forward * (3.2 * scale) + up * (0.16 * scale))
 camera = bpy.context.object
-camera.data.lens = 58
+camera.data.lens = 50
 # Keep the preview horizon aligned to the rig's own basis. A global-Y up hint
 # can roll a correctly oriented humanoid into an overhead-looking preview after GLB axis conversion.
-camera_basis = Matrix((right, up, -forward)).transposed()
+# A Blender camera's local +Z axis points backward, away from its view.
+# The world-space basis therefore uses the rig's +forward vector as camera +Z.
+# Negating it creates a reflection (determinant -1), not a valid camera rotation.
+camera_basis = Matrix((right, up, forward)).transposed()
 camera.rotation_euler = camera_basis.to_euler()
 scene.camera = camera
 
@@ -176,6 +179,29 @@ fill.rotation_euler = (center - fill.location).to_track_quat("-Z", "Y").to_euler
 
 scene.render.filepath = os.path.join(output_dir, "FieldOperator-preview.png")
 bpy.ops.render.render(write_still=True)
+
+# Reject blank/dark preview renders instead of uploading them as a valid character review.
+preview_image = bpy.data.images.load(scene.render.filepath, check_existing=False)
+preview_pixels = preview_image.pixels
+pixel_count = len(preview_pixels) // 4
+luminance_sum = 0.0
+luminance_squared_sum = 0.0
+for i in range(0, len(preview_pixels), 4):
+    luminance = (0.2126 * preview_pixels[i] +
+                 0.7152 * preview_pixels[i + 1] +
+                 0.0722 * preview_pixels[i + 2])
+    luminance_sum += luminance
+    luminance_squared_sum += luminance * luminance
+mean_luminance = luminance_sum / max(pixel_count, 1)
+luminance_variance = max(0.0, luminance_squared_sum / max(pixel_count, 1) -
+                         mean_luminance * mean_luminance)
+luminance_stddev = luminance_variance ** 0.5
+bpy.data.images.remove(preview_image)
+if luminance_stddev < 0.025:
+    raise RuntimeError(
+        f"Character preview is effectively blank (luminance stddev={luminance_stddev:.5f})"
+    )
+print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 
 for obj in (camera, key, fill):
     bpy.data.objects.remove(obj, do_unlink=True)
