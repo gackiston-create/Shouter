@@ -54,6 +54,16 @@ jobs:
           ./vendor/ara3dgen/node_modules/.bin/tsx tools/character/export_field_operator.ts
           test -s artifacts/FieldOperator.glb
 
+      - name: Upload source character and generation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Source
+          path: |
+            artifacts/FieldOperator.glb
+            artifacts/FieldOperator-report.txt
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Setup Blender
         id: blender
         uses: ./.github/actions/setup-blender
