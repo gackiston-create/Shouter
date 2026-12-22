@@ -7,7 +7,7 @@ namespace Shouter.Gameplay
     {
         [SerializeField] private FirstPersonExplorer explorer;
         [SerializeField] private float moveRadius = 90f;
-        [SerializeField] private float lookScale = 0.16f;
+        [SerializeField] private float lookScale = 1.5f;
         private int moveFinger = -1;
         private int lookFinger = -1;
         private Vector2 moveOrigin;
