@@ -24,9 +24,17 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - Built-in CharacterController for predictable mobile movement.
 - Runtime-generated environment and targets to keep the initial repository asset-light.
 - Legacy input enabled for broad compatibility; touch input is handled directly.
-- GitHub Actions + GameCI for reproducible CI builds. Personal Unity licenses additionally require the UNITY_LICENSE secret; email/password alone are not sufficient for the documented GameCI personal-license flow.
+- GitHub Actions + GameCI v6 for reproducible CI builds. On the tested v6 path, Unity Personal authenticated and created an entitlement license using UNITY_EMAIL + UNITY_PASSWORD without a UNITY_LICENSE secret. The older v4 workflow failed at activation with no ULF/serial.
+
+## CI licensing/build investigation (2026-12-22)
+- [x] Tested the supplied minimal GameCI v6 workflow on isolated branch `ci/test-email-password-only-v6` with only `UNITY_EMAIL` and `UNITY_PASSWORD`.
+- [x] Unity Personal account login and entitlement activation succeeded without `UNITY_LICENSE` (`UnityEntitlementLicense.xml` was updated by the entitlement flow).
+- [x] Confirmed the minimal YAML is insufficient for this repository: generic build fails with `Cannot build untitled scene` because Shouter generates its first scene through a custom editor build method.
+- [x] Updated the project's Android workflow to GameCI v6 and retained `Shouter.Editor.ShouterBuild.BuildAndroid`, `manualExit`, APK export and artifact upload.
+- [ ] Complete the custom-method v6 Android build and verify the uploaded APK artifact. Experimental run #2 was still in progress at the time of this update; do not mark M2/M3 complete until a successful artifact is confirmed.
 
 ## Current validation status
 - Repository and branch inventory inspected.
 - Unity Editor/Android module are not installed in the current execution environment.
-- CI compilation/build remains pending; no APK is claimed until a successful workflow artifact is verified.
+- Unity Personal entitlement activation without `UNITY_LICENSE` is validated on GameCI v6.
+- Android APK build remains pending; no APK is claimed until a successful workflow artifact is verified.
