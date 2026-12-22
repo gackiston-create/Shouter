@@ -5,6 +5,7 @@ on:
     branches:
       - main
     paths:
+      - ".github/actions/setup-blender/action.yml"
       - ".github/workflows/blender-toolchain.yml"
       - ".github/workflows/blender-integration-test.yml"
       - "tools/blender/smoke_test.py"
@@ -15,7 +16,32 @@ permissions:
 
 jobs:
   validate-shared-toolchain:
-    uses: gackiston-create/Shouter/.github/workflows/blender-toolchain.yml@main
-    with:
-      blender-version: "5.2.5"
-      smoke-script: "tools/blender/smoke_test.py"
+    name: Verify the one-step Blender connection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Connect shared Blender
+        id: setup-blender
+        uses: ./.github/actions/setup-blender
+        with:
+          blender-version: "5.2.5"
+
+      - name: Run Blender smoke test
+        env:
+          BLENDER_PATH: ${{ steps.setup-blender.outputs.blender-path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          "${BLENDER_PATH}" --background --factory-startup --python tools/blender/smoke_test.py
+
+      - name: Upload Blender validation outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: shouter-blender-validation-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7

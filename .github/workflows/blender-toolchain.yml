@@ -26,50 +26,22 @@ jobs:
       - name: Check out calling branch
         uses: actions/checkout@v4
 
-      - name: Install runtime libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
-            libegl1 libgl1 libxrender1 libxext6 libxi6 libxkbcommon0 libsm6 libglib2.0-0
-
-      - name: Restore shared Blender cache
-        uses: actions/cache@v4
+      - name: Connect shared Blender
+        id: setup-blender
+        uses: gackiston-create/Shouter/.github/actions/setup-blender@main
         with:
-          path: ${{ runner.temp }}/shouter-blender-${{ inputs.blender-version }}
-          key: blender-${{ runner.os }}-${{ runner.arch }}-${{ inputs.blender-version }}-v1
-
-      - name: Download and verify Blender when cache is empty
-        env:
-          BLENDER_VERSION: ${{ inputs.blender-version }}
-          BLENDER_DIR: ${{ runner.temp }}/shouter-blender-${{ inputs.blender-version }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          BLENDER_MINOR="${BLENDER_VERSION%.*}"
-          ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
-          BASE_URL="https://download.blender.org/release/Blender${BLENDER_MINOR}"
-          if [[ ! -x "${BLENDER_DIR}/blender" ]]; then
-            mkdir -p "${BLENDER_DIR}" "${RUNNER_TEMP}/blender-download"
-            curl -fL "${BASE_URL}/${ARCHIVE}" -o "${RUNNER_TEMP}/blender-download/${ARCHIVE}"
-            curl -fL "${BASE_URL}/blender-${BLENDER_VERSION}.sha256" -o "${RUNNER_TEMP}/blender-download/checksums.sha256"
-            EXPECTED="$(awk -v file="${ARCHIVE}" '$2 == file || $2 == "*"file {print $1; exit}' "${RUNNER_TEMP}/blender-download/checksums.sha256")"
-            test -n "${EXPECTED}"
-            echo "${EXPECTED}  ${RUNNER_TEMP}/blender-download/${ARCHIVE}" | sha256sum --check -
-            tar -xf "${RUNNER_TEMP}/blender-download/${ARCHIVE}" -C "${BLENDER_DIR}" --strip-components=1
-          fi
-          "${BLENDER_DIR}/blender" --version
-          "${BLENDER_DIR}/blender" --background --factory-startup --python-expr "import bpy; print('SHOUTER_BLENDER_READY=' + bpy.app.version_string)"
+          blender-version: ${{ inputs.blender-version }}
 
       - name: Run Blender task
         env:
-          BLENDER_DIR: ${{ runner.temp }}/shouter-blender-${{ inputs.blender-version }}
+          BLENDER_PATH: ${{ steps.setup-blender.outputs.blender-path }}
           BLENDER_SCRIPT: ${{ inputs.smoke-script }}
         shell: bash
         run: |
           set -euo pipefail
           test -f "${BLENDER_SCRIPT}"
           mkdir -p artifacts
-          "${BLENDER_DIR}/blender" --background --factory-startup --python "${BLENDER_SCRIPT}"
+          "${BLENDER_PATH}" --background --factory-startup --python "${BLENDER_SCRIPT}"
 
       - name: Upload Blender outputs
         uses: actions/upload-artifact@v4
