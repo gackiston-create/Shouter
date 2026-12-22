@@ -246,7 +246,7 @@ namespace Shouter.Gameplay
             // Two-thumb layout: frequent actions sit in the right thumb zone,
             // with generous hit areas and separation from the screen edge.
             float secondaryW = 92f * scale;
-            float secondaryH = 72f * scale;
+            float secondaryH = 80f * scale;
             float gap = 16f * scale;
             float fireW = 122f * scale;
             float fireH = 116f * scale;
