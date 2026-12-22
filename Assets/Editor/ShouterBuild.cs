@@ -85,8 +85,68 @@ namespace Shouter.Editor
 
             if (GraphicsSettings.currentRenderPipeline != pipeline)
                 throw new InvalidOperationException("The Shouter URP asset was not selected as the active render pipeline.");
+
+            EnsureRuntimeShadersIncluded();
             Debug.Log("SHOUTER_RENDER_PIPELINE=URP asset=" + pipeline.name +
                 " renderer=" + pipeline.scriptableRenderer.GetType().Name);
+        }
+
+        private static void EnsureRuntimeShadersIncluded()
+        {
+            // RuntimeWorldBuilder creates materials with Shader.Find. Unity can strip
+            // shaders that are only looked up by name, leaving Android builds magenta.
+            // Keep only the small URP shaders this scene actually creates at runtime.
+            string[] requiredShaders =
+            {
+                "Universal Render Pipeline/Lit",
+                "Universal Render Pipeline/Simple Lit",
+                "Universal Render Pipeline/Unlit",
+                "Universal Render Pipeline/Particles/Unlit"
+            };
+
+            var graphicsSettings = AssetDatabase.LoadAssetAtPath<GraphicsSettings>(
+                "ProjectSettings/GraphicsSettings.asset");
+            if (!graphicsSettings)
+                throw new InvalidOperationException("Unity GraphicsSettings asset is unavailable.");
+
+            var serialized = new SerializedObject(graphicsSettings);
+            var included = serialized.FindProperty("m_AlwaysIncludedShaders");
+            if (included == null || !included.isArray)
+                throw new InvalidOperationException("Always Included Shaders setting is unavailable.");
+
+            foreach (string shaderName in requiredShaders)
+            {
+                var shader = Shader.Find(shaderName);
+                if (!shader)
+                {
+                    if (shaderName == "Universal Render Pipeline/Lit")
+                        throw new InvalidOperationException("Required URP Lit shader was not found: " + shaderName);
+                    Debug.LogWarning("Optional runtime shader not found: " + shaderName);
+                    continue;
+                }
+
+                bool alreadyIncluded = false;
+                for (int i = 0; i < included.arraySize; i++)
+                {
+                    if (included.GetArrayElementAtIndex(i).objectReferenceValue == shader)
+                    {
+                        alreadyIncluded = true;
+                        break;
+                    }
+                }
+
+                if (!alreadyIncluded)
+                {
+                    int index = included.arraySize;
+                    included.InsertArrayElementAtIndex(index);
+                    included.GetArrayElementAtIndex(index).objectReferenceValue = shader;
+                    Debug.Log("SHOUTER_SHADER_ALWAYS_INCLUDED=" + shaderName);
+                }
+            }
+
+            serialized.ApplyModifiedProperties();
+            EditorUtility.SetDirty(graphicsSettings);
+            AssetDatabase.SaveAssets();
         }
 
         public static void ValidateProject()
