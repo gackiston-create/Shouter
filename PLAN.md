@@ -152,7 +152,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Changed HUD scaling to account for physical screen density as well as resolution, and increased control spacing to 16 scaled pixels so high-DPI phones do not inherit undersized touch targets. Secondary action height is 80 scaled pixels; density scaling now reaches 2.4x on high-density phones and is capped by available landscape height so the 48dp target is preserved where the physical screen can accommodate it.
 - [x] Replaced the default square Unity button skin with a custom rounded, nine-slice-friendly HUD texture so the action cluster has a deliberate visual hierarchy instead of stock rectangular controls.
 - [x] Reworked the primary mobile action into a large circular FIRE control with a separate circular RELOAD control, while keeping Sprint/Crouch in a secondary column. Hit testing uses the same computed rectangles as the visible controls.
-- [x] Moved the mobile ammunition readout to the lower-center information lane so it no longer competes with the right-thumb action cluster or left movement joystick.
+- [x] Moved the mobile ammunition readout to the top-center information lane so it stays clear of the thumb controls even on compact landscape screens.
 - [x] Fixed touch ownership: the look-input bridge now excludes the exact HUD button hit rectangles instead of reserving only a small lower-right corner, preventing Sprint/Crouch/Reload presses from also rotating the camera.
 
 - [ ] Verify gameplay geometry, lighting, character visibility, and touch interaction before producing another user-facing APK.
