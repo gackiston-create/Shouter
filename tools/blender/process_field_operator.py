@@ -24,7 +24,7 @@ vertex_count = 0
 for obj in meshes:
     vertex_count += len(obj.data.vertices)
     evaluated = obj.evaluated_get(depsgraph)
-    points.extend(obj.matrix_world @ Vector(corner) for corner in evaluated.bound_box)
+    points.extend(evaluated.matrix_world @ Vector(corner) for corner in evaluated.bound_box)
 minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
 maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
 center = (minimum + maximum) * 0.5
