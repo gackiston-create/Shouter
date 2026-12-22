@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace Shouter.Gameplay
 {
@@ -17,6 +16,36 @@ namespace Shouter.Gameplay
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
         }
 
+
+        private static bool IsTouchOnHudControl(Vector2 screenPosition)
+        {
+            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 240f : 1f;
+            float maxFitScale = Mathf.Max(1f, Screen.height / 280f);
+            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale),
+                1f, Mathf.Min(2.4f, maxFitScale));
+
+            Rect safe = Screen.safeArea;
+            float margin = 24f * scale;
+            float secondaryW = 92f * scale;
+            float secondaryH = 80f * scale;
+            float gap = 16f * scale;
+            float fireW = 122f * scale;
+            float fireH = 116f * scale;
+            float groupW = secondaryW + gap + fireW;
+            float groupH = secondaryH + gap + fireH;
+            float left = safe.xMax - margin - groupW;
+            float top = Screen.height - safe.yMin - margin - groupH;
+
+            // Convert Unity's bottom-left touch coordinates to OnGUI's top-left space.
+            Vector2 guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            Rect sprint = new Rect(left, top, secondaryW, secondaryH);
+            Rect crouch = new Rect(left, top + secondaryH + gap, secondaryW, secondaryH);
+            Rect reload = new Rect(left + secondaryW + gap, top, fireW, secondaryH);
+            Rect fire = new Rect(left + secondaryW + gap, top + secondaryH + gap, fireW, fireH);
+            return sprint.Contains(guiPoint) || crouch.Contains(guiPoint) ||
+                   reload.Contains(guiPoint) || fire.Contains(guiPoint);
+        }
+
         private void Update()
         {
             if (!Application.isMobilePlatform || !explorer) return;
@@ -29,10 +58,10 @@ namespace Shouter.Gameplay
                         moveFinger = touch.fingerId;
                         moveOrigin = touch.position;
                     }
-                    else if (touch.position.y < Screen.height * 0.43f &&
-                             touch.position.x > Screen.width * 0.52f)
+                    else if (IsTouchOnHudControl(touch.position))
                     {
-                        // Reserve the lower-right corner for the on-screen HUD buttons.
+                        // HUD buttons own their exact hit rectangles; they must never
+                        // be interpreted as camera-look gestures.
                         continue;
                     }
                     else if (lookFinger < 0) lookFinger = touch.fingerId;
