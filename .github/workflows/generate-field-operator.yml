@@ -6,8 +6,12 @@ on:
     branches: [gameplay/bodycam-quality-slice]
     paths:
       - '.github/workflows/generate-field-operator.yml'
-      - 'tools/character/export_field_operator.ts'
+      - 'tools/character/**'
       - 'tools/blender/process_field_operator.py'
+
+concurrency:
+  group: shouter-character-assets
+  cancel-in-progress: true
 
 permissions:
   contents: read
