@@ -1,4 +1,6 @@
 #if UNITY_EDITOR
+using System;
+using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -14,14 +16,21 @@ namespace Shouter.Editor
         {
             try
             {
+                Debug.Log("SHOUTER_BUILD_STAGE=START");
                 const string scenePath = "Assets/Scenes/FirstPlayable.unity";
-                System.IO.Directory.CreateDirectory("Assets/Scenes");
-                if (!System.IO.File.Exists(scenePath))
-                {
-                    var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                    RuntimeWorldBuilder.Build();
-                    EditorSceneManager.SaveScene(scene, scenePath);
-                }
+                Directory.CreateDirectory("Assets/Scenes");
+
+                Debug.Log("SHOUTER_BUILD_STAGE=GENERATE_SCENE");
+                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                RuntimeWorldBuilder.Build();
+                ValidateGeneratedScene();
+                EditorSceneManager.SaveScene(scene, scenePath);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
+                Debug.Log("SHOUTER_BUILD_STAGE=CONFIGURE_ANDROID");
+                if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+                    throw new InvalidOperationException("Android Build Support is not installed in this Unity Editor image.");
 
                 EditorBuildSettings.scenes = new[]
                 {
@@ -34,8 +43,11 @@ namespace Shouter.Editor
                 PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+                PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
+                PlayerSettings.stripEngineCode = true;
+                PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.Medium);
 
-                System.IO.Directory.CreateDirectory("build");
+                Directory.CreateDirectory("build");
                 var options = new BuildPlayerOptions
                 {
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
@@ -43,17 +55,42 @@ namespace Shouter.Editor
                     target = BuildTarget.Android,
                     options = BuildOptions.None
                 };
+
+                Debug.Log("SHOUTER_BUILD_STAGE=BUILD_PLAYER");
                 var report = BuildPipeline.BuildPlayer(options);
+                Debug.Log($"SHOUTER_BUILD_STAGE=BUILD_FINISHED result={report.summary.result} errors={report.summary.totalErrors} warnings={report.summary.totalWarnings}");
+
                 if (report.summary.result != BuildResult.Succeeded)
-                    throw new System.Exception($"Android build failed: {report.summary.result} — {report.summary.totalErrors} errors.");
-                Debug.Log($"Shouter APK built: {report.summary.totalSize} bytes");
+                    throw new InvalidOperationException(
+                        $"Android build failed: {report.summary.result} — {report.summary.totalErrors} errors.");
+
+                var apk = new FileInfo(options.locationPathName);
+                if (!apk.Exists || apk.Length < 1024 * 1024)
+                    throw new InvalidOperationException("APK output is missing or unexpectedly small.");
+
+                Debug.Log($"SHOUTER_APK_VERIFIED path={apk.FullName} bytes={apk.Length}");
                 EditorApplication.Exit(0);
             }
-            catch (System.Exception exception)
+            catch (Exception exception)
             {
                 Debug.LogException(exception);
                 EditorApplication.Exit(1);
             }
+        }
+
+        private static void ValidateGeneratedScene()
+        {
+            var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonExplorer>();
+            var camera = UnityEngine.Object.FindFirstObjectByType<Camera>();
+            var hud = UnityEngine.Object.FindFirstObjectByType<BodycamHUD>();
+            var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
+
+            if (!player) throw new InvalidOperationException("Generated scene has no FirstPersonExplorer.");
+            if (!camera) throw new InvalidOperationException("Generated scene has no camera.");
+            if (!hud) throw new InvalidOperationException("Generated scene has no bodycam HUD.");
+            if (markers.Length < 6) throw new InvalidOperationException("Generated scene has fewer than six scan markers.");
+
+            Debug.Log($"SHOUTER_SCENE_VALIDATED markers={markers.Length} camera={camera.name}");
         }
     }
 }
