@@ -1,0 +1,112 @@
+name: Setup Blender
+description: Prepare the repository's pinned Blender runtime with a shared Actions cache.
+
+inputs:
+  blender-version:
+    description: Blender release version to use
+    required: false
+    default: "5.2.5"
+  install-system-dependencies:
+    description: Install Blender's Linux runtime libraries
+    required: false
+    default: "true"
+
+outputs:
+  blender-path:
+    description: Absolute path to the Blender executable
+    value: ${{ steps.install.outputs.blender-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Validate runner
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ "${RUNNER_OS}" != "Linux" ]]; then
+          echo "::error::Shouter's shared Blender action currently supports Linux runners."
+          exit 1
+        fi
+
+    - name: Install runtime libraries
+      if: inputs.install-system-dependencies == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get install -y --no-install-recommends \
+          libegl1 libgl1 libxrender1 libxext6 libxi6 libxkbcommon0 libsm6 libglib2.0-0
+
+    - name: Restore shared Blender cache
+      id: blender-cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/shouter-blender-${{ inputs.blender-version }}
+        key: blender-${{ runner.os }}-${{ runner.arch }}-${{ inputs.blender-version }}-v2
+
+    - name: Download and verify Blender when cache is empty
+      id: install
+      shell: bash
+      env:
+        BLENDER_VERSION: ${{ inputs.blender-version }}
+        BLENDER_DIR: ${{ runner.temp }}/shouter-blender-${{ inputs.blender-version }}
+      run: |
+        set -euo pipefail
+        BLENDER_MINOR="${BLENDER_VERSION%.*}"
+        ARCHIVE="blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+        RELEASE_PATH="release/Blender${BLENDER_MINOR}"
+        DOWNLOAD_DIR="${RUNNER_TEMP}/blender-download"
+        mkdir -p "${BLENDER_DIR}" "${DOWNLOAD_DIR}"
+
+        if [[ ! -x "${BLENDER_DIR}/blender" ]]; then
+          # Blender's official download page currently redirects Linux archives
+          # to mirror.blender.org. Keep download.blender.org as a fallback.
+          ARCHIVE_URLS=(
+            "https://mirror.blender.org/${RELEASE_PATH}/${ARCHIVE}"
+            "https://download.blender.org/${RELEASE_PATH}/${ARCHIVE}"
+          )
+          downloaded=false
+          for url in "${ARCHIVE_URLS[@]}"; do
+            if curl -fL --retry 2 --retry-all-errors --retry-delay 2 "${url}" -o "${DOWNLOAD_DIR}/${ARCHIVE}"; then
+              downloaded=true
+              break
+            fi
+          done
+          if [[ "${downloaded}" != "true" ]]; then
+            echo "::error::Unable to download Blender ${BLENDER_VERSION} from the official mirrors."
+            exit 1
+          fi
+
+          CHECKSUM_FILE="blender-${BLENDER_VERSION}.sha256"
+          CHECKSUM_URLS=(
+            "https://download.blender.org/${RELEASE_PATH}/${CHECKSUM_FILE}"
+            "https://mirror.blender.org/${RELEASE_PATH}/${CHECKSUM_FILE}"
+          )
+          checksum_downloaded=false
+          for url in "${CHECKSUM_URLS[@]}"; do
+            if curl -fL --retry 2 --retry-all-errors --retry-delay 2 "${url}" -o "${DOWNLOAD_DIR}/${CHECKSUM_FILE}"; then
+              checksum_downloaded=true
+              break
+            fi
+          done
+          if [[ "${checksum_downloaded}" != "true" ]]; then
+            echo "::error::Unable to download Blender's official SHA-256 checksum."
+            exit 1
+          fi
+
+          EXPECTED="$(awk -v file="${ARCHIVE}" '{ name=$2; sub(/^\\*/, "", name); if (name == file) { print $1; exit } }' "${DOWNLOAD_DIR}/${CHECKSUM_FILE}")"
+          if [[ -z "${EXPECTED}" ]]; then
+            echo "::error::The official checksum file does not contain ${ARCHIVE}."
+            exit 1
+          fi
+          echo "${EXPECTED}  ${DOWNLOAD_DIR}/${ARCHIVE}" | sha256sum --check -
+          tar -xf "${DOWNLOAD_DIR}/${ARCHIVE}" -C "${BLENDER_DIR}" --strip-components=1
+          rm -f "${DOWNLOAD_DIR}/${ARCHIVE}"
+        fi
+
+        "${BLENDER_DIR}/blender" --version
+        "${BLENDER_DIR}/blender" --background --factory-startup --python-expr \
+          "import bpy; actual='.'.join(map(str, bpy.app.version[:3])); expected='${BLENDER_VERSION}'; assert actual == expected, f'Expected Blender {expected}, got {actual}'; print('SHOUTER_BLENDER_READY=' + bpy.app.version_string)"
+
+        echo "blender-path=${BLENDER_DIR}/blender" >> "${GITHUB_OUTPUT}"
+        echo "BLENDER_PATH=${BLENDER_DIR}/blender" >> "${GITHUB_ENV}"
+        echo "${BLENDER_DIR}" >> "${GITHUB_PATH}"
