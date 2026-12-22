@@ -31,10 +31,11 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - [x] Unity Personal account login and entitlement activation succeeded without a `UNITY_LICENSE` secret.
 - [x] Confirmed the minimal YAML is insufficient for this repository: generic build fails with `Cannot build untitled scene` because Shouter generates its first scene through a custom editor build method.
 - [x] Configured the Android workflow to call `Shouter.Editor.ShouterBuild.BuildAndroid`, export an APK, and upload it as an artifact.
-- [x] Investigated the custom-method builds: GitHub reports the Unity Builder step as `in_progress`; setup and checkout completed, while artifact upload remains pending. Job logs are not currently retrievable from GitHub's log endpoint. No APK artifact exists for either run.
+- [x] Investigated three custom-method builds (runs `51131503227`, `51136015149`, `51137803511`): setup and checkout completed, but each remains in `Build with Unity`; upload is pending and all three runs have zero artifacts. GitHub's job-log endpoint returns `BlobNotFound` while these runs remain open.
 - [x] Main workflow has a 60-minute job timeout, but GitHub still reports the job as active after that window. The isolated experiment workflow has no explicit timeout. This is consistent with a stuck Unity Builder/runner process; the exact internal cause cannot be proven without the editor log.
 - [x] Updated the project editor pin from Unity `6000.3.0f1` with a zero revision placeholder to the official patched Unity 6.3 LTS release `6000.3.31f1` (revision `52445af23368`). Unity identifies this as the fixed 6.3 LTS version for its Android JDK security advisory.
-- [ ] Verify the new editor version resolves in GameCI and complete an Android build.
+- [x] Checked the run triggered by this version update (`51137803511`): it reached the same Unity Builder hang, so the editor patch alone did not resolve the CI stall.
+- [ ] Diagnose the Unity Builder hang using an accessible Editor.log or runner logs; current GitHub log downloads return `BlobNotFound` and the available GitHub connector has no workflow-cancel action.
 - [ ] Produce and verify the uploaded APK artifact. Do not mark M2/M3 complete until a successful build and artifact are confirmed.
 
 ## Current validation status
@@ -42,5 +43,5 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - Unity Editor/Android module are not installed in the current execution environment.
 - Unity Personal entitlement activation without a `UNITY_LICENSE` secret is validated on GameCI v6.
 - The previous custom-method jobs are stuck in the Unity Builder step and have no artifacts.
-- The latest Unity version change has been committed; its CI run must be inspected before claiming it fixed the hang.
+- The Unity version change is committed, but its run is also stuck at the Unity Builder step; do not claim the upgrade fixed the CI hang.
 - Android APK build remains pending; no APK is claimed until a successful workflow artifact is verified.
