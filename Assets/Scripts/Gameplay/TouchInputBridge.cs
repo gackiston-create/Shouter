@@ -29,19 +29,21 @@ namespace Shouter.Gameplay
             float secondaryW = 92f * scale;
             float secondaryH = 80f * scale;
             float gap = 16f * scale;
-            float fireW = 122f * scale;
-            float fireH = 116f * scale;
-            float groupW = secondaryW + gap + fireW;
-            float groupH = secondaryH + gap + fireH;
+            float fireSize = 132f * scale;
+            float reloadSize = 80f * scale;
+            float groupW = secondaryW + gap + fireSize;
+            float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
             float top = Screen.height - safe.yMin - margin - groupH;
+            float secondaryStackH = secondaryH * 2f + gap;
+            float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             // Convert Unity's bottom-left touch coordinates to OnGUI's top-left space.
             Vector2 guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
-            Rect sprint = new Rect(left, top, secondaryW, secondaryH);
-            Rect crouch = new Rect(left, top + secondaryH + gap, secondaryW, secondaryH);
-            Rect reload = new Rect(left + secondaryW + gap, top, fireW, secondaryH);
-            Rect fire = new Rect(left + secondaryW + gap, top + secondaryH + gap, fireW, fireH);
+            Rect sprint = new Rect(left, secondaryTop, secondaryW, secondaryH);
+            Rect crouch = new Rect(left, secondaryTop + secondaryH + gap, secondaryW, secondaryH);
+            Rect reload = new Rect(left + secondaryW + gap, top, reloadSize, reloadSize);
+            Rect fire = new Rect(left + secondaryW + gap, top + reloadSize + gap, fireSize, fireSize);
             return sprint.Contains(guiPoint) || crouch.Contains(guiPoint) ||
                    reload.Contains(guiPoint) || fire.Contains(guiPoint);
         }
