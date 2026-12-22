@@ -143,7 +143,7 @@ namespace Shouter.Gameplay
 
         private void DrawObjective(float scale)
         {
-            float y = Screen.height - 65f * scale;
+            float y = Application.isMobilePlatform ? 72f * scale : Screen.height - 65f * scale;
             GUI.Label(new Rect(25f * scale, y, 300f * scale, 22f * scale),
                 "FIELD TASK  /  RESONANCE SURVEY", small);
             GUI.Label(new Rect(25f * scale, y + 20f * scale, 260f * scale, 25f * scale),
@@ -159,8 +159,8 @@ namespace Shouter.Gameplay
             string state = explorer.IsCrouching ? "LOW PROFILE" :
                 explorer.IsSprinting ? "MOVE  /  FAST" :
                 explorer.IsMoving ? "MOVE  /  WALK" : "STANDING BY";
-            GUI.Label(new Rect(Screen.width - 205f * scale,
-                Screen.height - 54f * scale, 180f * scale, 24f * scale), state, small);
+            float y = Application.isMobilePlatform ? 68f * scale : Screen.height - 54f * scale;
+            GUI.Label(new Rect(Screen.width - 205f * scale, y, 180f * scale, 24f * scale), state, small);
         }
 
         private void DrawTouchButtons(float scale)
