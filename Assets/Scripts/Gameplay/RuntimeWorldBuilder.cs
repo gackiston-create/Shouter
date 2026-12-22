@@ -275,6 +275,7 @@ namespace Shouter.Gameplay
             if (!urpCamera) urpCamera = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             urpCamera.renderPostProcessing = true;
             cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<WeaponController>();
             cameraObject.AddComponent<BodycamCameraEffects>();
 
             player.AddComponent<FirstPersonExplorer>();
