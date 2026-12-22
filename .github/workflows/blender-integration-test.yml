@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - infra/blender-one-step-action
     paths:
       - ".github/actions/setup-blender/action.yml"
       - ".github/workflows/blender-toolchain.yml"
