@@ -115,3 +115,12 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Successfully generated the CC0 field-operator FBX (about 8.1 MB) with a 66-bone rig, seven locomotion/stance clips, and a head-bone-bound pixelated privacy mask.
 - [ ] Improve the character review camera framing: the current preview crops the lower body, so it is not sufficient for full-body visual acceptance.
 - [ ] Re-run the serialized Android pipeline and confirm Unity licensing, C# compilation, scene validation, and APK upload.
+
+
+## Preview review correction (2026-12-22)
+- [x] Downloaded and inspected the generated character review image instead of accepting it from a successful Blender exit code alone.
+- [x] Rejected the first preview: the camera's global-Y up hint produced an overhead/rolled composition that did not show a usable full-body front view. The model/FBX is not visually accepted yet.
+- [x] Updated the preview camera to use the humanoid rig's own right/up/forward basis and added those axes to the Blender report for diagnosis.
+- [ ] Rebuild the character preview and verify a clear, upright, full-body front view with the pixelated visor visible.
+- [ ] Inspect Unity Humanoid import and actual in-scene animation before accepting the opponent model.
+- [ ] The currently running Android build (run 51148900858) has reached Unity's build step but has not yet produced diagnostics or an APK artifact. A follow-up run for the preview-camera correction is queued by the repository's serialized Unity workflow.
