@@ -73,9 +73,6 @@ def make_mask_piece(name, dimensions_local, location, material, bevel_width):
     bevel.profile = 0.5
     normal = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
     normal.keep_sharp = True
-    obj.parent = armature
-    obj.parent_type = "BONE"
-    obj.parent_bone = head_bone.name
     return obj
 
 backing_mat = bpy.data.materials.new("Shouter_Mask_Dark_Rim")
