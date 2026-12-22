@@ -72,9 +72,12 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 - [x] Tested a CC0 rigged human download source in Blender; its download endpoint explicitly rejected bulk downloads and returned a block page instead of a model. No restriction was bypassed and the invalid file was not used.
 - [x] Switched to an open-source, reproducible MakeHuman CC0 character-generation pipeline (MIT generator code pinned to commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`). The selected adult field-operator preset exports only idle/walk/run/backward/strafe/crouch clips; combat clips and props are excluded.
 - [x] Added Blender processing to add a rounded checkerboard privacy mask bound to the head bone and export a Unity-ready FBX. The mask texture is packed for FBX compatibility.
+- [x] Added a Unity Humanoid FBX postprocessor that enables looping only for safe locomotion/stance clips.
+- [x] Added an animator-driven patrol component for a non-combat field operator; it remains unattached until the FBX is reviewed and imported successfully.
 - [ ] Inspect generated character preview, rig, retained clips, and FBX import in Unity before adding it to the scene.
-- [ ] Unity compile and Android build validation; the current branch run must finish and produce logs/APK before claiming success.
+- [ ] Unity compile and Android build validation; the latest branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
+- [ ] Current Android run is using the Unity Editor log capture path; previous bodycam branch attempts were cancelled by the branch concurrency guard as newer commits arrived.
 
 ## Human character asset provenance
 - Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
