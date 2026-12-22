@@ -77,7 +77,8 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 - [x] Generated the first CC0 character GLB successfully: 40,612 triangles, 1.778 m source height, 65-bone game rig, 4.82 MB GLB, and seven selected locomotion/stance clips.
 - [x] First Blender processing attempt exposed an axis assumption error (the imported character's rig basis did not match the assumed Blender Z-up orientation). The script now derives up/front/right from the source rig basis before placing the head-bound mosaic; no incorrect FBX was accepted.
 - [ ] Inspect generated character preview, rig, retained clips, and FBX import in Unity before adding it to the scene.
-- [ ] Unity compile and scene validation workflow is running independently of Android IL2CPP; its completion/log will isolate C# or scene-generation problems.
+- [x] Unity compile validation isolated the earlier stall: the project had not enabled the built-in Animation module, so `Animator` could not resolve. Enabled `com.unity.modules.animation` plus the required IMGUI and ParticleSystem modules used by the new HUD and dust system.
+- [ ] Re-run Unity compile and scene validation to confirm the module fix and catch any remaining compiler issues.
 - [ ] Unity compile and Android build validation; the latest branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
 - [ ] Current Android run is using the Unity Editor log capture path; previous bodycam branch attempts were cancelled by the branch concurrency guard as newer commits arrived.
