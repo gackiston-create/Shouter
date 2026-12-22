@@ -29,9 +29,10 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: Android
-          buildsPath: build
-          buildName: Shouter
-          androidAppBundle: false
+          unityVersion: auto
+          buildMethod: Shouter.Editor.ShouterBuild.BuildAndroid
+          manualExit: true
+          androidExportType: androidPackage
           allowDirtyBuild: true
 
       - name: Upload APK
