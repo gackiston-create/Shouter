@@ -18,6 +18,8 @@ const params: HumanParams = {
   animations: true,
   rig: 'game',
   faceBones: false,
+  restPose: 'T',
+  weapon: 'none',
 };
 
 const character = await buildHuman(lib, params);
