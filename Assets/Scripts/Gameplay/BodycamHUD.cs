@@ -60,7 +60,9 @@ namespace Shouter.Gameplay
             // Scale for both render resolution and physical touch density. A
             // resolution-only scale made controls too small on high-DPI phones.
             float dpiScale = Screen.dpi > 0f ? Screen.dpi / 240f : 1f;
-            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale), 1f, 1.8f);
+            float maxFitScale = Mathf.Max(1f, Screen.height / 280f);
+            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale),
+                1f, Mathf.Min(2.4f, maxFitScale));
             EnsureStyles(scale);
 
             DrawRect(new Rect(0, 0, Screen.width, 9f * scale), new Color(0f, 0f, 0f, 0.72f));
