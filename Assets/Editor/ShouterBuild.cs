@@ -14,23 +14,33 @@ namespace Shouter.Editor
 {
     public static class ShouterBuild
     {
+        public static void CreateFirstPlayableScene()
+        {
+            const string scenePath = "Assets/Scenes/FirstPlayable.unity";
+            Directory.CreateDirectory("Assets/Scenes");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            CleanupGeneratedAssets();
+            RuntimeWorldBuilder.Build();
+            PersistGeneratedAssets();
+            ValidateGeneratedScene();
+            EditorSceneManager.SaveScene(scene, scenePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(scenePath, true)
+            };
+            Debug.Log("Shouter first playable scene generated and validated.");
+        }
+
         public static void BuildAndroid()
         {
             try
             {
                 Debug.Log("SHOUTER_BUILD_STAGE=START");
                 const string scenePath = "Assets/Scenes/FirstPlayable.unity";
-                Directory.CreateDirectory("Assets/Scenes");
-
-                Debug.Log("SHOUTER_BUILD_STAGE=GENERATE_SCENE");
-                var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-                CleanupGeneratedAssets();
-                RuntimeWorldBuilder.Build();
-                PersistGeneratedAssets();
-                ValidateGeneratedScene();
-                EditorSceneManager.SaveScene(scene, scenePath);
-                AssetDatabase.SaveAssets();
-                AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+                CreateFirstPlayableScene();
 
                 Debug.Log("SHOUTER_BUILD_STAGE=CONFIGURE_ANDROID");
                 if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
