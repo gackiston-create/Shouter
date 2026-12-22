@@ -182,14 +182,17 @@ bpy.ops.render.render(write_still=True)
 
 # Reject blank/dark preview renders instead of uploading them as a valid character review.
 preview_image = bpy.data.images.load(scene.render.filepath, check_existing=False)
-preview_pixels = preview_image.pixels
-pixel_count = len(preview_pixels) // 4
+from array import array
+pixel_count = len(preview_image.pixels) // 4
+pixel_data = array('f', [0.0]) * (pixel_count * 4)
+preview_image.pixels.foreach_get(pixel_data)
+print("SHOUTER_PREVIEW_PIXEL_SCAN count=" + str(pixel_count))
 luminance_sum = 0.0
 luminance_squared_sum = 0.0
-for i in range(0, len(preview_pixels), 4):
-    luminance = (0.2126 * preview_pixels[i] +
-                 0.7152 * preview_pixels[i + 1] +
-                 0.0722 * preview_pixels[i + 2])
+for i in range(0, len(pixel_data), 4):
+    luminance = (0.2126 * pixel_data[i] +
+                 0.7152 * pixel_data[i + 1] +
+                 0.0722 * pixel_data[i + 2])
     luminance_sum += luminance
     luminance_squared_sum += luminance * luminance
 mean_luminance = luminance_sum / max(pixel_count, 1)
