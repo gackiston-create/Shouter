@@ -155,7 +155,10 @@ scene.world.color = (0.012, 0.016, 0.022)
 bpy.ops.object.camera_add(location=center + forward * (3.2 * scale) + up * (0.16 * scale))
 camera = bpy.context.object
 camera.data.lens = 58
-camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+# Keep the preview horizon aligned to the rig's own basis. A global-Y up hint
+# can roll a correctly oriented humanoid into an overhead-looking preview after GLB axis conversion.
+camera_basis = Matrix((right, up, -forward)).transposed()
+camera.rotation_euler = camera_basis.to_euler()
 scene.camera = camera
 
 bpy.ops.object.light_add(type="AREA", location=center + right * (2.2 * scale) + forward * (2.6 * scale) + up * (2.7 * scale))
@@ -220,6 +223,10 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("SOURCE=3d-gen-TU + MakeHuman CC0 1.0\n")
     report.write("BLENDER_VERSION=" + bpy.app.version_string + "\n")
     report.write("DIMENSIONS_METRES=" + repr(tuple(dimensions)) + "\n")
+    report.write("RIG_RIGHT_WORLD=" + repr(tuple(right)) + "\n")
+    report.write("RIG_UP_WORLD=" + repr(tuple(up)) + "\n")
+    report.write("RIG_FORWARD_WORLD=" + repr(tuple(forward)) + "\n")
+    report.write("PROJECTED_HEIGHT_METRES=" + str(height_world) + "\n")
     report.write("HEIGHT_METRES=" + str(height_world) + "\n")
     report.write("MESH_OBJECTS=" + str(len(meshes)) + "\n")
     report.write("VERTICES=" + str(vertex_count) + "\n")
