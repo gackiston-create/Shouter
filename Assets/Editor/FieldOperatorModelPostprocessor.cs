@@ -25,6 +25,20 @@ namespace Shouter.Editor
             importer.importLights = false;
         }
 
+        private void OnPostprocessMaterial(UnityEngine.Material material)
+        {
+            if (!IsFieldOperator || !material) return;
+            var shader = UnityEngine.Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) return;
+
+            var baseTexture = material.HasProperty("_MainTex") ? material.GetTexture("_MainTex") : null;
+            var baseColor = material.HasProperty("_Color") ? material.GetColor("_Color") : UnityEngine.Color.white;
+            material.shader = shader;
+            if (baseTexture) material.SetTexture("_BaseMap", baseTexture);
+            material.SetColor("_BaseColor", baseColor);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.42f);
+        }
+
         private void OnPreprocessAnimation()
         {
             if (!IsFieldOperator) return;
