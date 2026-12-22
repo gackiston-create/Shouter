@@ -52,6 +52,12 @@ namespace Shouter.Gameplay
             controller = GetComponent<CharacterController>();
             if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
             TotalTargets = FindObjectsByType<ScanTarget>(FindObjectsSortMode.None).Length;
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;
+                QualitySettings.vSyncCount = 0;
+                Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            }
             if (playerCamera)
                 cameraHeight = playerCamera.transform.localPosition.y;
             Cursor.lockState = CursorLockMode.Locked;
