@@ -48,7 +48,7 @@ if head_axis.dot((maximum - minimum).normalized()) < 0:
 up = head_axis
 height_world = max(p.dot(up) for p in points) - min(p.dot(up) for p in points)
 scale = height_world / 1.778
-assert 0.75 < scale < 1.3, f"Unexpected character height: {height_world:.3f}m (bounds {tuple(dimensions)})"
+assert 0.5 < scale < 2.0, f"Unexpected character scale ratio: {scale:.3f} (height {height_world:.3f}, bounds {tuple(dimensions)})"
 
 # Project the rig's forward axis onto the ground plane; if it is parallel to up,
 # use the strongest remaining horizontal armature axis.
@@ -274,7 +274,7 @@ bpy.ops.export_scene.fbx(
     filepath=fbx_path,
     use_selection=True,
     object_types={"ARMATURE", "MESH"},
-    global_scale=1.0,
+    global_scale=1.0 / scale,
     apply_unit_scale=True,
     apply_scale_options="FBX_SCALE_ALL",
     axis_forward="-Z",
@@ -303,8 +303,8 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("RIG_RIGHT_WORLD=" + repr(tuple(right)) + "\n")
     report.write("RIG_UP_WORLD=" + repr(tuple(up)) + "\n")
     report.write("RIG_FORWARD_WORLD=" + repr(tuple(forward)) + "\n")
-    report.write("PROJECTED_HEIGHT_METRES=" + str(height_world) + "\n")
-    report.write("HEIGHT_METRES=" + str(height_world) + "\n")
+    report.write("PROJECTED_HEIGHT_METRES=" + str(height_world / scale) + "\n")
+    report.write("HEIGHT_METRES=" + str(height_world / scale) + "\n")
     report.write("MESH_OBJECTS=" + str(len(meshes)) + "\n")
     report.write("VERTICES=" + str(vertex_count) + "\n")
     report.write("ARMATURE=" + armature.name + "\n")
