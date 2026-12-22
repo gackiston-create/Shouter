@@ -6,6 +6,9 @@ on:
     branches: [gameplay/bodycam-quality-slice]
     paths:
       - '.github/workflows/unity-validation.yml'
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
 
 concurrency:
   group: shouter-unity-validation
