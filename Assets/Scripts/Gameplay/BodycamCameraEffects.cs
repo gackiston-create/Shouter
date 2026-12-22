@@ -16,7 +16,6 @@ namespace Shouter.Gameplay
         private float fovVelocity;
         private float rollVelocity;
         private float currentRoll;
-        private Quaternion lookRotation;
         private Vector3 basePosition;
 
         private void Awake()
@@ -26,7 +25,6 @@ namespace Shouter.Gameplay
             if (bodyCamera)
             {
                 basePosition = bodyCamera.transform.localPosition;
-                lookRotation = bodyCamera.transform.localRotation;
             }
         }
 
@@ -56,7 +54,8 @@ namespace Shouter.Gameplay
             local.z = basePosition.z;
             bodyCamera.transform.localPosition = local;
 
-            Quaternion target = lookRotation * Quaternion.Euler(
+            Quaternion currentLook = bodyCamera.transform.localRotation;
+            Quaternion target = currentLook * Quaternion.Euler(
                 -Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f),
                 0f,
                 currentRoll);
@@ -66,12 +65,6 @@ namespace Shouter.Gameplay
             float targetFov = explorer.IsSprinting ? 84f : 79f;
             bodyCamera.fieldOfView = Mathf.SmoothDamp(
                 bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.28f);
-        }
-
-        public void SetBasePose(Vector3 position, Quaternion rotation)
-        {
-            basePosition = position;
-            lookRotation = rotation;
         }
     }
 }
