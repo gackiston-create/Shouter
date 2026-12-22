@@ -74,10 +74,14 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 - [x] Added Blender processing to add a rounded checkerboard privacy mask bound to the head bone and export a Unity-ready FBX. The mask texture is packed for FBX compatibility.
 - [x] Added a Unity Humanoid FBX postprocessor that enables looping only for safe locomotion/stance clips.
 - [x] Added an animator-driven patrol component for a non-combat field operator; it remains unattached until the FBX is reviewed and imported successfully.
+- [x] Generated the first CC0 character GLB successfully: 40,612 triangles, 1.778 m source height, 65-bone game rig, 4.82 MB GLB, and seven selected locomotion/stance clips.
+- [x] First Blender processing attempt exposed an axis assumption error (the imported character's rig basis did not match the assumed Blender Z-up orientation). The script now derives up/front/right from the source rig basis before placing the head-bound mosaic; no incorrect FBX was accepted.
 - [ ] Inspect generated character preview, rig, retained clips, and FBX import in Unity before adding it to the scene.
+- [ ] Unity compile and scene validation workflow is running independently of Android IL2CPP; its completion/log will isolate C# or scene-generation problems.
 - [ ] Unity compile and Android build validation; the latest branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
 - [ ] Current Android run is using the Unity Editor log capture path; previous bodycam branch attempts were cancelled by the branch concurrency guard as newer commits arrived.
+- [x] Added a Humanoid import postprocessor and AnimatorController/patrol setup code, including URP material conversion; final scene hookup remains gated on a reviewed FBX.
 
 ## Human character asset provenance
 - Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
