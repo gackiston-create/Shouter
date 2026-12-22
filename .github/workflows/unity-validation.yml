@@ -2,17 +2,10 @@ name: Unity Compile and Scene Validation
 
 on:
   workflow_dispatch:
-  push:
-    branches: [gameplay/bodycam-quality-slice]
-    paths:
-      - '.github/workflows/unity-validation.yml'
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
 
 concurrency:
-  group: shouter-unity-validation
-  cancel-in-progress: true
+  group: shouter-unity-personal-license
+  cancel-in-progress: false
 
 permissions:
   contents: read
