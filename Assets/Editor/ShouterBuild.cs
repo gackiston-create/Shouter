@@ -5,6 +5,7 @@ using System.Linq;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -142,6 +143,116 @@ namespace Shouter.Editor
 
             AssetDatabase.SaveAssets();
             Debug.Log($"SHOUTER_GENERATED_ASSETS_PERSISTED materials={savedMaterials.Count}");
+        }
+
+        private static AnimatorController CreateFieldOperatorAnimatorController()
+        {
+            const string modelPath = "Assets/Characters/FieldOperator.fbx";
+            const string controllerPath = "Assets/Generated/FieldOperator.controller";
+            if (!File.Exists(modelPath))
+                throw new InvalidOperationException("The reviewed FieldOperator.fbx asset is missing.");
+
+            var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
+                .OfType<AnimationClip>()
+                .Where(clip => clip && clip.length > 0.05f)
+                .ToArray();
+
+            AnimationClip FindClip(string token) =>
+                clips.FirstOrDefault(clip => clip.name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0);
+
+            var idle = FindClip("idle");
+            var walk = FindClip("walk");
+            var run = FindClip("run");
+            var crouch = FindClip("crouch");
+            if (!idle || !walk || !run)
+                throw new InvalidOperationException(
+                    "Field operator must import Idle, Walk, and Run clips. Imported: " +
+                    string.Join(", ", clips.Select(clip => clip.name)));
+
+            Directory.CreateDirectory("Assets/Generated");
+            if (AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath))
+                AssetDatabase.DeleteAsset(controllerPath);
+
+            var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
+
+            var stateMachine = controller.layers[0].stateMachine;
+            var idleState = stateMachine.defaultState;
+            idleState.name = "Idle";
+            idleState.motion = idle;
+
+            var walkState = stateMachine.AddState("Walk");
+            walkState.motion = walk;
+            var runState = stateMachine.AddState("Run");
+            runState.motion = run;
+
+            AddTransition(idleState, walkState, AnimatorConditionMode.Greater, 0.1f, "Speed");
+            AddTransition(walkState, idleState, AnimatorConditionMode.Less, 0.1f, "Speed");
+            AddTransition(walkState, runState, AnimatorConditionMode.Greater, 0.75f, "Speed");
+            AddTransition(runState, walkState, AnimatorConditionMode.Less, 0.75f, "Speed");
+            AddTransition(runState, idleState, AnimatorConditionMode.Less, 0.1f, "Speed");
+
+            if (crouch)
+            {
+                var crouchState = stateMachine.AddState("Crouch");
+                crouchState.motion = crouch;
+                AddTransition(idleState, crouchState, AnimatorConditionMode.If, 0f, "Crouch");
+                AddTransition(crouchState, idleState, AnimatorConditionMode.IfNot, 0f, "Crouch");
+                AddTransition(walkState, crouchState, AnimatorConditionMode.If, 0f, "Crouch");
+            }
+
+            AssetDatabase.SaveAssets();
+            Debug.Log("SHOUTER_FIELD_OPERATOR_CLIPS=" + string.Join(", ", clips.Select(clip => clip.name)));
+            return controller;
+        }
+
+        private static void AddTransition(AnimatorState from, AnimatorState to,
+            AnimatorConditionMode mode, float threshold, string parameter)
+        {
+            var transition = from.AddTransition(to);
+            transition.hasExitTime = false;
+            transition.hasFixedDuration = true;
+            transition.duration = 0.16f;
+            transition.AddCondition(mode, threshold, parameter);
+        }
+
+        private static GameObject AddFieldOperator(AnimatorController controller)
+        {
+            const string modelPath = "Assets/Characters/FieldOperator.fbx";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (!prefab) throw new InvalidOperationException("Field operator model did not import as a prefab.");
+
+            var root = new GameObject("Field Operator");
+            root.transform.position = new Vector3(0f, 0.24f, 9f);
+
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = "Field Operator Model";
+            model.transform.SetParent(root.transform, false);
+
+            var animator = model.GetComponent<Animator>() ?? model.GetComponentInChildren<Animator>();
+            if (!animator || !animator.avatar || !animator.avatar.isHuman)
+                throw new InvalidOperationException("Field operator FBX did not produce a valid Unity Humanoid Avatar.");
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+
+            var characterController = root.AddComponent<CharacterController>();
+            characterController.height = 1.8f;
+            characterController.radius = 0.28f;
+            characterController.center = new Vector3(0f, 0.9f, 0f);
+            characterController.stepOffset = 0.24f;
+            characterController.skinWidth = 0.035f;
+
+            var patrol = root.AddComponent<FieldOperatorPatrol>();
+            patrol.Configure(animator, new[]
+            {
+                new Vector3(-2.2f, 0.24f, 9f),
+                new Vector3(2.2f, 0.24f, 9f),
+                new Vector3(2.2f, 0.24f, 11.1f),
+                new Vector3(-2.2f, 0.24f, 11.1f)
+            });
+
+            return root;
         }
 
         private static void ValidateGeneratedScene()
