@@ -2,12 +2,6 @@ name: Generate Field Operator Character
 
 on:
   workflow_dispatch:
-  push:
-    branches: [gameplay/bodycam-quality-slice]
-    paths:
-      - '.github/workflows/generate-field-operator.yml'
-      - 'tools/character/**'
-      - 'tools/blender/process_field_operator.py'
 
 concurrency:
   group: shouter-character-assets
