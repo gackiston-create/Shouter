@@ -17,11 +17,13 @@ namespace Shouter.Gameplay
         private float rollVelocity;
         private float currentRoll;
         private Vector3 basePosition;
+        private WeaponController weapon;
 
         private void Awake()
         {
             if (!explorer) explorer = GetComponentInParent<FirstPersonExplorer>();
             if (!bodyCamera) bodyCamera = GetComponent<Camera>();
+            weapon = GetComponent<WeaponController>();
             if (bodyCamera)
             {
                 basePosition = bodyCamera.transform.localPosition;
@@ -55,10 +57,12 @@ namespace Shouter.Gameplay
             local.z = basePosition.z;
             bodyCamera.transform.localPosition = local;
 
+            Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
+            float inertialYaw = (Mathf.PerlinNoise(Time.time * 1.7f, 9.1f) - 0.5f) * 0.08f;
             Quaternion target = Quaternion.Euler(
-                explorer.CameraPitch - Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f),
-                0f,
-                currentRoll);
+                explorer.CameraPitch - Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f) - kick.x,
+                kick.y + inertialYaw,
+                currentRoll + kick.z);
             bodyCamera.transform.localRotation = Quaternion.Slerp(
                 bodyCamera.transform.localRotation, target, 1f - Mathf.Exp(-10f * dt));
 
