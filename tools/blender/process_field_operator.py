@@ -51,13 +51,25 @@ def checker_material():
     links = mat.node_tree.links
     bsdf = nodes.get("Principled BSDF")
     bsdf.inputs["Roughness"].default_value = 0.78
-    texcoord = nodes.new("ShaderNodeTexCoord")
-    checker = nodes.new("ShaderNodeTexChecker")
-    checker.inputs["Color1"].default_value = (0.018, 0.022, 0.027, 1.0)
-    checker.inputs["Color2"].default_value = (0.62, 0.66, 0.69, 1.0)
-    checker.inputs["Scale"].default_value = 8.0
-    links.new(texcoord.outputs["Generated"], checker.inputs["Vector"])
-    links.new(checker.outputs["Color"], bsdf.inputs["Base Color"])
+
+    image = bpy.data.images.new("Shouter_Face_Mosaic_Texture", width=128, height=128, alpha=True)
+    pixels = []
+    cell = 16
+    for y in range(128):
+        for x in range(128):
+            light = ((x // cell) + (y // cell)) % 2 == 0
+            value = 0.66 if light else 0.025
+            pixels.extend((value, value * 1.03, value * 1.06, 1.0))
+    image.pixels = pixels
+    image.pack()
+
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = image
+    texture.interpolation = "Closest"
+    texture.extension = "REPEAT"
+    uv = nodes.new("ShaderNodeTexCoord")
+    links.new(uv.outputs["UV"], texture.inputs["Vector"])
+    links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
     return mat
 
 def make_mask_piece(name, dimensions_local, location, material, bevel_width):
