@@ -1,0 +1,21 @@
+name: Blender Infrastructure Integration Test
+
+on:
+  push:
+    branches:
+      - infra/blender-repo-integration
+    paths:
+      - ".github/workflows/blender-toolchain.yml"
+      - ".github/workflows/blender-integration-test.yml"
+      - "tools/blender/smoke_test.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-shared-toolchain:
+    uses: gackiston-create/Shouter/.github/workflows/blender-toolchain.yml@infra/blender-repo-integration
+    with:
+      blender-version: "5.2.5"
+      smoke-script: "tools/blender/smoke_test.py"
