@@ -11,9 +11,12 @@ namespace Shouter.Gameplay
         private Texture2D recDot;
         private Texture2D joystickRing;
         private Texture2D roundedButtonTexture;
+        private Texture2D circularButtonTexture;
         private GUIStyle label;
         private GUIStyle small;
         private GUIStyle button;
+        private GUIStyle fireButton;
+        private GUIStyle reloadButton;
         private bool crouchToggle;
 
         private void Awake()
@@ -44,6 +47,7 @@ namespace Shouter.Gameplay
             }
             joystickRing.Apply(false, true);
             roundedButtonTexture = CreateRoundedButtonTexture();
+            circularButtonTexture = CreateCircularButtonTexture();
         }
 
         private void OnDestroy()
@@ -52,6 +56,7 @@ namespace Shouter.Gameplay
             if (recDot) Destroy(recDot);
             if (joystickRing) Destroy(joystickRing);
             if (roundedButtonTexture) Destroy(roundedButtonTexture);
+            if (circularButtonTexture) Destroy(circularButtonTexture);
         }
 
         private void OnGUI()
@@ -118,6 +123,29 @@ namespace Shouter.Gameplay
                 button.active.background = roundedButtonTexture;
                 button.focused.background = roundedButtonTexture;
             }
+
+            fireButton = new GUIStyle(button)
+            {
+                fontSize = Mathf.RoundToInt(14f * scale),
+                alignment = TextAnchor.MiddleCenter
+            };
+            reloadButton = new GUIStyle(button)
+            {
+                fontSize = Mathf.RoundToInt(11f * scale),
+                alignment = TextAnchor.MiddleCenter,
+                wordWrap = true
+            };
+            if (circularButtonTexture)
+            {
+                fireButton.normal.background = circularButtonTexture;
+                fireButton.hover.background = circularButtonTexture;
+                fireButton.active.background = circularButtonTexture;
+                fireButton.focused.background = circularButtonTexture;
+                reloadButton.normal.background = circularButtonTexture;
+                reloadButton.hover.background = circularButtonTexture;
+                reloadButton.active.background = circularButtonTexture;
+                reloadButton.focused.background = circularButtonTexture;
+            }
         }
 
 
@@ -141,6 +169,34 @@ namespace Shouter.Gameplay
                 if (distanceSquared > radius * radius) continue;
                 bool edge = distanceSquared > (radius - 2f) * (radius - 2f);
                 pixels[y * size + x] = edge
+                    ? new Color(0.72f, 0.78f, 0.82f, 1f)
+                    : Color.white;
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
+
+        private static Texture2D CreateCircularButtonTexture()
+        {
+            const int size = 64;
+            const float radius = 30f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "HUD Circular Button",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - 31.5f;
+                float dy = y - 31.5f;
+                float distance = Mathf.Sqrt(dx * dx + dy * dy);
+                if (distance > radius) continue;
+                pixels[y * size + x] = distance > radius - 2f
                     ? new Color(0.72f, 0.78f, 0.82f, 1f)
                     : Color.white;
             }
@@ -250,36 +306,35 @@ namespace Shouter.Gameplay
             float secondaryW = 92f * scale;
             float secondaryH = 80f * scale;
             float gap = 16f * scale;
-            float fireW = 122f * scale;
-            float fireH = 116f * scale;
-            float groupW = secondaryW + gap + fireW;
-            // The fire control is taller than the secondary controls. The whole
-            // group must reserve its actual height or it is clipped by the bottom
-            // safe area on common landscape phone aspect ratios.
-            float groupH = secondaryH + gap + fireH;
+            float fireSize = 132f * scale;
+            float reloadSize = 80f * scale;
+            float groupW = secondaryW + gap + fireSize;
+            float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
             float top = Screen.height - safe.yMin - margin - groupH;
+            float secondaryStackH = secondaryH * 2f + gap;
+            float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             Color oldBackground = GUI.backgroundColor;
             GUI.backgroundColor = new Color(0.12f, 0.18f, 0.23f, 0.96f);
             bool sprintHeld = GUI.RepeatButton(
-                new Rect(left, top, secondaryW, secondaryH), "SPRINT", button);
+                new Rect(left, secondaryTop, secondaryW, secondaryH), "SPRINT", button);
             explorer.SetSprintInput(sprintHeld);
 
-            if (GUI.Button(new Rect(left, top + secondaryH + gap, secondaryW, secondaryH),
+            if (GUI.Button(new Rect(left, secondaryTop + secondaryH + gap, secondaryW, secondaryH),
                     crouchToggle ? "STAND" : "CROUCH", button))
                 crouchToggle = !crouchToggle;
             explorer.SetCrouchInput(crouchToggle);
 
             GUI.backgroundColor = new Color(0.16f, 0.34f, 0.43f, 0.98f);
-            if (GUI.Button(new Rect(left + secondaryW + gap, top, fireW, secondaryH),
-                    "RELOAD", button) && weapon)
+            if (GUI.Button(new Rect(left + secondaryW + gap, top, reloadSize, reloadSize),
+                    "RELOAD", reloadButton) && weapon)
                 weapon.RequestReload();
 
             GUI.backgroundColor = new Color(0.58f, 0.16f, 0.12f, 0.98f);
             bool fireHeld = GUI.RepeatButton(
-                new Rect(left + secondaryW + gap, top + secondaryH + gap, fireW, fireH),
-                "FIRE", button);
+                new Rect(left + secondaryW + gap, top + reloadSize + gap, fireSize, fireSize),
+                "FIRE", fireButton);
             if (fireHeld && weapon) weapon.RequestFire();
             GUI.backgroundColor = oldBackground;
         }
