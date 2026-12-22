@@ -1,94 +1,309 @@
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Shouter.Gameplay
 {
     public static class RuntimeWorldBuilder
     {
+        private static Material floorMaterial;
+        private static Material wallMaterial;
+        private static Material trimMaterial;
+        private static Material metalMaterial;
+        private static Material lightMaterial;
+        private static Material markerMaterial;
+
         public static void Build()
         {
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0.18f, 0.23f, 0.3f);
-            RenderSettings.ambientEquatorColor = new Color(0.07f, 0.09f, 0.12f);
-            RenderSettings.ambientGroundColor = new Color(0.025f, 0.03f, 0.04f);
+            ConfigureAtmosphere();
+            CreateMaterials();
+            CreateArchitecture();
+            CreatePracticalLights();
+            CreateDust();
+            CreateMarkers();
+            CreatePlayer();
+        }
 
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Facility Floor";
-            floor.transform.position = new Vector3(0, -0.25f, 0);
-            floor.transform.localScale = new Vector3(28, 0.5f, 28);
-            ApplyMaterial(floor, new Color(0.075f, 0.09f, 0.11f), 0.72f);
+        private static void ConfigureAtmosphere()
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.16f, 0.2f, 0.25f);
+            RenderSettings.ambientEquatorColor = new Color(0.065f, 0.08f, 0.095f);
+            RenderSettings.ambientGroundColor = new Color(0.018f, 0.022f, 0.028f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.045f, 0.06f, 0.075f);
+            RenderSettings.fogDensity = 0.012f;
 
-            CreateWall(new Vector3(0, 2, 14), new Vector3(28, 4, 0.5f));
-            CreateWall(new Vector3(0, 2, -14), new Vector3(28, 4, 0.5f));
-            CreateWall(new Vector3(14, 2, 0), new Vector3(0.5f, 4, 28));
-            CreateWall(new Vector3(-14, 2, 0), new Vector3(0.5f, 4, 28));
+            var volumeObject = new GameObject("Bodycam Post Processing");
+            var volume = volumeObject.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            volume.sharedProfile = profile;
+
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(1.08f);
+            bloom.intensity.Override(0.38f);
+            bloom.scatter.Override(0.58f);
+
+            var vignette = profile.Add<Vignette>(true);
+            vignette.intensity.Override(0.28f);
+            vignette.smoothness.Override(0.42f);
+            vignette.rounded.Override(false);
+
+            var grain = profile.Add<FilmGrain>(true);
+            grain.intensity.Override(0.12f);
+            grain.response.Override(0.72f);
+
+            var color = profile.Add<ColorAdjustments>(true);
+            color.contrast.Override(13f);
+            color.saturation.Override(-17f);
+            color.postExposure.Override(-0.18f);
+
+            var chromatic = profile.Add<ChromaticAberration>(true);
+            chromatic.intensity.Override(0.035f);
+        }
+
+        private static void CreateMaterials()
+        {
+            floorMaterial = MakeMaterial("Wet concrete", new Color(0.07f, 0.085f, 0.095f), 0.22f, 0.88f);
+            wallMaterial = MakeMaterial("Painted concrete", new Color(0.105f, 0.125f, 0.145f), 0.05f, 0.72f);
+            trimMaterial = MakeMaterial("Dark architectural trim", new Color(0.025f, 0.034f, 0.042f), 0.48f, 0.76f);
+            metalMaterial = MakeMaterial("Brushed steel", new Color(0.18f, 0.21f, 0.23f), 0.72f, 0.68f);
+            lightMaterial = MakeMaterial("Cool LED diffuser", new Color(0.65f, 0.83f, 0.92f), 0f, 0.3f, true, 2.2f);
+            markerMaterial = MakeMaterial("Resonance cyan", new Color(0.02f, 0.34f, 0.48f), 0.12f, 0.3f, true, 2.6f);
+        }
+
+        private static void CreateArchitecture()
+        {
+            CreateBox("Main floor", new Vector3(0f, -0.25f, 0f), new Vector3(28f, 0.5f, 28f), floorMaterial);
+            CreateBox("Ceiling slab", new Vector3(0f, 4.25f, 0f), new Vector3(28f, 0.5f, 28f), trimMaterial);
+
+            CreateWall(new Vector3(0f, 2f, 14f), new Vector3(28f, 4f, 0.5f));
+            CreateWall(new Vector3(0f, 2f, -14f), new Vector3(28f, 4f, 0.5f));
+            CreateWall(new Vector3(14f, 2f, 0f), new Vector3(0.5f, 4f, 28f));
+            CreateWall(new Vector3(-14f, 2f, 0f), new Vector3(0.5f, 4f, 28f));
 
             for (int i = 0; i < 7; i++)
             {
                 float x = (i % 3 - 1) * 7f;
-                float z = 3f + (i / 3) * 4.2f;
-                var pillar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                pillar.name = "Architectural Column";
-                pillar.transform.position = new Vector3(x, 1.6f, z);
-                pillar.transform.localScale = new Vector3(0.7f, 3.2f, 0.7f);
-                ApplyMaterial(pillar, new Color(0.12f, 0.15f, 0.18f), 0.82f);
+                float z = 2.5f + (i / 3) * 4.4f;
+                CreateBox("Structural concrete pier", new Vector3(x, 1.95f, z),
+                    new Vector3(0.76f, 3.9f, 0.76f), wallMaterial);
+                CreateBox("Pier steel foot", new Vector3(x, 0.16f, z),
+                    new Vector3(0.92f, 0.28f, 0.92f), metalMaterial);
+                CreateBox("Pier capital", new Vector3(x, 3.78f, z),
+                    new Vector3(1.02f, 0.22f, 1.02f), trimMaterial);
+            }
+
+            for (int i = -2; i <= 2; i++)
+            {
+                float x = i * 4.6f;
+                CreateBox("Ceiling service beam", new Vector3(x, 3.95f, 0f),
+                    new Vector3(0.12f, 0.16f, 27f), metalMaterial);
+                CreateBox("Floor expansion joint", new Vector3(x, 0.006f, 0f),
+                    new Vector3(0.025f, 0.012f, 27f), trimMaterial);
             }
 
             for (int i = 0; i < 6; i++)
             {
-                var target = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                target.name = $"Resonance Marker {i + 1}";
-                target.transform.position = new Vector3((i % 3 - 1) * 7f, 1.45f, -5f + (i / 3) * 5f);
-                target.transform.localScale = Vector3.one * 0.62f;
-                ApplyMaterial(target, new Color(0.02f, 0.35f, 0.55f), 0.25f, true);
-                target.AddComponent<ScanTarget>();
-                var light = target.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(0.05f, 0.65f, 1f);
-                light.intensity = 2.2f;
-                light.range = 4.5f;
+                float z = -10.5f + i * 4.2f;
+                CreateBox("Wall reinforcement", new Vector3(0f, 0.38f, z),
+                    new Vector3(27.5f, 0.12f, 0.14f), metalMaterial);
+                CreateBox("Upper wall reveal", new Vector3(0f, 3.55f, z),
+                    new Vector3(27.5f, 0.08f, 0.12f), trimMaterial);
             }
 
-            var key = new GameObject("Soft Key Light").AddComponent<Light>();
-            key.type = LightType.Directional;
-            key.intensity = 0.75f;
-            key.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+            CreateBox("Cable tray left", new Vector3(-11.9f, 3.52f, 0f),
+                new Vector3(0.42f, 0.16f, 26f), metalMaterial);
+            CreateBox("Cable tray right", new Vector3(11.9f, 3.52f, 0f),
+                new Vector3(0.42f, 0.16f, 26f), metalMaterial);
 
+            for (int i = 0; i < 9; i++)
+            {
+                float z = -11f + i * 2.75f;
+                CreateBox("Floor drainage channel", new Vector3(-8.8f, 0.008f, z),
+                    new Vector3(0.16f, 0.018f, 1.7f), metalMaterial);
+                CreateBox("Floor drainage channel", new Vector3(8.8f, 0.008f, z),
+                    new Vector3(0.16f, 0.018f, 1.7f), metalMaterial);
+            }
+
+            CreateBox("Inspection bay platform", new Vector3(0f, 0.12f, 10.2f),
+                new Vector3(8f, 0.24f, 3.2f), trimMaterial);
+            CreateBox("Inspection bay rear panel", new Vector3(0f, 2.2f, 13.55f),
+                new Vector3(7.5f, 3.5f, 0.18f), metalMaterial);
+            CreateBox("Rear panel illuminated strip", new Vector3(0f, 3.82f, 13.42f),
+                new Vector3(6.8f, 0.045f, 0.05f), lightMaterial);
+
+            // Restrained reflective patches create floor variation without expensive decals.
+            for (int i = 0; i < 8; i++)
+            {
+                float x = ((i * 7) % 17) - 8f;
+                float z = ((i * 11) % 21) - 10f;
+                var patch = CreateBox("Subtle floor sheen", new Vector3(x, 0.004f, z),
+                    new Vector3(1.4f + (i % 3) * 0.55f, 0.008f, 0.7f + (i % 2) * 0.35f), floorMaterial);
+                patch.transform.rotation = Quaternion.Euler(0f, (i * 23) % 90, 0f);
+            }
+        }
+
+        private static void CreatePracticalLights()
+        {
+            var key = new GameObject("Soft overhead key").AddComponent<Light>();
+            key.type = LightType.Directional;
+            key.intensity = 0.42f;
+            key.color = new Color(0.72f, 0.82f, 0.94f);
+            key.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
+            key.shadows = LightShadows.Soft;
+
+            for (int i = 0; i < 5; i++)
+            {
+                float z = -9.5f + i * 4.7f;
+                CreateBox("Ceiling LED housing", new Vector3(0f, 3.94f, z),
+                    new Vector3(3.2f, 0.09f, 0.34f), trimMaterial);
+                CreateBox("Ceiling LED diffuser", new Vector3(0f, 3.885f, z),
+                    new Vector3(2.85f, 0.035f, 0.2f), lightMaterial);
+
+                var lamp = new GameObject("Ceiling practical light").AddComponent<Light>();
+                lamp.type = LightType.Point;
+                lamp.color = new Color(0.63f, 0.78f, 0.94f);
+                lamp.intensity = 3.2f;
+                lamp.range = 7.5f;
+                lamp.shadows = LightShadows.None;
+                lamp.transform.position = new Vector3(0f, 3.45f, z);
+            }
+
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var guide = new GameObject("Wall guide light").AddComponent<Light>();
+                    guide.type = LightType.Point;
+                    guide.color = new Color(0.12f, 0.48f, 0.68f);
+                    guide.intensity = 0.8f;
+                    guide.range = 3.4f;
+                    guide.shadows = LightShadows.None;
+                    guide.transform.position = new Vector3(side * 13.45f, 1.1f, -8f + i * 8f);
+                }
+            }
+        }
+
+        private static void CreateMarkers()
+        {
+            for (int i = 0; i < 6; i++)
+            {
+                var target = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                target.name = $"Resonance Marker {i + 1}";
+                target.transform.position = new Vector3((i % 3 - 1) * 7f, 1.42f, -5f + (i / 3) * 5.4f);
+                target.transform.localScale = Vector3.one * 0.48f;
+                target.GetComponent<Renderer>().sharedMaterial = markerMaterial;
+                target.AddComponent<ScanTarget>();
+
+                var halo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                halo.name = "Marker halo";
+                halo.transform.SetParent(target.transform, false);
+                halo.transform.localPosition = Vector3.zero;
+                halo.transform.localRotation = Quaternion.identity;
+                halo.transform.localScale = new Vector3(1.7f, 0.018f, 1.7f);
+                halo.GetComponent<Renderer>().sharedMaterial = lightMaterial;
+                Object.Destroy(halo.GetComponent<Collider>());
+
+                var light = target.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(0.05f, 0.62f, 0.92f);
+                light.intensity = 1.8f;
+                light.range = 3.6f;
+                light.shadows = LightShadows.None;
+            }
+        }
+
+        private static void CreateDust()
+        {
+            var dustObject = new GameObject("Atmospheric dust");
+            var dust = dustObject.AddComponent<ParticleSystem>();
+            var main = dust.main;
+            main.loop = true;
+            main.duration = 12f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 12f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.015f, 0.06f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.012f, 0.028f);
+            main.startColor = new Color(0.72f, 0.82f, 0.88f, 0.25f);
+            main.maxParticles = 90;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = dust.emission;
+            emission.rateOverTime = 8f;
+            var shape = dust.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(24f, 3f, 24f);
+
+            var renderer = dust.GetComponent<ParticleSystemRenderer>();
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
+                         Shader.Find("Particles/Standard Unlit");
+            var dustMaterial = new Material(shader);
+            dustMaterial.color = new Color(0.62f, 0.72f, 0.78f, 0.28f);
+            renderer.sharedMaterial = dustMaterial;
+        }
+
+        private static void CreatePlayer()
+        {
             var player = new GameObject("Player");
-            player.transform.position = new Vector3(0, 0.1f, -10f);
+            player.transform.position = new Vector3(0f, 0f, -10.5f);
+
             var controller = player.AddComponent<CharacterController>();
-            controller.height = 1.75f;
-            controller.radius = 0.32f;
-            controller.center = new Vector3(0, 0.88f, 0);
-            var cameraObject = new GameObject("Player Camera");
+            controller.height = 1.74f;
+            controller.radius = 0.31f;
+            controller.center = new Vector3(0f, 0.87f, 0f);
+            controller.slopeLimit = 48f;
+            controller.stepOffset = 0.28f;
+            controller.skinWidth = 0.035f;
+            controller.minMoveDistance = 0f;
+
+            var cameraObject = new GameObject("Bodycam Camera");
             cameraObject.transform.SetParent(player.transform, false);
-            cameraObject.transform.localPosition = new Vector3(0, 1.58f, 0);
-            cameraObject.AddComponent<Camera>();
+            cameraObject.transform.localPosition = new Vector3(0f, 1.57f, 0f);
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 79f;
+            camera.nearClipPlane = 0.055f;
+            camera.farClipPlane = 65f;
+            camera.allowHDR = true;
+            camera.allowMSAA = true;
             cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<BodycamCameraEffects>();
+
             player.AddComponent<FirstPersonExplorer>();
             player.AddComponent<TouchInputBridge>();
+            player.AddComponent<BodycamHUD>();
         }
 
         private static void CreateWall(Vector3 position, Vector3 scale)
         {
-            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.name = "Facility Wall";
-            wall.transform.position = position;
-            wall.transform.localScale = scale;
-            ApplyMaterial(wall, new Color(0.09f, 0.11f, 0.14f), 0.78f);
+            CreateBox("Facility wall", position, scale, wallMaterial);
         }
 
-        private static void ApplyMaterial(GameObject obj, Color color, float smoothness, bool emissive = false)
+        private static GameObject CreateBox(string name, Vector3 position, Vector3 scale, Material material)
+        {
+            var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.transform.position = position;
+            box.transform.localScale = scale;
+            box.GetComponent<Renderer>().sharedMaterial = material;
+            return box;
+        }
+
+        private static Material MakeMaterial(string name, Color color, float metallic,
+            float smoothness, bool emission = false, float emissionStrength = 1f)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            var material = new Material(shader);
-            material.color = color;
+            var material = new Material(shader) { name = name, color = color };
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
-            if (emissive && material.HasProperty("_EmissionColor"))
+            if (emission && material.HasProperty("_EmissionColor"))
             {
                 material.EnableKeyword("_EMISSION");
-                material.SetColor("_EmissionColor", color * 2.5f);
+                material.SetColor("_EmissionColor", color * emissionStrength);
             }
-            obj.GetComponent<Renderer>().sharedMaterial = material;
+            return material;
         }
     }
 }
