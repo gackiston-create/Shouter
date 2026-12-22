@@ -37,7 +37,7 @@ jobs:
         with:
           targetPlatform: Android
           buildMethod: Shouter.Editor.ShouterBuild.BuildAndroid
-          manualExit: true
+          manualExit: false
           androidExportType: androidPackage
           allowDirtyBuild: true
           customParameters: -logFile /github/workspace/unity-editor.log -job-worker-count 2
