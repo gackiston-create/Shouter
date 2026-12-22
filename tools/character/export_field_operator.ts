@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildHuman } from '../../vendor/ara3dgen/src/core/human';
+import { triangleCount } from '../../vendor/ara3dgen/src/core/mesh';
 import { DEFAULT_PARAMS, PRESETS, type HumanParams } from '../../vendor/ara3dgen/src/core/params';
 import { nodeLibrary } from '../../vendor/ara3dgen/scripts/node-assets';
 import { planExport, runExport } from '../../vendor/ara3dgen/src/export';
@@ -35,7 +36,7 @@ const file = await runExport(lib, character, plan);
 const destination = join(output, 'FieldOperator.glb');
 writeFileSync(destination, file.data);
 
-const triangles = character.mesh.indices.length / 3;
+const triangles = triangleCount(character.mesh);
 const report = [
   'SOURCE=3d-gen-TU (MIT code) + MakeHuman CC0 1.0 character data',
   'PRESET=The Soldier',
