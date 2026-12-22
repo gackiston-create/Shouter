@@ -8,6 +8,7 @@ namespace Shouter.Gameplay
         [SerializeField] private FirstPersonExplorer explorer;
         private Texture2D pixel;
         private Texture2D recDot;
+        private Texture2D joystickRing;
         private GUIStyle label;
         private GUIStyle small;
         private GUIStyle button;
@@ -28,12 +29,24 @@ namespace Shouter.Gameplay
                 recDot.SetPixel(x, y, dx * dx + dy * dy <= 49f ? Color.white : Color.clear);
             }
             recDot.Apply(false, true);
+            joystickRing = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 64; x++)
+            {
+                float dx = x - 31.5f;
+                float dy = y - 31.5f;
+                float radius = Mathf.Sqrt(dx * dx + dy * dy);
+                bool ring = radius >= 27f && radius <= 31f;
+                joystickRing.SetPixel(x, y, ring ? Color.white : Color.clear);
+            }
+            joystickRing.Apply(false, true);
         }
 
         private void OnDestroy()
         {
             if (pixel) Destroy(pixel);
             if (recDot) Destroy(recDot);
+            if (joystickRing) Destroy(joystickRing);
         }
 
         private void OnGUI()
@@ -152,6 +165,19 @@ namespace Shouter.Gameplay
 
         private void DrawTouchButtons(float scale)
         {
+            float stickSize = 108f * scale;
+            Rect stick = new Rect(24f * scale, Screen.height - stickSize - 25f * scale, stickSize, stickSize);
+            Color previous = GUI.color;
+            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.2f);
+            GUI.DrawTexture(stick, joystickRing);
+            Vector2 stickOffset = explorer.MoveInput * (28f * scale);
+            float knobSize = 25f * scale;
+            Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
+                stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
+            GUI.color = new Color(0.88f, 0.94f, 0.98f, 0.34f);
+            GUI.DrawTexture(knob, recDot);
+            GUI.color = previous;
+
             float w = 102f * scale;
             float h = 48f * scale;
             float x = Screen.width - w - 24f * scale;
