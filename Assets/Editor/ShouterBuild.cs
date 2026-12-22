@@ -34,6 +34,22 @@ namespace Shouter.Editor
             Debug.Log("Shouter first playable scene generated and validated.");
         }
 
+        public static void ValidateProject()
+        {
+            try
+            {
+                Debug.Log("SHOUTER_VALIDATION_STAGE=START");
+                CreateFirstPlayableScene();
+                Debug.Log("SHOUTER_VALIDATION_RESULT=SUCCESS");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
         public static void BuildAndroid()
         {
             try
