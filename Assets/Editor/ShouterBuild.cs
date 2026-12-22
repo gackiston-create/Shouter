@@ -23,6 +23,18 @@ namespace Shouter.Editor
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             CleanupGeneratedAssets();
             RuntimeWorldBuilder.Build();
+            const string operatorModel = "Assets/Characters/FieldOperator.fbx";
+            if (File.Exists(operatorModel))
+            {
+                var operatorController = CreateFieldOperatorAnimatorController();
+                var opponent = AddFieldOperator(operatorController);
+                opponent.AddComponent<CombatTarget>();
+                Debug.Log("SHOUTER_COMBATANT_READY humanoid=FieldOperator");
+            }
+            else
+            {
+                Debug.LogWarning("SHOUTER_COMBATANT_ASSET_MISSING; character generation artifact is required for the human opponent.");
+            }
             PersistGeneratedAssets();
             ValidateGeneratedScene();
             EditorSceneManager.SaveScene(scene, scenePath);
