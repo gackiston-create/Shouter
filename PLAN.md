@@ -137,3 +137,14 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Gunplay, touch controls, movement feel, visual quality, and frame-rate still require hands-on device acceptance. Current implementation is an initial playable candidate, not a Bodycam-quality result.
 - [ ] The diagnostics upload step warned that `unity-editor.log` was not found at the workspace root; retrieve/fix the actual Unity log path in the next iteration.
 - [ ] Continue from this APK: install/runtime smoke test, correct character preview/import, and improve the weapon/animation/camera response based on actual playtesting.
+
+
+## User-reported Android visual regression and correction (2026-12-23)
+- [x] Reviewed the user's Android screenshot: the 3D world rendered solid magenta while the recording HUD remained visible; the right-side touch controls were visibly compressed and clipped against the bottom edge.
+- [x] Identified the magenta frame as a render-pipeline shader compatibility failure, not a HUD color issue. Added active-render-pipeline shader selection and support checks in the follow-up gameplay commits; this still requires a successful Android build and device verification.
+- [x] Redesigned the mobile touch layout for a two-thumb arrangement with larger action targets, separated secondary actions, and safe-area margins.
+- [x] Fixed a concrete safe-area sizing defect in `BodycamHUD.DrawTouchButtons`: the group height previously reserved two secondary-button rows even though the FIRE button was taller, allowing it to extend below the safe area. The group now reserves `secondaryH + gap + fireH`.
+- [ ] Verify the updated shader selection on an actual Android device; no magenta output may remain.
+- [ ] Verify the complete mobile HUD on the user's landscape aspect ratio: all four actions fully visible, non-overlapping, comfortably touchable, and inside the safe area.
+- [ ] Verify gameplay geometry, lighting, character visibility, and touch interaction before producing another user-facing APK.
+- [ ] Keep APK delivery paused until visual/runtime acceptance passes; CI success alone is not visual acceptance.
