@@ -101,7 +101,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Added a target health/defeat component with restrained hit flash and non-graphic incapacitation state.
 - [x] Added mobile FIRE/RELOAD controls and an ammunition readout; desktop controls are LMB to fire and R to reload.
 - [x] Wired the generated CC0 Humanoid opponent into scene generation when its reviewed FBX is present.
-- [x] Changed Android workflow to wait for successful character-generation workflow and download its artifact before building, so a successful APK can contain the humanoid asset.
+- [x] Integrated the pinned CC0 character generation and Blender FBX export directly into the Android workflow, ensuring the humanoid is imported before Unity scene generation rather than relying on a cross-workflow artifact handoff.
 - [ ] Re-run character generation to completion; latest attempt was cancelled during Blender processing when newer commits superseded its run.
 - [ ] Unity compile/scene validation of the new combat code is pending; do not claim the gunplay or APK is verified until CI and device checks pass.
 - [ ] Inspect the actual rendered character preview and Unity FBX import before accepting the human model.
