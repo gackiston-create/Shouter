@@ -213,8 +213,12 @@ namespace Shouter.Gameplay
         private void DrawWeaponStatus(float scale)
         {
             if (!weapon) return;
-            float x = Screen.width - 190f * scale;
-            float y = Screen.height - 84f * scale;
+            // Keep ammunition readout in the lower center, clear of the right-thumb
+            // action cluster and the left movement joystick.
+            float x = Application.isMobilePlatform
+                ? Screen.width * 0.5f - 100f * scale
+                : Screen.width - 190f * scale;
+            float y = Screen.height - 56f * scale;
             string state = weapon.IsReloading ? "RELOADING" : weapon.Magazine.ToString("00") + "  /  " + weapon.ReserveAmmo.ToString("000");
             GUI.Label(new Rect(x, y, 165f * scale, 25f * scale), "5.56  |  " + state, label);
         }
