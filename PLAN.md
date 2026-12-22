@@ -142,6 +142,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 ## User-reported Android visual regression and correction (2026-12-23)
 - [x] Reviewed the user's Android screenshot: the 3D world rendered solid magenta while the recording HUD remained visible; the right-side touch controls were visibly compressed and clipped against the bottom edge.
 - [x] Identified the magenta frame as a render-pipeline shader compatibility failure, not a HUD color issue. Added active-render-pipeline shader selection and support checks in the follow-up gameplay commits; this still requires a successful Android build and device verification.
+- [x] Found a project configuration gap during the audit: URP 17.3.0 was installed, but the repository contained no serialized URP pipeline/renderer assets or Graphics settings assignment. The editor build now creates a persistent Universal Renderer + URP asset and assigns it to both the default Graphics pipeline and active Quality override before generating materials; it fails validation if URP is not active.
+
 - [x] Redesigned the mobile touch layout for a two-thumb arrangement with larger action targets, separated secondary actions, and safe-area margins.
 - [x] Fixed a concrete safe-area sizing defect in `BodycamHUD.DrawTouchButtons`: the group height previously reserved two secondary-button rows even though the FIRE button was taller, allowing it to extend below the safe area. The group now reserves `secondaryH + gap + fireH`.
 - [ ] Verify the updated shader selection on an actual Android device; no magenta output may remain.
