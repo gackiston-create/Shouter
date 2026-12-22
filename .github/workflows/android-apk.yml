@@ -2,10 +2,16 @@ name: Android APK
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Generate Field Operator Character"]
-    types: [completed]
+  push:
     branches: [gameplay/bodycam-quality-slice]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - 'tools/character/**'
+      - 'tools/blender/process_field_operator.py'
+      - '.github/actions/setup-blender/**'
+      - '.github/workflows/android-apk.yml'
 
 concurrency:
   group: shouter-android-${{ github.ref }}
@@ -13,29 +19,72 @@ concurrency:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   build:
     name: Build Android debug APK
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
-      - name: Checkout gameplay commit
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Download reviewed humanoid character
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
+      - name: Setup Node for CC0 character generation
+        uses: actions/setup-node@v4
         with:
-          name: Shouter-Field-Operator-Character
-          path: Assets/Characters
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
+          node-version: '22'
+          cache: ''
+
+      - name: Checkout pinned open-source character generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/gustavtk/3d-gen-TU.git vendor/ara3dgen
+          git -C vendor/ara3dgen checkout 3d78dcad462feeeb64db7fe667a7c34105a10a45
+          test "$(git -C vendor/ara3dgen rev-parse HEAD)" = "3d78dcad462feeeb64db7fe667a7c34105a10a45"
+
+      - name: Install character generator dependencies
+        working-directory: vendor/ara3dgen
+        run: npm ci
+
+      - name: Build CC0 MakeHuman data library
+        working-directory: vendor/ara3dgen
+        run: npm run setup-assets
+
+      - name: Generate rigged field operator
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts Assets/Characters
+          ./vendor/ara3dgen/node_modules/.bin/tsx tools/character/export_field_operator.ts
+          test -s artifacts/FieldOperator.glb
+
+      - name: Setup Blender
+        id: blender
+        uses: ./.github/actions/setup-blender
+        with:
+          blender-version: '5.2.5'
+
+      - name: Process humanoid, add pixelated mask and export FBX
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup \\
+            --python tools/blender/process_field_operator.py
+          test -s artifacts/FieldOperator.fbx
+          test -s artifacts/FieldOperator-preview.png
+          cp artifacts/FieldOperator.fbx Assets/Characters/FieldOperator.fbx
+
+      - name: Upload character review preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Review
+          path: |
+            artifacts/FieldOperator-preview.png
+            artifacts/FieldOperator-report.txt
+            artifacts/FieldOperator-Blender-report.txt
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Build with Unity
         uses: game-ci/unity-builder@v6
