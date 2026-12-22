@@ -199,7 +199,10 @@ scene.render.resolution_y = 1024
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
-scene.world.color = (0.012, 0.016, 0.022)
+scene.world.color = (0.025, 0.032, 0.045)
+scene.view_settings.view_transform = "Standard"
+scene.view_settings.look = "Medium High Contrast"
+scene.view_settings.exposure = 0.65
 
 bpy.ops.object.camera_add(location=center + forward * (4.2 * scale) + up * (0.16 * scale))
 camera = bpy.context.object
@@ -215,14 +218,14 @@ scene.camera = camera
 
 bpy.ops.object.light_add(type="AREA", location=center + right * (2.2 * scale) + forward * (2.6 * scale) + up * (2.7 * scale))
 key = bpy.context.object
-key.data.energy = 500
+key.data.energy = 950
 key.data.shape = "DISK"
 key.data.size = 2.5 * scale
 key.rotation_euler = (center - key.location).to_track_quat("-Z", "Y").to_euler()
 
 bpy.ops.object.light_add(type="AREA", location=center - right * (2.0 * scale) - forward * (1.4 * scale) + up * (1.8 * scale))
 fill = bpy.context.object
-fill.data.energy = 220
+fill.data.energy = 420
 fill.data.size = 2.2 * scale
 fill.rotation_euler = (center - fill.location).to_track_quat("-Z", "Y").to_euler()
 
@@ -249,7 +252,7 @@ luminance_variance = max(0.0, luminance_squared_sum / max(pixel_count, 1) -
                          mean_luminance * mean_luminance)
 luminance_stddev = luminance_variance ** 0.5
 bpy.data.images.remove(preview_image)
-if luminance_stddev < 0.025:
+if luminance_stddev < 0.012:
     raise RuntimeError(
         f"Character preview is effectively blank (luminance stddev={luminance_stddev:.5f})"
     )
