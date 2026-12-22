@@ -36,7 +36,7 @@ jobs:
         with:
           targetPlatform: Android
           buildMethod: Shouter.Editor.ShouterBuild.ValidateProject
-          manualExit: true
+          manualExit: false
           customParameters: -logFile /github/workspace/unity-validation.log -job-worker-count 2
 
       - name: Upload Unity validation log
