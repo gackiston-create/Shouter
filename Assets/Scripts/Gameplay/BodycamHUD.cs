@@ -54,7 +54,10 @@ namespace Shouter.Gameplay
         private void OnGUI()
         {
             if (!explorer || !pixel) return;
-            float scale = Mathf.Clamp(Screen.height / 720f, 1f, 1.3f);
+            // Scale for both render resolution and physical touch density. A
+            // resolution-only scale made controls too small on high-DPI phones.
+            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 240f : 1f;
+            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale), 1f, 1.8f);
             EnsureStyles(scale);
 
             DrawRect(new Rect(0, 0, Screen.width, 9f * scale), new Color(0f, 0f, 0f, 0.72f));
@@ -199,7 +202,7 @@ namespace Shouter.Gameplay
             // with generous hit areas and separation from the screen edge.
             float secondaryW = 92f * scale;
             float secondaryH = 72f * scale;
-            float gap = 12f * scale;
+            float gap = 16f * scale;
             float fireW = 122f * scale;
             float fireH = 116f * scale;
             float groupW = secondaryW + gap + fireW;
