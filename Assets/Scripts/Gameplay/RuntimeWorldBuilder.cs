@@ -240,7 +240,9 @@ namespace Shouter.Gameplay
 
             var renderer = dust.GetComponent<ParticleSystemRenderer>();
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
-                         Shader.Find("Particles/Standard Unlit");
+                         Shader.Find("Universal Render Pipeline/Unlit") ??
+                         Shader.Find("Particles/Standard Unlit") ??
+                         Shader.Find("Sprites/Default");
             var dustMaterial = new Material(shader);
             dustMaterial.color = new Color(0.62f, 0.72f, 0.78f, 0.28f);
             renderer.sharedMaterial = dustMaterial;
@@ -269,6 +271,8 @@ namespace Shouter.Gameplay
             camera.farClipPlane = 65f;
             camera.allowHDR = true;
             camera.allowMSAA = true;
+            var urpCamera = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            urpCamera.renderPostProcessing = true;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.AddComponent<BodycamCameraEffects>();
 
