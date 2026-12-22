@@ -2,10 +2,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Shouter.Gameplay;
 
 namespace Shouter.Editor
@@ -23,6 +25,7 @@ namespace Shouter.Editor
                 Debug.Log("SHOUTER_BUILD_STAGE=GENERATE_SCENE");
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 RuntimeWorldBuilder.Build();
+                PersistGeneratedAssets();
                 ValidateGeneratedScene();
                 EditorSceneManager.SaveScene(scene, scenePath);
                 AssetDatabase.SaveAssets();
@@ -76,6 +79,34 @@ namespace Shouter.Editor
                 Debug.LogException(exception);
                 EditorApplication.Exit(1);
             }
+        }
+
+        private static void PersistGeneratedAssets()
+        {
+            Directory.CreateDirectory("Assets/Generated/Materials");
+            Directory.CreateDirectory("Assets/Generated/Profiles");
+
+            var savedMaterials = new HashSet<Material>();
+            foreach (var renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                foreach (var material in renderer.sharedMaterials)
+                {
+                    if (!material || AssetDatabase.Contains(material) || !savedMaterials.Add(material))
+                        continue;
+                    string safeName = string.Join("_", material.name.Split(Path.GetInvalidFileNameChars()));
+                    string path = AssetDatabase.GenerateUniqueAssetPath(
+                        $"Assets/Generated/Materials/{safeName}.mat");
+                    AssetDatabase.CreateAsset(material, path);
+                }
+            }
+
+            var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
+            if (volume && volume.sharedProfile && !AssetDatabase.Contains(volume.sharedProfile))
+                AssetDatabase.CreateAsset(volume.sharedProfile,
+                    AssetDatabase.GenerateUniqueAssetPath("Assets/Generated/Profiles/BodycamVolumeProfile.asset"));
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"SHOUTER_GENERATED_ASSETS_PERSISTED materials={savedMaterials.Count}");
         }
 
         private static void ValidateGeneratedScene()
