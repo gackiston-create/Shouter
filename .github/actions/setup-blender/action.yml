@@ -93,7 +93,7 @@ runs:
             exit 1
           fi
 
-          EXPECTED="$(awk -v file="${ARCHIVE}" '{ name=$2; sub(/^\\*/, "", name); if (name == file) { print $1; exit } }' "${DOWNLOAD_DIR}/${CHECKSUM_FILE}")"
+          EXPECTED="$(awk -v file="${ARCHIVE}" '{ name=$2; sub(/^[*]/, "", name); if (name == file) { print $1; exit } }' "${DOWNLOAD_DIR}/${CHECKSUM_FILE}")"
           if [[ -z "${EXPECTED}" ]]; then
             echo "::error::The official checksum file does not contain ${ARCHIVE}."
             exit 1
