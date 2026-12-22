@@ -1,21 +1,23 @@
 # Shouter — Development Plan
 
 ## Product goal
-Create a polished, Android-first first-person exploration game in Unity 6 LTS URP. The first playable slice is a compact atmospheric training facility where the player navigates smoothly, studies the environment, and scans luminous non-human markers. Priorities: visual quality, responsive movement, readable feedback, stable mobile performance, and a reproducible APK build.
+Create a polished, Android-first first-person bodycam-style exploration game in Unity 6.3 LTS URP. The first playable slice is a dark industrial survey facility with grounded locomotion, subtle body-mounted camera response, practical lighting, a detailed recording HUD, and six environmental markers to document. Priorities: believable movement, human-quality animation assets where present, strong atmosphere, readable feedback, stable mobile performance, and a reproducible APK build. This prototype is non-combat exploration.
 
 ## Milestones
 - [x] M0 — Repository audit, branch strategy, and toolchain review.
 - [x] M1 — Establish the Unity project structure, Android build automation, and first-playable implementation baseline.
-- [ ] M2 — Run Unity compilation and automated validation; fix all reported issues.
+- [ ] M2 — Run Unity compilation and automated validation; fix all reported issues. (Code pass expanded; CI verification pending.)
 - [ ] M3 — Produce and verify a debug APK artifact on GitHub Actions.
-- [ ] M4 — Device-oriented performance pass (60 FPS target, scalable 30/45 FPS profiles), touch feel, and visual polish.
+- [ ] M4 — Device-oriented performance pass (60 FPS target, scalable 30/45 FPS profiles), touch feel, human-character presentation/animation, and visual polish.
 - [ ] M5 — Final acceptance: clean build, smoke-test checklist, documented install/run steps.
 
 ## First playable acceptance criteria
-- First-person 3D environment with procedural geometry and atmospheric lighting.
-- Responsive keyboard/mouse fallback and mobile touch movement/look controls.
-- A scan-and-mark interaction for luminous environmental markers; no weapon or combat simulation.
-- Clear on-screen objective, scan feedback, and completion state.
+- First-person 3D industrial environment with layered architectural detail, fog, practical lights, reflective materials, dust, and URP post-processing.
+- Accelerated/decelerated movement, grounded CharacterController dimensions, sprint/crouch, camera bob/sway/roll, and FOV response.
+- Responsive keyboard/mouse and persistent mobile touch movement/look controls.
+- Bodycam HUD with circular REC indicator, camera/battery readout, reticle, task progress, and mobile controls.
+- Scan-and-document loop for six luminous environmental markers.
+- Non-combat exploration; no weapon, shooting, or gore systems.
 - Android build workflow uploads an APK artifact.
 - No placeholder TODOs in implemented gameplay paths.
 
@@ -55,3 +57,23 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - [x] Confirmed the Unity license entitlement generated in the runner was not present in the tracked repository trees or artifacts returned for the checked build runs.
 - [ ] GitHub Secret Scanning alert state could not be read through the available GitHub connector (the endpoint is not exposed); repository secret values are intentionally unreadable. The audit therefore establishes no evidence of exposure in accessible repository content/logs, not a guarantee about inaccessible settings or active-run logs.
 - [ ] The three still-running Unity jobs have unavailable log archives (`BlobNotFound`); inspect their logs if GitHub makes them available after completion. No evidence of a leak has been found so far, so no credential rotation or history rewrite was performed.
+
+
+## Bodycam quality pass (2026-12-22)
+- [x] Created isolated branch `gameplay/bodycam-quality-slice` from the latest development branch; the earlier branch and PR remain untouched.
+- [x] Reworked first-person locomotion with acceleration/deceleration, walk/sprint/crouch speeds, smooth crouch height, grounded capsule dimensions, and persistent touch movement input. The prior mobile implementation cleared movement input every frame; this was corrected.
+- [x] Added restrained bodycam camera response: gait bob, lateral sway/roll, subtle sensor movement, and sprint FOV shift. Camera pitch is preserved independently to avoid cumulative roll drift.
+- [x] Added a detailed recording HUD with circular REC indicator, camera and battery readouts, reticle focus state, task progress, movement state, and touch controls.
+- [x] Expanded the procedural facility with layered structural detail, ceiling practicals, reflective floor treatment, service trays, marker halos, dust particles, fog, and URP bloom/vignette/grain/color/chromatic treatment.
+- [x] Fixed scene regeneration: every CI build now regenerates the scene, instead of silently reusing an old saved scene after gameplay changes.
+- [x] Added scene validation for player, camera, HUD, and six markers; added persistence for generated materials and VolumeProfile assets.
+- [x] Added Unity Editor log capture, reduced import worker counts, and per-branch build concurrency to the Android workflow. These diagnostics are intended to identify the previously stuck Unity Builder step.
+- [x] Updated README controls and corrected its GameCI v6 Personal activation note.
+- [ ] Import and evaluate a high-quality CC0 rigged human character in Blender, apply the requested non-identifying pixelated face covering, verify scale/orientation/animation, and add it to the playable scene only after inspecting the rendered result.
+- [ ] Unity compile and Android build validation; the current branch run must finish and produce logs/APK before claiming success.
+- [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
+
+## Human character asset provenance
+- Candidate source for inspection: Innerscene "Run - Sam 3D Person, Animated", adapted from MakeHuman CC0 assets and released under CC0 1.0. It is not yet integrated or accepted; Blender inspection is running first.
+- Source page: https://www.innerscene.com/tools/library/3d-parts/run-sam-3d-person-animated-fa008c06
+- Blender 5.2.5 is already available through the repository's verified cached setup action; no additional external tool is being introduced.
