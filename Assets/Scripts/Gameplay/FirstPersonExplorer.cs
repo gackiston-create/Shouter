@@ -92,7 +92,11 @@ namespace Shouter.Gameplay
             transform.Rotate(Vector3.up, lookInput.x * lookSensitivity, Space.World);
             pitch = Mathf.Clamp(pitch - lookInput.y * lookSensitivity, -82f, 82f);
             if (playerCamera)
+            {
                 playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                var weapon = playerCamera.GetComponent<WeaponController>();
+                if (weapon) weapon.AddLookDelta(lookInput);
+            }
             lookInput = Vector2.zero;
         }
 
