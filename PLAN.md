@@ -155,7 +155,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Moved the mobile ammunition readout to the top-center information lane so it stays clear of the thumb controls even on compact landscape screens.
 - [x] Fixed touch ownership: the look-input bridge now excludes the exact HUD button hit rectangles instead of reserving only a small lower-right corner, preventing Sprint/Crouch/Reload presses from also rotating the camera.
 
-- [x] Diagnosed the blank character review render: the Blender camera basis used a reflected (-forward) axis, producing a matrix with determinant -1 rather than a valid camera rotation. Corrected camera +Z to use the rig's +forward axis, widened framing, and added a luminance-variance check that fails the workflow if the preview is effectively blank.
+- [x] Diagnosed the blank character review render: the Blender camera basis used a reflected (-forward) axis, producing a matrix with determinant -1 rather than a valid camera rotation. Corrected camera +Z to use the rig's +forward axis, widened framing, and added a luminance-variance check that fails the workflow if the preview is effectively blank. The pixel scan uses Blender's bulk `foreach_get` path to avoid millions of slow per-pixel RNA reads.
 - [ ] Verify the regenerated character preview is a clear, upright, full-body view with the visor visible.
 - [ ] Verify gameplay geometry, lighting, character visibility, and touch interaction before producing another user-facing APK.
 - [ ] Keep APK delivery paused until visual/runtime acceptance passes; CI success alone is not visual acceptance.
