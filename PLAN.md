@@ -69,11 +69,13 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 - [x] Added scene validation for player, camera, HUD, and six markers; added persistence for generated materials and VolumeProfile assets.
 - [x] Added Unity Editor log capture, reduced import worker counts, and per-branch build concurrency to the Android workflow. These diagnostics are intended to identify the previously stuck Unity Builder step.
 - [x] Updated README controls and corrected its GameCI v6 Personal activation note.
-- [ ] Import and evaluate a high-quality CC0 rigged human character in Blender, apply the requested non-identifying pixelated face covering, verify scale/orientation/animation, and add it to the playable scene only after inspecting the rendered result.
+- [x] Tested a CC0 rigged human download source in Blender; its download endpoint explicitly rejected bulk downloads and returned a block page instead of a model. No restriction was bypassed and the invalid file was not used.
+- [x] Switched to an open-source, reproducible MakeHuman CC0 character-generation pipeline (MIT generator code pinned to commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`). The selected adult field-operator preset exports only idle/walk/run/backward/strafe/crouch clips; combat clips and props are excluded.
+- [x] Added Blender processing to add a rounded checkerboard privacy mask bound to the head bone and export a Unity-ready FBX. The mask texture is packed for FBX compatibility.
+- [ ] Inspect generated character preview, rig, retained clips, and FBX import in Unity before adding it to the scene.
 - [ ] Unity compile and Android build validation; the current branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
 
 ## Human character asset provenance
-- Candidate source for inspection: Innerscene "Run - Sam 3D Person, Animated", adapted from MakeHuman CC0 assets and released under CC0 1.0. It is not yet integrated or accepted; Blender inspection is running first.
-- Source page: https://www.innerscene.com/tools/library/3d-parts/run-sam-3d-person-animated-fa008c06
-- Blender 5.2.5 is already available through the repository's verified cached setup action; no additional external tool is being introduced.
+- Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
+- Blender 5.2.5 is available through the repository's verified cached setup action. It is used to apply the privacy mask and export FBX.
