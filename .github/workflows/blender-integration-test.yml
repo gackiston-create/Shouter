@@ -45,3 +45,11 @@ jobs:
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
+
+  validate-reusable-workflow:
+    name: Verify reusable workflow can consume shared Blender
+    needs: validate-shared-toolchain
+    uses: gackiston-create/Shouter/.github/workflows/blender-toolchain.yml@main
+    with:
+      blender-version: "5.2.5"
+      smoke-script: "tools/blender/smoke_test.py"
