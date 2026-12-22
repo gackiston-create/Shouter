@@ -64,6 +64,8 @@ for candidate in forward_candidates:
         forward = projected.normalized()
         break
 assert forward is not None, "Could not derive a horizontal forward direction from the humanoid rig"
+# The selected rig axis points toward the character's back; invert it so the camera and visor face the front.
+forward.negate()
 right = up.cross(forward).normalized()
 forward = right.cross(up).normalized()
 head_local = (head_bone.head_local + head_bone.tail_local) * 0.5
@@ -204,9 +206,9 @@ scene.view_settings.view_transform = "Standard"
 scene.view_settings.look = "Medium High Contrast"
 scene.view_settings.exposure = 0.65
 
-bpy.ops.object.camera_add(location=center + forward * (4.2 * scale) + up * (0.16 * scale))
+bpy.ops.object.camera_add(location=center + forward * (3.0 * scale) + up * (0.12 * scale))
 camera = bpy.context.object
-camera.data.lens = 32
+camera.data.lens = 45
 # Keep the preview horizon aligned to the rig's own basis. A global-Y up hint
 # can roll a correctly oriented humanoid into an overhead-looking preview after GLB axis conversion.
 # A Blender camera's local +Z axis points backward, away from its view.
