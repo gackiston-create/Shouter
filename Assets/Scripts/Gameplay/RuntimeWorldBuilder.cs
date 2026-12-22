@@ -151,7 +151,7 @@ namespace Shouter.Gameplay
         {
             var key = new GameObject("Soft overhead key").AddComponent<Light>();
             key.type = LightType.Directional;
-            key.intensity = 0.42f;
+            key.intensity = 22f;
             key.color = new Color(0.72f, 0.82f, 0.94f);
             key.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
             key.shadows = LightShadows.Soft;
@@ -167,7 +167,7 @@ namespace Shouter.Gameplay
                 var lamp = new GameObject("Ceiling practical light").AddComponent<Light>();
                 lamp.type = LightType.Point;
                 lamp.color = new Color(0.63f, 0.78f, 0.94f);
-                lamp.intensity = 3.2f;
+                lamp.intensity = 560f;
                 lamp.range = 7.5f;
                 lamp.shadows = LightShadows.None;
                 lamp.transform.position = new Vector3(0f, 3.45f, z);
@@ -180,7 +180,7 @@ namespace Shouter.Gameplay
                     var guide = new GameObject("Wall guide light").AddComponent<Light>();
                     guide.type = LightType.Point;
                     guide.color = new Color(0.12f, 0.48f, 0.68f);
-                    guide.intensity = 0.8f;
+                    guide.intensity = 32f;
                     guide.range = 3.4f;
                     guide.shadows = LightShadows.None;
                     guide.transform.position = new Vector3(side * 13.45f, 1.1f, -8f + i * 8f);
@@ -212,7 +212,7 @@ namespace Shouter.Gameplay
                 var light = target.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = new Color(0.05f, 0.62f, 0.92f);
-                light.intensity = 1.8f;
+                light.intensity = 18f;
                 light.range = 3.6f;
                 light.shadows = LightShadows.None;
             }
