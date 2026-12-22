@@ -157,8 +157,9 @@ if idle_action is None:
                         if "idle" in a.name.lower() and "crouch" not in a.name.lower()), None)
 assert idle_action is not None, "A neutral Idle animation is required for the character review render"
 armature.animation_data_create()
-armature.animation_data.action = idle_action
-preview_frame = int(round((idle_action.frame_range[0] + idle_action.frame_range[1]) * 0.5))
+armature.animation_data.action = None
+armature.data.pose_position = "REST"
+preview_frame = 0
 scene = bpy.context.scene
 scene.frame_set(preview_frame)
 bpy.context.view_layer.update()
@@ -183,9 +184,9 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 scene.world.color = (0.012, 0.016, 0.022)
 
-bpy.ops.object.camera_add(location=center + forward * (3.2 * scale) + up * (0.16 * scale))
+bpy.ops.object.camera_add(location=center + forward * (4.2 * scale) + up * (0.16 * scale))
 camera = bpy.context.object
-camera.data.lens = 50
+camera.data.lens = 32
 # Keep the preview horizon aligned to the rig's own basis. A global-Y up hint
 # can roll a correctly oriented humanoid into an overhead-looking preview after GLB axis conversion.
 # A Blender camera's local +Z axis points backward, away from its view.
@@ -236,6 +237,13 @@ if luminance_stddev < 0.025:
         f"Character preview is effectively blank (luminance stddev={luminance_stddev:.5f})"
     )
 print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
+
+# Restore the animated pose for the exported FBX; the review render itself is a clean rest pose.
+armature.data.pose_position = "POSE"
+armature.animation_data.action = idle_action
+export_frame = int(round(idle_action.frame_range[0]))
+scene.frame_set(export_frame)
+bpy.context.view_layer.update()
 
 for obj in (camera, key, fill):
     bpy.data.objects.remove(obj, do_unlink=True)
@@ -288,7 +296,7 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
     report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
     report.write("FACE_MASK=rounded checkerboard visor parented to head bone\n")
-    report.write("PREVIEW_ACTION=" + idle_action.name + " FRAME=" + str(preview_frame) + "\n")
+    report.write("PREVIEW_ACTION=REST_POSE FRAME=" + str(preview_frame) + " EXPORT_ACTION=" + idle_action.name + " FRAME=" + str(export_frame) + "\n")
     report.write("FBX_BYTES=" + str(os.path.getsize(fbx_path)) + "\n")
 
 print("SHOUTER_FIELD_OPERATOR_BLENDER_OK")
