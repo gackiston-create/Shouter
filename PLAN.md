@@ -78,6 +78,7 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 - [x] First Blender processing attempt exposed an axis assumption error (the imported character's rig basis did not match the assumed Blender Z-up orientation). The script now derives up/front/right from the source rig basis before placing the head-bound mosaic; no incorrect FBX was accepted.
 - [ ] Inspect generated character preview, rig, retained clips, and FBX import in Unity before adding it to the scene.
 - [x] Unity compile validation isolated the earlier stall: the project had not enabled the built-in Animation module, so `Animator` could not resolve. Enabled `com.unity.modules.animation` plus the required IMGUI and ParticleSystem modules used by the new HUD and dust system.
+- [x] Changed GameCI's `manualExit` to false for both validation and Android workflows. The custom methods still exit explicitly on success/failure, while Unity's batchmode `-quit` now prevents an indefinite wait if a compile error prevents the method from running.
 - [ ] Re-run Unity compile and scene validation to confirm the module fix and catch any remaining compiler issues.
 - [ ] Unity compile and Android build validation; the latest branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
