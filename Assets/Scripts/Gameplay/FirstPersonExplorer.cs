@@ -42,6 +42,7 @@ namespace Shouter.Gameplay
         public bool IsCrouching => crouchInput;
         public bool IsMoving => PlanarSpeed > 0.12f;
         public float CameraHeight => cameraHeight;
+        public float CameraPitch => pitch;
         public Vector2 MoveInput => moveInput;
         public bool HasFocus => focusedTarget && !focusedTarget.IsScanned;
         public bool IsComplete => TotalTargets > 0 && scannedCount >= TotalTargets;
