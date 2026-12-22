@@ -45,3 +45,13 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - The previous custom-method jobs are stuck in the Unity Builder step and have no artifacts.
 - The Unity version change is committed, but its run is also stuck at the Unity Builder step; do not claim the upgrade fixed the CI hang.
 - Android APK build remains pending; no APK is claimed until a successful workflow artifact is verified.
+
+
+## Secret exposure audit (2026-12-22)
+- [x] Inspected the current tracked file trees across all 8 repository branches; no high-confidence credential patterns, private-key blocks, credential-bearing URLs, or plaintext credential assignments were found.
+- [x] Inspected the reachable commit diffs across all listed branch histories; no high-confidence GitHub/AWS/Google/Slack/JWT tokens, private keys, or hardcoded password/token assignments were detected.
+- [x] Inspected the three completed Unity-related GitHub Actions job logs available to the connector; no matching credential patterns were detected. GitHub's log output masked the workflow's `UNITY_EMAIL`, `UNITY_PASSWORD`, and built-in `GITHUB_TOKEN` values.
+- [x] Inspected PR #4 metadata and discussion; no credential patterns or secret literals were found.
+- [x] Confirmed the Unity license entitlement generated in the runner was not present in the tracked repository trees or artifacts returned for the checked build runs.
+- [ ] GitHub Secret Scanning alert state could not be read through the available GitHub connector (the endpoint is not exposed); repository secret values are intentionally unreadable. The audit therefore establishes no evidence of exposure in accessible repository content/logs, not a guarantee about inaccessible settings or active-run logs.
+- [ ] The three still-running Unity jobs have unavailable log archives (`BlobNotFound`); inspect their logs if GitHub makes them available after completion. No evidence of a leak has been found so far, so no credential rotation or history rewrite was performed.
