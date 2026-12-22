@@ -1,0 +1,211 @@
+import bpy
+import math
+import os
+from mathutils import Vector
+
+output_dir = os.path.abspath("artifacts")
+source_path = os.path.join(output_dir, "FieldOperator.glb")
+fbx_path = os.path.join(output_dir, "FieldOperator.fbx")
+os.makedirs(output_dir, exist_ok=True)
+assert os.path.isfile(source_path) and os.path.getsize(source_path) > 100_000, "Generated character GLB is missing or too small"
+
+bpy.ops.object.select_all(action="SELECT")
+bpy.ops.object.delete(use_global=False)
+bpy.ops.import_scene.gltf(filepath=source_path)
+
+meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+armatures = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
+assert meshes, "Generated character has no mesh objects"
+assert len(armatures) == 1, f"Expected one armature, got {len(armatures)}"
+armature = armatures[0]
+
+depsgraph = bpy.context.evaluated_depsgraph_get()
+points = []
+vertex_count = 0
+for obj in meshes:
+    vertex_count += len(obj.data.vertices)
+    evaluated = obj.evaluated_get(depsgraph)
+    points.extend(obj.matrix_world @ Vector(corner) for corner in evaluated.bound_box)
+minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z for p in points)))
+maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
+center = (minimum + maximum) * 0.5
+dimensions = maximum - minimum
+scale = dimensions.z / 1.8
+assert 0.75 < scale < 1.3, f"Unexpected character height/orientation: {tuple(dimensions)}"
+
+head_bone = next((b for b in armature.data.bones if "head" in b.name.lower()), None)
+assert head_bone is not None, "Humanoid head bone was not found"
+head_local = (head_bone.head_local + head_bone.tail_local) * 0.5
+head_world = armature.matrix_world @ head_local
+
+# The source is +Z-forward, +Y-up glTF. Blender's glTF importer converts it to Z-up/-Y-forward.
+# Place a thin privacy mosaic in front of the face and bind it to the head bone.
+front = Vector((0.0, -1.0, 0.0))
+face_center = head_world + front * (0.105 * scale) + Vector((0.0, 0.0, -0.018 * scale))
+
+def checker_material():
+    mat = bpy.data.materials.new("Shouter_Face_Privacy_Mosaic")
+    mat.diffuse_color = (0.22, 0.24, 0.26, 1.0)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    links = mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = 0.78
+    texcoord = nodes.new("ShaderNodeTexCoord")
+    checker = nodes.new("ShaderNodeTexChecker")
+    checker.inputs["Color1"].default_value = (0.018, 0.022, 0.027, 1.0)
+    checker.inputs["Color2"].default_value = (0.62, 0.66, 0.69, 1.0)
+    checker.inputs["Scale"].default_value = 8.0
+    links.new(texcoord.outputs["Generated"], checker.inputs["Vector"])
+    links.new(checker.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+def make_mask_piece(name, dimensions_local, location, material, bevel_width):
+    bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.dimensions = dimensions_local
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(material)
+    bevel = obj.modifiers.new("Soft rounded privacy edge", "BEVEL")
+    bevel.width = bevel_width
+    bevel.segments = 4
+    bevel.profile = 0.5
+    normal = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    normal.keep_sharp = True
+    obj.parent = armature
+    obj.parent_type = "BONE"
+    obj.parent_bone = head_bone.name
+    return obj
+
+backing_mat = bpy.data.materials.new("Shouter_Mask_Dark_Rim")
+backing_mat.diffuse_color = (0.012, 0.016, 0.02, 1.0)
+backing_mat.use_nodes = True
+backing_bsdf = backing_mat.node_tree.nodes.get("Principled BSDF")
+backing_bsdf.inputs["Base Color"].default_value = (0.012, 0.016, 0.02, 1.0)
+backing_bsdf.inputs["Metallic"].default_value = 0.18
+backing_bsdf.inputs["Roughness"].default_value = 0.42
+
+mask_backing = make_mask_piece(
+    "FieldOperator_FaceMask_Rim",
+    (0.205 * scale, 0.024 * scale, 0.137 * scale),
+    face_center + front * (-0.009 * scale),
+    backing_mat,
+    0.014 * scale,
+)
+mask_checker = make_mask_piece(
+    "FieldOperator_Pixelated_Face",
+    (0.185 * scale, 0.012 * scale, 0.117 * scale),
+    face_center + front * (0.009 * scale),
+    checker_material(),
+    0.009 * scale,
+)
+
+# Keep only non-combat locomotion and stance clips in the exported character.
+allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
+removed_actions = []
+kept_actions = []
+for action in list(bpy.data.actions):
+    name = action.name.lower()
+    if any(token in name for token in allowed):
+        kept_actions.append(action.name)
+    else:
+        removed_actions.append(action.name)
+        bpy.data.actions.remove(action)
+
+assert kept_actions, "No safe locomotion/stance animations survived filtering"
+assert not any(any(token in n.lower() for token in ("shoot", "fire", "reload", "pistol", "rifle", "punch", "hit", "death", "attack", "grenade", "sword")) for n in kept_actions), "Combat animation leaked into the retained clip list"
+
+# Render a review image before export.
+scene = bpy.context.scene
+scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.render.resolution_x = 768
+scene.render.resolution_y = 1024
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.render.film_transparent = False
+scene.world.color = (0.012, 0.016, 0.022)
+
+bpy.ops.object.camera_add(location=center + Vector((0.0, -3.2 * scale, 0.16 * scale)))
+camera = bpy.context.object
+camera.data.lens = 58
+camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+scene.camera = camera
+
+bpy.ops.object.light_add(type="AREA", location=center + Vector((2.2 * scale, -2.6 * scale, 2.7 * scale)))
+key = bpy.context.object
+key.data.energy = 500
+key.data.shape = "DISK"
+key.data.size = 2.5 * scale
+key.rotation_euler = (center - key.location).to_track_quat("-Z", "Y").to_euler()
+
+bpy.ops.object.light_add(type="AREA", location=center + Vector((-2.0 * scale, 1.4 * scale, 1.8 * scale)))
+fill = bpy.context.object
+fill.data.energy = 220
+fill.data.size = 2.2 * scale
+fill.rotation_euler = (center - fill.location).to_track_quat("-Z", "Y").to_euler()
+
+scene.render.filepath = os.path.join(output_dir, "FieldOperator-preview.png")
+bpy.ops.render.render(write_still=True)
+
+# Remove preview-only objects from the game export.
+for obj in (camera, key, fill):
+    bpy.data.objects.remove(obj, do_unlink=True)
+
+# Preserve the world-space visor placement while binding both pieces to the head bone.
+for obj in (mask_backing, mask_checker):
+    world = obj.matrix_world.copy()
+    obj.parent = armature
+    obj.parent_type = "BONE"
+    obj.parent_bone = head_bone.name
+    obj.matrix_world = world
+
+bpy.ops.object.select_all(action="DESELECT")
+for obj in meshes + [armature, mask_backing, mask_checker]:
+    obj.select_set(True)
+bpy.context.view_layer.objects.active = armature
+
+bpy.ops.export_scene.fbx(
+    filepath=fbx_path,
+    use_selection=True,
+    object_types={"ARMATURE", "MESH"},
+    global_scale=1.0,
+    apply_unit_scale=True,
+    apply_scale_options="FBX_SCALE_ALL",
+    axis_forward="-Z",
+    axis_up="Y",
+    use_mesh_modifiers=True,
+    mesh_smooth_type="FACE",
+    use_armature_deform_only=True,
+    add_leaf_bones=False,
+    bake_anim=True,
+    bake_anim_use_all_bones=True,
+    bake_anim_use_nla_strips=False,
+    bake_anim_use_all_actions=True,
+    bake_anim_force_startend_keying=True,
+    bake_anim_step=1.0,
+    bake_anim_simplify_factor=0.0,
+    path_mode="COPY",
+    embed_textures=True,
+)
+
+assert os.path.isfile(fbx_path) and os.path.getsize(fbx_path) > 1_000_000, "FBX export is missing or unexpectedly small"
+report_path = os.path.join(output_dir, "FieldOperator-Blender-report.txt")
+with open(report_path, "w", encoding="utf-8") as report:
+    report.write("SOURCE=3d-gen-TU + MakeHuman CC0 1.0\n")
+    report.write("BLENDER_VERSION=" + bpy.app.version_string + "\n")
+    report.write("DIMENSIONS_METRES=" + repr(tuple(dimensions)) + "\n")
+    report.write("MESH_OBJECTS=" + str(len(meshes)) + "\n")
+    report.write("VERTICES=" + str(vertex_count) + "\n")
+    report.write("ARMATURE=" + armature.name + "\n")
+    report.write("BONES=" + str(len(armature.data.bones)) + "\n")
+    report.write("HEAD_BONE=" + head_bone.name + "\n")
+    report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
+    report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
+    report.write("FACE_MASK=rounded checkerboard visor parented to head bone\n")
+    report.write("FBX_BYTES=" + str(os.path.getsize(fbx_path)) + "\n")
+
+print("SHOUTER_FIELD_OPERATOR_BLENDER_OK")
+print("FBX=" + fbx_path)
+print("PREVIEW=" + scene.render.filepath)
+print("KEPT_ANIMATIONS=" + repr(kept_actions))
