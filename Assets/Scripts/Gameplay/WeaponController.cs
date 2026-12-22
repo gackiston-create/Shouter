@@ -100,6 +100,10 @@ namespace Shouter.Gameplay
             rotationVelocity *= Mathf.Exp(-rotationDamping / weaponMass * dt);
             rotationOffset += rotationVelocity * dt;
 
+            cameraKickVelocity += -cameraKick * 26f * dt;
+            cameraKickVelocity *= Mathf.Exp(-8.5f * dt);
+            cameraKick += cameraKickVelocity * dt;
+
             weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f) + positionOffset;
             weaponRoot.localRotation = Quaternion.Euler(rotationOffset);
             aimDelta = Vector2.Lerp(aimDelta, Vector2.zero, 1f - Mathf.Exp(-8f * dt));
