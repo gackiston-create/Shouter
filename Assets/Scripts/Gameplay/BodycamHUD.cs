@@ -7,6 +7,7 @@ namespace Shouter.Gameplay
     {
         [SerializeField] private FirstPersonExplorer explorer;
         private Texture2D pixel;
+        private Texture2D recDot;
         private GUIStyle label;
         private GUIStyle small;
         private GUIStyle button;
@@ -18,11 +19,21 @@ namespace Shouter.Gameplay
             pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             pixel.SetPixel(0, 0, Color.white);
             pixel.Apply(false, true);
+            recDot = new Texture2D(16, 16, TextureFormat.RGBA32, false);
+            for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 16; x++)
+            {
+                float dx = x - 7.5f;
+                float dy = y - 7.5f;
+                recDot.SetPixel(x, y, dx * dx + dy * dy <= 49f ? Color.white : Color.clear);
+            }
+            recDot.Apply(false, true);
         }
 
         private void OnDestroy()
         {
             if (pixel) Destroy(pixel);
+            if (recDot) Destroy(recDot);
         }
 
         private void OnGUI()
@@ -81,7 +92,10 @@ namespace Shouter.Gameplay
             float alpha = 0.68f + 0.32f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 2.4f));
             Color red = new Color(0.94f, 0.08f, 0.07f, alpha);
             float dot = 9f * scale;
-            DrawRect(new Rect(25f * scale, 24f * scale, dot, dot), red);
+            Color previous = GUI.color;
+            GUI.color = red;
+            GUI.DrawTexture(new Rect(25f * scale, 24f * scale, dot, dot), recDot);
+            GUI.color = previous;
             GUI.Label(new Rect(41f * scale, 17f * scale, 115f * scale, 24f * scale), "REC", label);
             GUI.Label(new Rect(25f * scale, 42f * scale, 180f * scale, 20f * scale),
                 "BODYCAM  /  LIVE FEED", small);
