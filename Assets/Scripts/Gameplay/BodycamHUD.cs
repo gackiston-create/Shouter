@@ -6,6 +6,7 @@ namespace Shouter.Gameplay
     public sealed class BodycamHUD : MonoBehaviour
     {
         [SerializeField] private FirstPersonExplorer explorer;
+        private WeaponController weapon;
         private Texture2D pixel;
         private Texture2D recDot;
         private Texture2D joystickRing;
@@ -17,6 +18,7 @@ namespace Shouter.Gameplay
         private void Awake()
         {
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
+            weapon = GetComponentInChildren<WeaponController>();
             pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             pixel.SetPixel(0, 0, Color.white);
             pixel.Apply(false, true);
@@ -65,13 +67,14 @@ namespace Shouter.Gameplay
             DrawReticle(scale);
             DrawObjective(scale);
             DrawMovementState(scale);
+            DrawWeaponStatus(scale);
 
             if (Application.isMobilePlatform)
                 DrawTouchButtons(scale);
-            else if (explorer.HasFocus)
-                DrawPrompt(new Rect(Screen.width * 0.5f - 115f * scale,
-                    Screen.height * 0.5f + 36f * scale, 230f * scale, 28f * scale),
-                    "SPACE  /  DOCUMENT", scale);
+            else
+                DrawPrompt(new Rect(Screen.width * 0.5f - 150f * scale,
+                    Screen.height * 0.5f + 36f * scale, 300f * scale, 28f * scale),
+                    "LMB  /  FIRE          R  /  RELOAD", scale);
         }
 
         private void EnsureStyles(float scale)
@@ -163,6 +166,15 @@ namespace Shouter.Gameplay
             GUI.Label(new Rect(Screen.width - 205f * scale, y, 180f * scale, 24f * scale), state, small);
         }
 
+        private void DrawWeaponStatus(float scale)
+        {
+            if (!weapon) return;
+            float x = Screen.width - 190f * scale;
+            float y = Screen.height - 84f * scale;
+            string state = weapon.IsReloading ? "RELOADING" : weapon.Magazine.ToString("00") + "  /  " + weapon.ReserveAmmo.ToString("000");
+            GUI.Label(new Rect(x, y, 165f * scale, 25f * scale), "5.56  |  " + state, label);
+        }
+
         private void DrawTouchButtons(float scale)
         {
             float stickSize = 108f * scale;
@@ -183,15 +195,18 @@ namespace Shouter.Gameplay
             float x = Screen.width - w - 24f * scale;
             float y = Screen.height - 130f * scale;
 
-            bool sprintHeld = GUI.RepeatButton(new Rect(x, y, w, h), "SPRINT", button);
+            bool fireHeld = GUI.RepeatButton(new Rect(x, y, w, h), "FIRE", button);
+            if (fireHeld && weapon) weapon.RequestFire();
+
+            if (GUI.Button(new Rect(x, y + h + 8f * scale, w, h), "RELOAD", button) && weapon)
+                weapon.RequestReload();
+
+            bool sprintHeld = GUI.RepeatButton(new Rect(x - 118f * scale, y, 104f * scale, h), "SPRINT", button);
             explorer.SetSprintInput(sprintHeld);
 
-            if (GUI.Button(new Rect(x, y + h + 8f * scale, w, h), crouchToggle ? "STAND" : "CROUCH", button))
+            if (GUI.Button(new Rect(x - 118f * scale, y + h + 8f * scale, 104f * scale, h), crouchToggle ? "STAND" : "CROUCH", button))
                 crouchToggle = !crouchToggle;
             explorer.SetCrouchInput(crouchToggle);
-
-            if (GUI.Button(new Rect(x - 118f * scale, y + h + 8f * scale, 104f * scale, h), "SCAN", button))
-                explorer.RequestScan();
         }
 
         private void DrawPrompt(Rect rect, string text, float scale)
