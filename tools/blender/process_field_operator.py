@@ -1,4 +1,5 @@
 import bpy
+import addon_utils
 import os
 from mathutils import Vector, Matrix
 
@@ -7,6 +8,12 @@ source_path = os.path.join(output_dir, "FieldOperator.glb")
 fbx_path = os.path.join(output_dir, "FieldOperator.fbx")
 os.makedirs(output_dir, exist_ok=True)
 assert os.path.isfile(source_path) and os.path.getsize(source_path) > 100_000, "Generated character GLB is missing or too small"
+
+try:
+    addon_utils.enable("io_scene_fbx", default_set=True, persistent=True)
+except Exception:
+    if not hasattr(bpy.ops.export_scene, "fbx"):
+        raise RuntimeError("Blender FBX exporter extension is not available")
 
 bpy.ops.object.select_all(action="SELECT")
 bpy.ops.object.delete(use_global=False)
