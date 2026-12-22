@@ -271,12 +271,12 @@ namespace Shouter.Gameplay
         private void DrawWeaponStatus(float scale)
         {
             if (!weapon) return;
-            // Keep ammunition readout in the lower center, clear of the right-thumb
-            // action cluster and the left movement joystick.
+            // Keep ammunition in the top-center information lane. On compact
+            // landscape screens the lower-center lane can intersect the thumb controls.
             float x = Application.isMobilePlatform
-                ? Screen.width * 0.5f - 100f * scale
+                ? Screen.width * 0.5f - 82.5f * scale
                 : Screen.width - 190f * scale;
-            float y = Screen.height - 56f * scale;
+            float y = Application.isMobilePlatform ? 18f * scale : Screen.height - 56f * scale;
             string state = weapon.IsReloading ? "RELOADING" : weapon.Magazine.ToString("00") + "  /  " + weapon.ReserveAmmo.ToString("000");
             GUI.Label(new Rect(x, y, 165f * scale, 25f * scale), "5.56  |  " + state, label);
         }
