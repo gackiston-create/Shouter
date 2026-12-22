@@ -1,0 +1,46 @@
+name: Unity Compile and Scene Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gameplay/bodycam-quality-slice]
+    paths:
+      - '.github/workflows/unity-validation.yml'
+
+concurrency:
+  group: shouter-unity-validation
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Compile scripts and validate generated scene
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          GAME_CI_UNITY_SETTINGS: |
+            EditorUserSettings.desiredImportWorkerCount = 2
+            EditorUserSettings.standbyImportWorkerCount = 1
+        with:
+          targetPlatform: Android
+          buildMethod: Shouter.Editor.ShouterBuild.ValidateProject
+          manualExit: true
+          customParameters: -logFile /github/workspace/unity-validation.log -job-worker-count 2
+
+      - name: Upload Unity validation log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Unity-Validation-Log
+          path: unity-validation.log
+          if-no-files-found: warn
+          retention-days: 7
