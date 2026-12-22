@@ -206,7 +206,8 @@ namespace Shouter.Gameplay
                 halo.transform.localRotation = Quaternion.identity;
                 halo.transform.localScale = new Vector3(1.7f, 0.018f, 1.7f);
                 halo.GetComponent<Renderer>().sharedMaterial = lightMaterial;
-                Object.Destroy(halo.GetComponent<Collider>());
+                var haloCollider = halo.GetComponent<Collider>();
+                if (haloCollider) haloCollider.enabled = false;
 
                 var light = target.AddComponent<Light>();
                 light.type = LightType.Point;
