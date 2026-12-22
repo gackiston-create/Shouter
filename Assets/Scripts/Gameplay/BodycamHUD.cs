@@ -10,6 +10,7 @@ namespace Shouter.Gameplay
         private Texture2D pixel;
         private Texture2D recDot;
         private Texture2D joystickRing;
+        private Texture2D roundedButtonTexture;
         private GUIStyle label;
         private GUIStyle small;
         private GUIStyle button;
@@ -42,6 +43,7 @@ namespace Shouter.Gameplay
                 joystickRing.SetPixel(x, y, ring ? Color.white : Color.clear);
             }
             joystickRing.Apply(false, true);
+            roundedButtonTexture = CreateRoundedButtonTexture();
         }
 
         private void OnDestroy()
@@ -49,6 +51,7 @@ namespace Shouter.Gameplay
             if (pixel) Destroy(pixel);
             if (recDot) Destroy(recDot);
             if (joystickRing) Destroy(joystickRing);
+            if (roundedButtonTexture) Destroy(roundedButtonTexture);
         }
 
         private void OnGUI()
@@ -102,8 +105,46 @@ namespace Shouter.Gameplay
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white },
                 hover = { textColor = Color.white },
-                active = { textColor = Color.white }
+                active = { textColor = Color.white },
+                border = new RectOffset(14, 14, 14, 14),
+                padding = new RectOffset(8, 8, 4, 4)
             };
+            if (roundedButtonTexture)
+            {
+                button.normal.background = roundedButtonTexture;
+                button.hover.background = roundedButtonTexture;
+                button.active.background = roundedButtonTexture;
+                button.focused.background = roundedButtonTexture;
+            }
+        }
+
+
+        private static Texture2D CreateRoundedButtonTexture()
+        {
+            const int size = 64;
+            const float radius = 12f;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "HUD Rounded Button",
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = Mathf.Max(Mathf.Abs(x - 31.5f) - (32f - radius), 0f);
+                float dy = Mathf.Max(Mathf.Abs(y - 31.5f) - (32f - radius), 0f);
+                float distanceSquared = dx * dx + dy * dy;
+                if (distanceSquared > radius * radius) continue;
+                bool edge = distanceSquared > (radius - 2f) * (radius - 2f);
+                pixels[y * size + x] = edge
+                    ? new Color(0.72f, 0.78f, 0.82f, 1f)
+                    : Color.white;
+            }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         private void DrawRecordingIndicator(float scale)
