@@ -40,6 +40,7 @@ namespace Shouter.Gameplay
         private bool fireRequested;
         private bool reloadRequested;
         private float shotNoise;
+        private static Material sharedImpactMaterial;
 
         public int Magazine => magazine;
         public int ReserveAmmo => reserveAmmo;
@@ -181,13 +182,16 @@ namespace Shouter.Gameplay
             impact.transform.position = point + normal * 0.012f;
             impact.transform.localScale = Vector3.one * 0.035f;
             var renderer = impact.GetComponent<Renderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-            if (shader)
+            if (!sharedImpactMaterial)
             {
-                var material = new Material(shader);
-                material.color = new Color(1f, 0.62f, 0.24f, 1f);
-                renderer.sharedMaterial = material;
+                var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                if (shader)
+                {
+                    sharedImpactMaterial = new Material(shader);
+                    sharedImpactMaterial.color = new Color(1f, 0.62f, 0.24f, 1f);
+                }
             }
+            if (sharedImpactMaterial) renderer.sharedMaterial = sharedImpactMaterial;
             Destroy(impact.GetComponent<Collider>());
             Destroy(impact, 0.16f);
         }
