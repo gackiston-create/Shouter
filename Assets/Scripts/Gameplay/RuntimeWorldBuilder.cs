@@ -239,10 +239,14 @@ namespace Shouter.Gameplay
             shape.scale = new Vector3(24f, 3f, 24f);
 
             var renderer = dust.GetComponent<ParticleSystemRenderer>();
-            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
-                         Shader.Find("Universal Render Pipeline/Unlit") ??
-                         Shader.Find("Particles/Standard Unlit") ??
-                         Shader.Find("Sprites/Default");
+            bool urpActive = GraphicsSettings.currentRenderPipeline != null;
+            var shader = urpActive
+                ? (Shader.Find("Universal Render Pipeline/Particles/Unlit") ??
+                   Shader.Find("Universal Render Pipeline/Unlit"))
+                : (Shader.Find("Particles/Standard Unlit") ?? Shader.Find("Unlit/Color"));
+            if (!shader || !shader.isSupported) shader = Shader.Find("Sprites/Default");
+            if (!shader || !shader.isSupported)
+                throw new System.InvalidOperationException("No supported shader is available for atmospheric dust.");
             var dustMaterial = new Material(shader);
             dustMaterial.color = new Color(0.62f, 0.72f, 0.78f, 0.28f);
             renderer.sharedMaterial = dustMaterial;
@@ -267,6 +271,8 @@ namespace Shouter.Gameplay
             cameraObject.transform.localPosition = new Vector3(0f, 1.57f, 0f);
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 88f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.018f, 0.026f, 0.034f, 1f);
             camera.nearClipPlane = 0.055f;
             camera.farClipPlane = 65f;
             camera.allowHDR = true;
@@ -301,7 +307,13 @@ namespace Shouter.Gameplay
         private static Material MakeMaterial(string name, Color color, float metallic,
             float smoothness, bool emission = false, float emissionStrength = 1f)
         {
-            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            bool urpActive = GraphicsSettings.currentRenderPipeline != null;
+            var shader = urpActive
+                ? (Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Universal Render Pipeline/Simple Lit"))
+                : (Shader.Find("Standard") ?? Shader.Find("Legacy Shaders/Diffuse"));
+            if (!shader || !shader.isSupported) shader = Shader.Find("Unlit/Color");
+            if (!shader || !shader.isSupported)
+                throw new System.InvalidOperationException("No supported surface shader is available for " + name + ".");
             var material = new Material(shader) { name = name, color = color };
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
