@@ -1,4 +1,4 @@
-name: Blender Infrastructure Integration Test
+name: Blender Infrastructure and Cache Reuse Test
 
 on:
   push:
