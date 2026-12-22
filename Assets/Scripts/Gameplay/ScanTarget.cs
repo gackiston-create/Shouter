@@ -37,12 +37,12 @@ namespace Shouter.Gameplay
                 if (glowLight)
                 {
                     glowLight.color = Color.Lerp(new Color(0.05f, 0.62f, 0.92f), new Color(0.18f, 1f, 0.48f), scanBlend);
-                    glowLight.intensity = Mathf.Lerp(1.8f, 0.75f, scanBlend);
+                    glowLight.intensity = Mathf.Lerp(18f, 7f, scanBlend);
                 }
             }
             else if (glowLight)
             {
-                glowLight.intensity = 1.55f + Mathf.Sin(Time.time * 2.0f) * 0.22f;
+                glowLight.intensity = 15f + Mathf.Sin(Time.time * 2.0f) * 2.2f;
             }
 
             float size = Mathf.Lerp(1f, 1.16f, scanBlend);
