@@ -273,6 +273,7 @@ namespace Shouter.Editor
             var camera = UnityEngine.Object.FindFirstObjectByType<Camera>();
             var hud = UnityEngine.Object.FindFirstObjectByType<BodycamHUD>();
             var cameraEffects = UnityEngine.Object.FindFirstObjectByType<BodycamCameraEffects>();
+            var weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
             var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
             var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
 
@@ -280,6 +281,10 @@ namespace Shouter.Editor
             if (!camera) throw new InvalidOperationException("Generated scene has no camera.");
             if (!hud) throw new InvalidOperationException("Generated scene has no bodycam HUD.");
             if (!cameraEffects) throw new InvalidOperationException("Generated scene has no bodycam camera effects.");
+            if (!weapon) throw new InvalidOperationException("Generated scene has no weighted weapon controller.");
+            if (File.Exists("Assets/Characters/FieldOperator.fbx") &&
+                UnityEngine.Object.FindFirstObjectByType<CombatTarget>() == null)
+                throw new InvalidOperationException("Generated humanoid opponent has no combat target component.");
             if (!volume || !volume.sharedProfile) throw new InvalidOperationException("Generated scene has no persistent URP volume profile.");
             if (markers.Length < 6) throw new InvalidOperationException("Generated scene has fewer than six scan markers.");
 
