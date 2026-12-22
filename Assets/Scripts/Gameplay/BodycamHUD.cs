@@ -54,7 +54,7 @@ namespace Shouter.Gameplay
         private void OnGUI()
         {
             if (!explorer || !pixel) return;
-            float scale = Mathf.Clamp(Screen.height / 900f, 0.72f, 1.25f);
+            float scale = Mathf.Clamp(Screen.height / 720f, 1f, 1.3f);
             EnsureStyles(scale);
 
             DrawRect(new Rect(0, 0, Screen.width, 9f * scale), new Color(0f, 0f, 0f, 0.72f));
@@ -177,36 +177,58 @@ namespace Shouter.Gameplay
 
         private void DrawTouchButtons(float scale)
         {
-            float stickSize = 108f * scale;
-            Rect stick = new Rect(24f * scale, Screen.height - stickSize - 25f * scale, stickSize, stickSize);
+            Rect safe = Screen.safeArea;
+            float margin = 24f * scale;
+            float stickSize = 132f * scale;
+            float stickX = safe.xMin + margin;
+            float stickY = Screen.height - safe.yMin - margin - stickSize;
+            Rect stick = new Rect(stickX, stickY, stickSize, stickSize);
+
             Color previous = GUI.color;
-            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.2f);
+            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.23f);
             GUI.DrawTexture(stick, joystickRing);
-            Vector2 stickOffset = explorer.MoveInput * (28f * scale);
-            float knobSize = 25f * scale;
+            Vector2 stickOffset = explorer.MoveInput * (34f * scale);
+            float knobSize = 34f * scale;
             Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
                 stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
-            GUI.color = new Color(0.88f, 0.94f, 0.98f, 0.34f);
+            GUI.color = new Color(0.92f, 0.96f, 1f, 0.52f);
             GUI.DrawTexture(knob, recDot);
             GUI.color = previous;
 
-            float w = 102f * scale;
-            float h = 48f * scale;
-            float x = Screen.width - w - 24f * scale;
-            float y = Screen.height - 130f * scale;
+            // Two-thumb layout: frequent actions sit in the right thumb zone,
+            // with generous hit areas and separation from the screen edge.
+            float secondaryW = 92f * scale;
+            float secondaryH = 72f * scale;
+            float gap = 12f * scale;
+            float fireW = 122f * scale;
+            float fireH = 116f * scale;
+            float groupW = secondaryW + gap + fireW;
+            float groupH = secondaryH * 2f + gap;
+            float left = safe.xMax - margin - groupW;
+            float top = Screen.height - safe.yMin - margin - groupH;
 
-            bool fireHeld = GUI.RepeatButton(new Rect(x, y, w, h), "FIRE", button);
-            if (fireHeld && weapon) weapon.RequestFire();
-
-            if (GUI.Button(new Rect(x, y + h + 8f * scale, w, h), "RELOAD", button) && weapon)
-                weapon.RequestReload();
-
-            bool sprintHeld = GUI.RepeatButton(new Rect(x - 118f * scale, y, 104f * scale, h), "SPRINT", button);
+            Color oldBackground = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.12f, 0.18f, 0.23f, 0.96f);
+            bool sprintHeld = GUI.RepeatButton(
+                new Rect(left, top, secondaryW, secondaryH), "SPRINT", button);
             explorer.SetSprintInput(sprintHeld);
 
-            if (GUI.Button(new Rect(x - 118f * scale, y + h + 8f * scale, 104f * scale, h), crouchToggle ? "STAND" : "CROUCH", button))
+            if (GUI.Button(new Rect(left, top + secondaryH + gap, secondaryW, secondaryH),
+                    crouchToggle ? "STAND" : "CROUCH", button))
                 crouchToggle = !crouchToggle;
             explorer.SetCrouchInput(crouchToggle);
+
+            GUI.backgroundColor = new Color(0.16f, 0.34f, 0.43f, 0.98f);
+            if (GUI.Button(new Rect(left + secondaryW + gap, top, fireW, secondaryH),
+                    "RELOAD", button) && weapon)
+                weapon.RequestReload();
+
+            GUI.backgroundColor = new Color(0.58f, 0.16f, 0.12f, 0.98f);
+            bool fireHeld = GUI.RepeatButton(
+                new Rect(left + secondaryW + gap, top + secondaryH + gap, fireW, fireH),
+                "FIRE", button);
+            if (fireHeld && weapon) weapon.RequestFire();
+            GUI.backgroundColor = oldBackground;
         }
 
         private void DrawPrompt(Rect rect, string text, float scale)
