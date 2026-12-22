@@ -6,11 +6,11 @@ namespace Shouter.Gameplay
     public sealed class FirstPersonExplorer : MonoBehaviour
     {
         [Header("Locomotion")]
-        [SerializeField] private float walkSpeed = 2.65f;
-        [SerializeField] private float sprintSpeed = 4.65f;
-        [SerializeField] private float crouchSpeed = 1.45f;
-        [SerializeField] private float acceleration = 13f;
-        [SerializeField] private float deceleration = 17f;
+        [SerializeField] private float walkSpeed = 1.55f;
+        [SerializeField] private float sprintSpeed = 4.4f;
+        [SerializeField] private float crouchSpeed = 0.9f;
+        [SerializeField] private float acceleration = 9.5f;
+        [SerializeField] private float deceleration = 14f;
         [SerializeField] private float gravity = -22f;
         [SerializeField] private float standingHeight = 1.74f;
         [SerializeField] private float crouchedHeight = 1.18f;
