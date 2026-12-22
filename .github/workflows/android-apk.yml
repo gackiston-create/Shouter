@@ -2,13 +2,10 @@ name: Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, gameplay/first-playable-slice, gameplay/bodycam-quality-slice]
-    paths:
-      - 'Assets/**'
-      - 'Packages/**'
-      - 'ProjectSettings/**'
-      - '.github/workflows/android-apk.yml'
+  workflow_run:
+    workflows: ["Generate Field Operator Character"]
+    types: [completed]
+    branches: [gameplay/bodycam-quality-slice]
 
 concurrency:
   group: shouter-android-${{ github.ref }}
@@ -16,15 +13,29 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
     name: Build Android debug APK
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
-      - name: Checkout
+      - name: Checkout gameplay commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Download reviewed humanoid character
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Character
+          path: Assets/Characters
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
 
       - name: Build with Unity
         uses: game-ci/unity-builder@v6
