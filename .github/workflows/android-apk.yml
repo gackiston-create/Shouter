@@ -14,7 +14,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 concurrency:
-  group: shouter-unity-personal-license
+  group: shouter-unity-personal-license-v2
   cancel-in-progress: true
 
 permissions:
@@ -88,6 +88,7 @@ jobs:
           blender-version: '5.2.5'
 
       - name: Process humanoid, add pixelated mask and export FBX
+        timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
