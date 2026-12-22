@@ -37,18 +37,35 @@ maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z fo
 center = (minimum + maximum) * 0.5
 dimensions = maximum - minimum
 
-# Ara's exported game rig documents +Y as up and +Z as character-forward.
-# Transform those basis vectors through the imported armature so Blender's scene-axis conversion is handled.
+# Derive vertical from the actual head bone rather than trusting imported GLB axis labels.
+# Some MakeHuman/GLB exports retain a Z-up mesh even when the armature metadata says Y-up.
 basis = armature.matrix_world.to_3x3()
-right = (basis @ Vector((1.0, 0.0, 0.0))).normalized()
-up = (basis @ Vector((0.0, 1.0, 0.0))).normalized()
-forward = (basis @ Vector((0.0, 0.0, 1.0))).normalized()
+head_bone = next((b for b in armature.data.bones if "head" in b.name.lower()), None)
+assert head_bone is not None, "Humanoid head bone was not found"
+head_axis = (basis @ (head_bone.tail_local - head_bone.head_local)).normalized()
+if head_axis.dot((maximum - minimum).normalized()) < 0:
+    head_axis.negate()
+up = head_axis
 height_world = max(p.dot(up) for p in points) - min(p.dot(up) for p in points)
 scale = height_world / 1.778
 assert 0.75 < scale < 1.3, f"Unexpected character height: {height_world:.3f}m (bounds {tuple(dimensions)})"
 
-head_bone = next((b for b in armature.data.bones if "head" in b.name.lower()), None)
-assert head_bone is not None, "Humanoid head bone was not found"
+# Project the rig's forward axis onto the ground plane; if it is parallel to up,
+# use the strongest remaining horizontal armature axis.
+forward_candidates = [
+    basis @ Vector((0.0, 0.0, 1.0)),
+    basis @ Vector((0.0, 1.0, 0.0)),
+    basis @ Vector((1.0, 0.0, 0.0)),
+]
+forward = None
+for candidate in forward_candidates:
+    projected = candidate - up * candidate.dot(up)
+    if projected.length > 0.35:
+        forward = projected.normalized()
+        break
+assert forward is not None, "Could not derive a horizontal forward direction from the humanoid rig"
+right = up.cross(forward).normalized()
+forward = right.cross(up).normalized()
 head_local = (head_bone.head_local + head_bone.tail_local) * 0.5
 head_world = armature.matrix_world @ head_local
 face_center = head_world + forward * (0.105 * scale) - up * (0.018 * scale)
