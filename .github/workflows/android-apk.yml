@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: shouter-unity-personal-license
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: read
