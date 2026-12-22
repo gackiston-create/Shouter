@@ -1,0 +1,183 @@
+using UnityEngine;
+
+namespace Shouter.Gameplay
+{
+    [DisallowMultipleComponent]
+    public sealed class BodycamHUD : MonoBehaviour
+    {
+        [SerializeField] private FirstPersonExplorer explorer;
+        private Texture2D pixel;
+        private GUIStyle label;
+        private GUIStyle small;
+        private GUIStyle button;
+        private bool crouchToggle;
+
+        private void Awake()
+        {
+            if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
+            pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            pixel.SetPixel(0, 0, Color.white);
+            pixel.Apply(false, true);
+        }
+
+        private void OnDestroy()
+        {
+            if (pixel) Destroy(pixel);
+        }
+
+        private void OnGUI()
+        {
+            if (!explorer || !pixel) return;
+            float scale = Mathf.Clamp(Screen.height / 900f, 0.72f, 1.25f);
+            EnsureStyles(scale);
+
+            DrawRect(new Rect(0, 0, Screen.width, 9f * scale), new Color(0f, 0f, 0f, 0.72f));
+            DrawRect(new Rect(0, Screen.height - 10f * scale, Screen.width, 10f * scale), new Color(0f, 0f, 0f, 0.72f));
+            DrawRect(new Rect(0, 0, 7f * scale, Screen.height), new Color(0f, 0f, 0f, 0.42f));
+            DrawRect(new Rect(Screen.width - 7f * scale, 0, 7f * scale, Screen.height), new Color(0f, 0f, 0f, 0.42f));
+
+            DrawRecordingIndicator(scale);
+            DrawCameraInfo(scale);
+            DrawReticle(scale);
+            DrawObjective(scale);
+            DrawMovementState(scale);
+
+            if (Application.isMobilePlatform)
+                DrawTouchButtons(scale);
+            else if (explorer.HasFocus)
+                DrawPrompt(new Rect(Screen.width * 0.5f - 115f * scale,
+                    Screen.height * 0.5f + 36f * scale, 230f * scale, 28f * scale),
+                    "SPACE  /  DOCUMENT", scale);
+        }
+
+        private void EnsureStyles(float scale)
+        {
+            if (label != null) return;
+            label = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.RoundToInt(17f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.9f, 0.94f, 0.96f) }
+            };
+            small = new GUIStyle(label)
+            {
+                fontSize = Mathf.RoundToInt(11f * scale),
+                fontStyle = FontStyle.Normal
+            };
+            button = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = Mathf.RoundToInt(13f * scale),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = Color.white },
+                hover = { textColor = Color.white },
+                active = { textColor = Color.white }
+            };
+        }
+
+        private void DrawRecordingIndicator(float scale)
+        {
+            float alpha = 0.68f + 0.32f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 2.4f));
+            Color red = new Color(0.94f, 0.08f, 0.07f, alpha);
+            float dot = 9f * scale;
+            DrawRect(new Rect(25f * scale, 24f * scale, dot, dot), red);
+            GUI.Label(new Rect(41f * scale, 17f * scale, 115f * scale, 24f * scale), "REC", label);
+            GUI.Label(new Rect(25f * scale, 42f * scale, 180f * scale, 20f * scale),
+                "BODYCAM  /  LIVE FEED", small);
+        }
+
+        private void DrawCameraInfo(float scale)
+        {
+            float right = Screen.width - 26f * scale;
+            GUI.Label(new Rect(right - 150f * scale, 18f * scale, 150f * scale, 22f * scale),
+                "CAM 01   •   1080P", small);
+            GUI.Label(new Rect(right - 150f * scale, 38f * scale, 150f * scale, 20f * scale),
+                FormatClock(Time.timeSinceLevelLoad) + "   |   BAT  " + BatteryLevel(), small);
+            DrawRect(new Rect(right - 28f * scale, 25f * scale, 21f * scale, 10f * scale),
+                new Color(0.78f, 0.86f, 0.88f, 0.8f));
+            DrawRect(new Rect(right - 25f * scale, 27f * scale, 15f * scale, 6f * scale),
+                new Color(0.22f, 0.82f, 0.55f, 0.95f));
+        }
+
+        private void DrawReticle(float scale)
+        {
+            float cx = Screen.width * 0.5f;
+            float cy = Screen.height * 0.5f;
+            Color color = explorer.HasFocus
+                ? new Color(0.35f, 0.92f, 1f, 0.95f)
+                : new Color(0.92f, 0.96f, 0.98f, 0.78f);
+            DrawRect(new Rect(cx - 8f * scale, cy - 0.7f * scale, 5f * scale, 1.4f * scale), color);
+            DrawRect(new Rect(cx + 3f * scale, cy - 0.7f * scale, 5f * scale, 1.4f * scale), color);
+            DrawRect(new Rect(cx - 0.7f * scale, cy - 8f * scale, 1.4f * scale, 5f * scale), color);
+            DrawRect(new Rect(cx - 0.7f * scale, cy + 3f * scale, 1.4f * scale, 5f * scale), color);
+            DrawRect(new Rect(cx - 1f * scale, cy - 1f * scale, 2f * scale, 2f * scale), color);
+        }
+
+        private void DrawObjective(float scale)
+        {
+            float y = Screen.height - 65f * scale;
+            GUI.Label(new Rect(25f * scale, y, 300f * scale, 22f * scale),
+                "FIELD TASK  /  RESONANCE SURVEY", small);
+            GUI.Label(new Rect(25f * scale, y + 20f * scale, 260f * scale, 25f * scale),
+                "MARKERS   " + explorer.ScannedCount.ToString("00") + " / " +
+                explorer.TotalTargets.ToString("00"), label);
+            if (explorer.IsComplete)
+                GUI.Label(new Rect(290f * scale, y + 20f * scale, 260f * scale, 25f * scale),
+                    "SURVEY COMPLETE", label);
+        }
+
+        private void DrawMovementState(float scale)
+        {
+            string state = explorer.IsCrouching ? "LOW PROFILE" :
+                explorer.IsSprinting ? "MOVE  /  FAST" :
+                explorer.IsMoving ? "MOVE  /  WALK" : "STANDING BY";
+            GUI.Label(new Rect(Screen.width - 205f * scale,
+                Screen.height - 54f * scale, 180f * scale, 24f * scale), state, small);
+        }
+
+        private void DrawTouchButtons(float scale)
+        {
+            float w = 102f * scale;
+            float h = 48f * scale;
+            float x = Screen.width - w - 24f * scale;
+            float y = Screen.height - 130f * scale;
+
+            bool sprintHeld = GUI.RepeatButton(new Rect(x, y, w, h), "SPRINT", button);
+            explorer.SetSprintInput(sprintHeld);
+
+            if (GUI.Button(new Rect(x, y + h + 8f * scale, w, h), crouchToggle ? "STAND" : "CROUCH", button))
+                crouchToggle = !crouchToggle;
+            explorer.SetCrouchInput(crouchToggle);
+
+            if (GUI.Button(new Rect(x - 118f * scale, y + h + 8f * scale, 104f * scale, h), "SCAN", button))
+                explorer.RequestScan();
+        }
+
+        private void DrawPrompt(Rect rect, string text, float scale)
+        {
+            DrawRect(rect, new Color(0.015f, 0.035f, 0.045f, 0.72f));
+            GUI.Label(rect, text, small);
+        }
+
+        private void DrawRect(Rect rect, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, pixel);
+            GUI.color = previous;
+        }
+
+        private static string FormatClock(float seconds)
+        {
+            int whole = Mathf.FloorToInt(seconds);
+            return (whole / 60).ToString("00") + ":" + (whole % 60).ToString("00");
+        }
+
+        private static string BatteryLevel()
+        {
+            if (SystemInfo.batteryLevel < 0f) return "EXT";
+            return Mathf.RoundToInt(SystemInfo.batteryLevel * 100f) + "%";
+        }
+    }
+}
