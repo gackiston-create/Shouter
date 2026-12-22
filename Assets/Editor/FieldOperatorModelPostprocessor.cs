@@ -16,7 +16,7 @@ namespace Shouter.Editor
             importer.animationType = ModelImporterAnimationType.Human;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.importAnimation = true;
-            importer.importMaterials = true;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.meshCompression = ModelImporterMeshCompression.Medium;
             importer.optimizeMeshPolygons = true;
             importer.optimizeMeshVertices = true;
