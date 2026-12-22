@@ -1,23 +1,25 @@
 # Shouter — Development Plan
 
 ## Product goal
-Create a polished, Android-first first-person bodycam-style exploration game in Unity 6.3 LTS URP. The first playable slice is a dark industrial survey facility with grounded locomotion, subtle body-mounted camera response, practical lighting, a detailed recording HUD, and six environmental markers to document. Priorities: believable movement, human-quality animation assets where present, strong atmosphere, readable feedback, stable mobile performance, and a reproducible APK build. This prototype is non-combat exploration.
+Create a polished, Android-first tactical first-person shooter with a bodycam presentation in Unity 6.3 LTS URP. The first playable slice is a dark industrial facility encounter with grounded locomotion, a rigged human opponent wearing a pixelated privacy mask, responsive firearm handling, meaningful shooting and hit/defeat feedback, practical lighting, a detailed recording HUD, and stable mobile performance. The prototype must feel like a shooter from its first playable build; exploration markers are optional secondary content.
 
 ## Milestones
 - [x] M0 — Repository audit, branch strategy, and toolchain review.
 - [x] M1 — Establish the Unity project structure, Android build automation, and first-playable implementation baseline.
-- [ ] M2 — Run Unity compilation and automated validation; fix all reported issues. (Code pass expanded; CI verification pending.)
-- [ ] M3 — Produce and verify a debug APK artifact on GitHub Actions.
-- [ ] M4 — Device-oriented performance pass (60 FPS target, scalable 30/45 FPS profiles), touch feel, human-character presentation/animation, and visual polish.
-- [ ] M5 — Final acceptance: clean build, smoke-test checklist, documented install/run steps.
+- [ ] M2 — Compile and validate the shooter systems, generated scene, weapon, and humanoid encounter in Unity CI.
+- [ ] M3 — Produce and verify a debug APK containing the reviewed human character and a playable combat loop.
+- [ ] M4 — Tune weapon mass/inertia, recoil transfer, irregular camera response, animation timing, touch controls, and mobile performance.
+- [ ] M5 — Final acceptance: device smoke test, visual/animation review, combat loop verification, and install instructions.
 
 ## First playable acceptance criteria
 - First-person 3D industrial environment with layered architectural detail, fog, practical lights, reflective materials, dust, and URP post-processing.
 - Accelerated/decelerated movement, grounded CharacterController dimensions, sprint/crouch, camera bob/sway/roll, and FOV response.
 - Responsive keyboard/mouse and persistent mobile touch movement/look controls.
 - Bodycam HUD with circular REC indicator, camera/battery readout, reticle, task progress, and mobile controls.
-- Scan-and-document loop for six luminous environmental markers.
-- Non-combat exploration; no weapon, shooting, or gore systems.
+- Responsive primary-fire and reload controls, magazine/reserve ammunition, hitscan collision, spread growth while moving, muzzle flash, transient impact feedback, and target health/defeat state.
+- Weapon weight represented through damped positional/angular inertia and coupled camera recoil; recoil recovery is spring-driven with per-shot variation rather than a repeated canned shake.
+- Non-graphic combat feedback only; no gruesome injury depiction. The CC0 human opponent and locomotion clips must be reviewed before acceptance.
+- Optional scan-and-document loop may remain as secondary facility content.
 - Android build workflow uploads an APK artifact.
 - No placeholder TODOs in implemented gameplay paths.
 
@@ -88,3 +90,19 @@ Create a polished, Android-first first-person bodycam-style exploration game in 
 ## Human character asset provenance
 - Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
 - Blender 5.2.5 is available through the repository's verified cached setup action. It is used to apply the privacy mask and export FBX.
+
+
+## Tactical shooter pivot and weapon handling (2026-12-22)
+- [x] Replaced the exploration-only product definition with a tactical first-person shooter goal; shooting and combat are first-class acceptance criteria.
+- [x] Added a procedural rifle viewmodel with separate receiver, handguard, barrel, stock, grip, magazine, optic and muzzle components.
+- [x] Added magazine/reserve ammunition, primary fire, reload timing, movement-sensitive spread, hitscan collision, muzzle light, transient tracer and non-graphic impact response.
+- [x] Added mass-scaled spring/damper weapon translation and rotation; mouse/touch look motion feeds weapon inertia.
+- [x] Added coupled camera recoil with per-shot pitch/yaw/roll variation and damped recovery; bodycam motion now layers this with movement response and low-amplitude non-repeating noise.
+- [x] Added a target health/defeat component with restrained hit flash and non-graphic incapacitation state.
+- [x] Added mobile FIRE/RELOAD controls and an ammunition readout; desktop controls are LMB to fire and R to reload.
+- [x] Wired the generated CC0 Humanoid opponent into scene generation when its reviewed FBX is present.
+- [x] Changed Android workflow to wait for successful character-generation workflow and download its artifact before building, so a successful APK can contain the humanoid asset.
+- [ ] Re-run character generation to completion; latest attempt was cancelled during Blender processing when newer commits superseded its run.
+- [ ] Unity compile/scene validation of the new combat code is pending; do not claim the gunplay or APK is verified until CI and device checks pass.
+- [ ] Inspect the actual rendered character preview and Unity FBX import before accepting the human model.
+- [ ] Tune recoil/handling by hands-on playtest; the current spring parameters are an initial physics-based implementation, not a final realism claim.
