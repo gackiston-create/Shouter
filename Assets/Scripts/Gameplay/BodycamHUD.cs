@@ -203,7 +203,10 @@ namespace Shouter.Gameplay
             float fireW = 122f * scale;
             float fireH = 116f * scale;
             float groupW = secondaryW + gap + fireW;
-            float groupH = secondaryH * 2f + gap;
+            // The fire control is taller than the secondary controls. The whole
+            // group must reserve its actual height or it is clipped by the bottom
+            // safe area on common landscape phone aspect ratios.
+            float groupH = secondaryH + gap + fireH;
             float left = safe.xMax - margin - groupW;
             float top = Screen.height - safe.yMin - margin - groupH;
 
