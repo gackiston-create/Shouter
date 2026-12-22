@@ -24,6 +24,7 @@ namespace Shouter.Editor
 
                 Debug.Log("SHOUTER_BUILD_STAGE=GENERATE_SCENE");
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                CleanupGeneratedAssets();
                 RuntimeWorldBuilder.Build();
                 PersistGeneratedAssets();
                 ValidateGeneratedScene();
@@ -79,6 +80,14 @@ namespace Shouter.Editor
                 Debug.LogException(exception);
                 EditorApplication.Exit(1);
             }
+        }
+
+        private static void CleanupGeneratedAssets()
+        {
+            if (AssetDatabase.IsValidFolder("Assets/Generated/Materials"))
+                AssetDatabase.DeleteAsset("Assets/Generated/Materials");
+            if (AssetDatabase.IsValidFolder("Assets/Generated/Profiles"))
+                AssetDatabase.DeleteAsset("Assets/Generated/Profiles");
         }
 
         private static void PersistGeneratedAssets()
