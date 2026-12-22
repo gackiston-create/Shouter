@@ -146,6 +146,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 
 - [x] Redesigned the mobile touch layout for a two-thumb arrangement with larger action targets, separated secondary actions, and safe-area margins.
 - [x] Fixed a concrete safe-area sizing defect in `BodycamHUD.DrawTouchButtons`: the group height previously reserved two secondary-button rows even though the FIRE button was taller, allowing it to extend below the safe area. The group now reserves `secondaryH + gap + fireH`.
+- [x] Added explicit Always Included references for the URP Lit, Simple Lit, Unlit, and Particles/Unlit shaders used through runtime `Shader.Find`; Unity's documented build behavior strips shaders referenced only by name, which can produce magenta materials.
 - [ ] Verify the updated shader selection on an actual Android device; no magenta output may remain.
 - [ ] Verify the complete mobile HUD on the user's landscape aspect ratio: all four actions fully visible, non-overlapping, comfortably touchable, and inside the safe area.
 - [x] Researched Android touch-target guidance and mobile-FPS HUD patterns: interactive targets should be at least 48dp with 8dp+ separation; movement stays in the lower-left thumb zone and primary fire is the dominant right-side action. The Activision Call of Duty: Mobile controls guide also documents customizable button size, opacity, and fixed fire/joystick placement.
