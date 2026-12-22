@@ -31,6 +31,10 @@ namespace Shouter.Gameplay
                 defeated = true;
                 var controller = GetComponent<CharacterController>();
                 if (controller) controller.enabled = false;
+                var patrol = GetComponent<FieldOperatorPatrol>();
+                if (patrol) patrol.enabled = false;
+                var animator = GetComponentInChildren<Animator>();
+                if (animator) animator.speed = 0f;
                 foreach (var body in GetComponentsInChildren<Rigidbody>())
                     body.isKinematic = false;
                 transform.localScale = new Vector3(1f, 0.12f, 1f);
