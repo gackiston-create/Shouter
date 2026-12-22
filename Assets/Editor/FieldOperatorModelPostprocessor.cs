@@ -1,16 +1,17 @@
 #if UNITY_EDITOR
 using System;
 using UnityEditor;
-using UnityEngine;
 
 namespace Shouter.Editor
 {
     public sealed class FieldOperatorModelPostprocessor : AssetPostprocessor
     {
+        private bool IsFieldOperator =>
+            assetPath.EndsWith("/FieldOperator.fbx", StringComparison.OrdinalIgnoreCase);
+
         private void OnPreprocessModel()
         {
-            if (!assetPath.EndsWith("/FieldOperator.fbx", StringComparison.OrdinalIgnoreCase))
-                return;
+            if (!IsFieldOperator) return;
 
             var importer = (ModelImporter)assetImporter;
             importer.animationType = ModelImporterAnimationType.Human;
@@ -22,7 +23,13 @@ namespace Shouter.Editor
             importer.optimizeMeshVertices = true;
             importer.importCameras = false;
             importer.importLights = false;
+        }
 
+        private void OnPreprocessAnimation()
+        {
+            if (!IsFieldOperator) return;
+
+            var importer = (ModelImporter)assetImporter;
             var clips = importer.defaultClipAnimations;
             foreach (var clip in clips)
             {
