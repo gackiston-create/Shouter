@@ -1,0 +1,54 @@
+name: Inspect CC0 Human Character Asset
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gameplay/bodycam-quality-slice]
+    paths:
+      - '.github/workflows/inspect-human-asset.yml'
+      - 'tools/blender/inspect_human_asset.py'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-character:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Blender
+        id: blender
+        uses: ./.github/actions/setup-blender
+        with:
+          blender-version: '5.2.5'
+
+      - name: Download CC0 rigged human source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          curl -fL --retry 3 --retry-all-errors --retry-delay 2 \
+            'https://www.innerscene.com/api/library/run-sam-3d-person-animated-fa008c06/download' \
+            -o artifacts/run-sam-3d-person-animated.glb
+          test -s artifacts/run-sam-3d-person-animated.glb
+          echo "Downloaded CC0 source asset."
+
+      - name: Inspect and render character in Blender
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup \
+            --python tools/blender/inspect_human_asset.py
+
+      - name: Upload inspection renders and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Character-Inspection
+          path: |
+            artifacts/character-inspection.txt
+            artifacts/character-view-*.png
+          if-no-files-found: error
+          retention-days: 7
