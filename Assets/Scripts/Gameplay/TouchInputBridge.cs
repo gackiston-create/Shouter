@@ -29,6 +29,12 @@ namespace Shouter.Gameplay
                         moveFinger = touch.fingerId;
                         moveOrigin = touch.position;
                     }
+                    else if (touch.position.y < Screen.height * 0.30f &&
+                             touch.position.x > Screen.width * 0.56f)
+                    {
+                        // Reserve the lower-right corner for the on-screen HUD buttons.
+                        continue;
+                    }
                     else if (lookFinger < 0) lookFinger = touch.fingerId;
                 }
 
