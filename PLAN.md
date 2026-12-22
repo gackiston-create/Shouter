@@ -124,3 +124,16 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Rebuild the character preview and verify a clear, upright, full-body front view with the pixelated visor visible.
 - [ ] Inspect Unity Humanoid import and actual in-scene animation before accepting the opponent model.
 - [ ] The currently running Android build (run 51148900858) has reached Unity's build step but has not yet produced diagnostics or an APK artifact. A follow-up run for the preview-camera correction is queued by the repository's serialized Unity workflow.
+
+
+## APK delivery checkpoint (2026-12-22, run 51156595304)
+- [x] Unity 6.3.31f1 Android build completed successfully on GitHub Actions.
+- [x] Unity generated and validated the first playable scene: `SHOUTER_SCENE_VALIDATED markers=6 camera=Bodycam Camera`.
+- [x] Unity build method verified the APK output: `SHOUTER_APK_VERIFIED path=/github/workspace/build/Shouter.apk bytes=21569340`.
+- [x] GitHub Actions reported `Build succeeded` and uploaded artifact `Shouter-Android-APK` (artifact ID `17595510362`).
+- [x] Downloaded the artifact and verified that it contains `Shouter.apk` (21,569,340 bytes; SHA-256 `1bd9aa68460cc7ae56852ae18fb05191a68e8ba31f8e0a798f796b441678a629`).
+- [ ] APK has not yet been installed/launched on a physical Android device; build success is not a device-playtest claim.
+- [ ] Character review remains blocked: the generated preview PNG is a blank dark frame despite the FBX report showing 66 bones and seven locomotion/stance clips. Do not accept the character's visual quality until the preview/Unity import is corrected and reviewed.
+- [ ] Gunplay, touch controls, movement feel, visual quality, and frame-rate still require hands-on device acceptance. Current implementation is an initial playable candidate, not a Bodycam-quality result.
+- [ ] The diagnostics upload step warned that `unity-editor.log` was not found at the workspace root; retrieve/fix the actual Unity log path in the next iteration.
+- [ ] Continue from this APK: install/runtime smoke test, correct character preview/import, and improve the weapon/animation/camera response based on actual playtesting.
