@@ -168,3 +168,11 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Latest HUD-redesign build 51191730664 completed successfully (commit aba36949). Unity confirms URP + UniversalRenderer, four runtime shaders are included, and scene validation passes with six markers and Bodycam Camera.
 - [x] Latest APK downloaded and verified: 21,749,154 bytes; ZIP integrity passed; SHA-256 `f532ea458cbf581dad960aef55f95171a1d54f3894710d7029fc5cc7ff2935d7`.
 - [ ] Run the latest APK on a physical Android device; no device/emulator runtime session is available in this environment, so visual and touch behavior are not yet independently verified.
+
+## Android package-size reduction pass (2026-12-23)
+- [x] Audited the Android build path and confirmed ARM64-only output, engine-code stripping, and IL2CPP are already enabled; the previous verified APK was about 21.75 MB, not 70 MB. APK size and installed size are different measurements.
+- [x] Raised Android managed-code stripping from Medium to High to remove managed engine/package code not reachable from the player.
+- [ ] Wait for the new Unity Android CI build and verify that High stripping does not break runtime-required systems.
+- [ ] Compare the new APK byte size against the previous 21,749,154-byte build and inspect the archive contents before claiming a size improvement.
+- [ ] Do not trade away gameplay systems, opponent assets, audio, or touch controls solely to hit an arbitrary package-size target.
+- [ ] Physical-device gameplay and visual acceptance remain outstanding; a smaller APK alone does not make the game acceptable.
