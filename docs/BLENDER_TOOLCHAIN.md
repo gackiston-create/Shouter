@@ -24,7 +24,9 @@ The calling branch supplies its own Blender Python task. The reusable workflow o
 
 ## Important runner behavior
 
-GitHub-hosted runners are ephemeral. A cache can avoid downloading and extracting Blender again when a matching cache is available, but cache availability is not a permanent installation guarantee. For a truly persistent preinstalled runtime, Shouter would need a maintained self-hosted runner. The shared workflow remains the source of truth either way.
+GitHub-hosted runners are ephemeral. A cache can avoid downloading and extracting Blender again when a matching cache is available, but cache availability is not a permanent installation guarantee. For a truly persistent preinstalled runtime, Shouter would need a maintained self-hosted runner.
+
+GitHub cache entries are branch-scoped. Once the trusted workflow runs on the default `main` branch and saves the Blender cache, other branches can restore that default-branch cache. Caches created only on sibling feature branches are not shared with one another. GitHub may evict old cache entries, so the workflow always retains a verified download fallback.
 
 ## Security and integrity
 
@@ -32,3 +34,4 @@ GitHub-hosted runners are ephemeral. A cache can avoid downloading and extractin
 - Blender's official published SHA-256 checksum is checked before extraction.
 - The Blender version is explicit and can be upgraded centrally.
 - Branch workflows should call the canonical workflow rather than duplicate its installation steps.
+- Never put secrets, credentials, or private files in the Blender cache.
