@@ -83,7 +83,7 @@ namespace Shouter.Gameplay
                 new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
             sprintInput = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             crouchInput = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
-            lookInput += new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 3f;
+            lookInput += new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
         }
 
         private void UpdateLook()
