@@ -271,7 +271,8 @@ namespace Shouter.Gameplay
             camera.farClipPlane = 65f;
             camera.allowHDR = true;
             camera.allowMSAA = true;
-            var urpCamera = cameraObject.AddComponent<UniversalAdditionalCameraData>();
+            var urpCamera = cameraObject.GetComponent<UniversalAdditionalCameraData>();
+            if (!urpCamera) urpCamera = cameraObject.AddComponent<UniversalAdditionalCameraData>();
             urpCamera.renderPostProcessing = true;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.AddComponent<BodycamCameraEffects>();
