@@ -54,9 +54,8 @@ namespace Shouter.Gameplay
             local.z = basePosition.z;
             bodyCamera.transform.localPosition = local;
 
-            Quaternion currentLook = bodyCamera.transform.localRotation;
-            Quaternion target = currentLook * Quaternion.Euler(
-                -Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f),
+            Quaternion target = Quaternion.Euler(
+                explorer.CameraPitch - Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f),
                 0f,
                 currentRoll);
             bodyCamera.transform.localRotation = Quaternion.Slerp(
