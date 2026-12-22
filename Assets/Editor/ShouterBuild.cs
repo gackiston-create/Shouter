@@ -9,6 +9,7 @@ using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Shouter.Gameplay;
 
 namespace Shouter.Editor
@@ -21,6 +22,7 @@ namespace Shouter.Editor
             Directory.CreateDirectory("Assets/Scenes");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureUniversalRenderPipeline();
             CleanupGeneratedAssets();
             RuntimeWorldBuilder.Build();
             const string operatorModel = "Assets/Characters/FieldOperator.fbx";
@@ -45,6 +47,46 @@ namespace Shouter.Editor
                 new EditorBuildSettingsScene(scenePath, true)
             };
             Debug.Log("Shouter first playable scene generated and validated.");
+        }
+
+
+        private static void EnsureUniversalRenderPipeline()
+        {
+            const string settingsFolder = "Assets/Settings";
+            const string rendererPath = settingsFolder + "/ShouterUniversalRenderer.asset";
+            const string pipelinePath = settingsFolder + "/ShouterUniversalPipeline.asset";
+            Directory.CreateDirectory(settingsFolder);
+
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(pipelinePath);
+            if (!pipeline)
+            {
+                var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+                if (!renderer)
+                {
+                    renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                    renderer.name = "Shouter Universal Renderer";
+                    AssetDatabase.CreateAsset(renderer, rendererPath);
+                }
+
+                pipeline = UniversalRenderPipelineAsset.Create(renderer);
+                if (!pipeline)
+                    throw new InvalidOperationException("Unity could not create the Shouter Universal Render Pipeline asset.");
+                pipeline.name = "Shouter Universal Pipeline";
+                AssetDatabase.CreateAsset(pipeline, pipelinePath);
+            }
+
+            // The project intentionally uses URP. Assign both the default pipeline
+            // and the active quality override so Android cannot silently fall back
+            // to Built-in while runtime materials select URP shaders (or vice versa).
+            GraphicsSettings.defaultRenderPipeline = pipeline;
+            QualitySettings.renderPipeline = pipeline;
+            EditorUtility.SetDirty(pipeline);
+            AssetDatabase.SaveAssets();
+
+            if (GraphicsSettings.currentRenderPipeline != pipeline)
+                throw new InvalidOperationException("The Shouter URP asset was not selected as the active render pipeline.");
+            Debug.Log("SHOUTER_RENDER_PIPELINE=URP asset=" + pipeline.name +
+                " renderer=" + pipeline.scriptableRenderer.GetType().Name);
         }
 
         public static void ValidateProject()
