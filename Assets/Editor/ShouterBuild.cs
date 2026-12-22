@@ -133,11 +133,15 @@ namespace Shouter.Editor
             var player = UnityEngine.Object.FindFirstObjectByType<FirstPersonExplorer>();
             var camera = UnityEngine.Object.FindFirstObjectByType<Camera>();
             var hud = UnityEngine.Object.FindFirstObjectByType<BodycamHUD>();
+            var cameraEffects = UnityEngine.Object.FindFirstObjectByType<BodycamCameraEffects>();
+            var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
             var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
 
             if (!player) throw new InvalidOperationException("Generated scene has no FirstPersonExplorer.");
             if (!camera) throw new InvalidOperationException("Generated scene has no camera.");
             if (!hud) throw new InvalidOperationException("Generated scene has no bodycam HUD.");
+            if (!cameraEffects) throw new InvalidOperationException("Generated scene has no bodycam camera effects.");
+            if (!volume || !volume.sharedProfile) throw new InvalidOperationException("Generated scene has no persistent URP volume profile.");
             if (markers.Length < 6) throw new InvalidOperationException("Generated scene has fewer than six scan markers.");
 
             Debug.Log($"SHOUTER_SCENE_VALIDATED markers={markers.Length} camera={camera.name}");
