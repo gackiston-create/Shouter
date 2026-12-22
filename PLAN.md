@@ -20,7 +20,7 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 - No placeholder TODOs in implemented gameplay paths.
 
 ## Technical decisions
-- Unity 6 LTS, URP, Android-first.
+- Unity 6.3 LTS, URP, Android-first.
 - Built-in CharacterController for predictable mobile movement.
 - Runtime-generated environment and targets to keep the initial repository asset-light.
 - Legacy input enabled for broad compatibility; touch input is handled directly.
@@ -28,13 +28,19 @@ Create a polished, Android-first first-person exploration game in Unity 6 LTS UR
 
 ## CI licensing/build investigation (2026-12-22)
 - [x] Tested the supplied minimal GameCI v6 workflow on isolated branch `ci/test-email-password-only-v6` with only `UNITY_EMAIL` and `UNITY_PASSWORD`.
-- [x] Unity Personal account login and entitlement activation succeeded without `UNITY_LICENSE` (`UnityEntitlementLicense.xml` was updated by the entitlement flow).
+- [x] Unity Personal account login and entitlement activation succeeded without a `UNITY_LICENSE` secret.
 - [x] Confirmed the minimal YAML is insufficient for this repository: generic build fails with `Cannot build untitled scene` because Shouter generates its first scene through a custom editor build method.
-- [x] Updated the project's Android workflow to GameCI v6 and retained `Shouter.Editor.ShouterBuild.BuildAndroid`, `manualExit`, APK export and artifact upload.
-- [ ] Complete the custom-method v6 Android build and verify the uploaded APK artifact. Experimental run #2 was still in progress at the time of this update; do not mark M2/M3 complete until a successful artifact is confirmed.
+- [x] Configured the Android workflow to call `Shouter.Editor.ShouterBuild.BuildAndroid`, export an APK, and upload it as an artifact.
+- [x] Investigated the custom-method builds: GitHub reports the Unity Builder step as `in_progress`; setup and checkout completed, while artifact upload remains pending. Job logs are not currently retrievable from GitHub's log endpoint. No APK artifact exists for either run.
+- [x] Main workflow has a 60-minute job timeout, but GitHub still reports the job as active after that window. The isolated experiment workflow has no explicit timeout. This is consistent with a stuck Unity Builder/runner process; the exact internal cause cannot be proven without the editor log.
+- [x] Updated the project editor pin from Unity `6000.3.0f1` with a zero revision placeholder to the official patched Unity 6.3 LTS release `6000.3.31f1` (revision `52445af23368`). Unity identifies this as the fixed 6.3 LTS version for its Android JDK security advisory.
+- [ ] Verify the new editor version resolves in GameCI and complete an Android build.
+- [ ] Produce and verify the uploaded APK artifact. Do not mark M2/M3 complete until a successful build and artifact are confirmed.
 
 ## Current validation status
 - Repository and branch inventory inspected.
 - Unity Editor/Android module are not installed in the current execution environment.
-- Unity Personal entitlement activation without `UNITY_LICENSE` is validated on GameCI v6.
+- Unity Personal entitlement activation without a `UNITY_LICENSE` secret is validated on GameCI v6.
+- The previous custom-method jobs are stuck in the Unity Builder step and have no artifacts.
+- The latest Unity version change has been committed; its CI run must be inspected before claiming it fixed the hang.
 - Android APK build remains pending; no APK is claimed until a successful workflow artifact is verified.
