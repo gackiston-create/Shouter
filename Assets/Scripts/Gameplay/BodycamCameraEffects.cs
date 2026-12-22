@@ -35,7 +35,8 @@ namespace Shouter.Gameplay
             float speed = explorer.PlanarSpeed;
             float speed01 = explorer.NormalizedSpeed;
             float dt = Time.deltaTime;
-            gaitPhase += speed * (explorer.IsSprinting ? 1.9f : 1.55f) * dt;
+            float cadence = explorer.IsCrouching ? 1.8f : (explorer.IsSprinting ? 1.2f : 2.25f);
+            gaitPhase += speed * cadence * dt;
 
             float bobAmount = Mathf.Lerp(walkBobAmount, sprintBobAmount, speed01);
             float bobY = Mathf.Sin(gaitPhase * 2f) * bobAmount * Mathf.Clamp01(speed / 0.7f);
