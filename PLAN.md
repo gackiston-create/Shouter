@@ -106,3 +106,12 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Unity compile/scene validation of the new combat code is pending; do not claim the gunplay or APK is verified until CI and device checks pass.
 - [ ] Inspect the actual rendered character preview and Unity FBX import before accepting the human model.
 - [ ] Tune recoil/handling by hands-on playtest; the current spring parameters are an initial physics-based implementation, not a final realism claim.
+
+
+## CI entitlement contention and character review (2026-12-22)
+- [x] Confirmed the Unity CI failures were caused by Unity Personal reporting zero free entitlement groups while multiple stale Unity build runs were active in the same repository; this was a licensing-seat contention issue, not yet evidence of a C# compile failure.
+- [x] Added a pre-build cleanup step that cancels stale Unity build/validation runs and waits for the Personal entitlement to be released.
+- [x] Serialized Android and manual validation workflows under one repository-wide Unity Personal concurrency group; automatic parallel validation was disabled to avoid competing with the APK build.
+- [x] Successfully generated the CC0 field-operator FBX (about 8.1 MB) with a 66-bone rig, seven locomotion/stance clips, and a head-bone-bound pixelated privacy mask.
+- [ ] Improve the character review camera framing: the current preview crops the lower body, so it is not sufficient for full-body visual acceptance.
+- [ ] Re-run the serialized Android pipeline and confirm Unity licensing, C# compilation, scene validation, and APK upload.
