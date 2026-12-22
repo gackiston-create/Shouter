@@ -64,10 +64,12 @@ namespace Shouter.Gameplay
             if (!explorer || !pixel) return;
             // Scale for both render resolution and physical touch density. A
             // resolution-only scale made controls too small on high-DPI phones.
-            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 240f : 1f;
-            float maxFitScale = Mathf.Max(1f, Screen.height / 280f);
-            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale),
-                1f, Mathf.Min(2.4f, maxFitScale));
+            // Base the HUD on the short screen edge, not the long landscape width.
+            // This keeps labels and touch targets readable on wide phones and tablets.
+            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 220f : 1f;
+            float maxFitScale = Mathf.Max(1f, Screen.height / 300f);
+            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 560f, dpiScale),
+                1f, Mathf.Min(1.65f, maxFitScale));
             EnsureStyles(scale);
 
             DrawRect(new Rect(0, 0, Screen.width, 9f * scale), new Color(0f, 0f, 0f, 0.72f));
@@ -284,30 +286,31 @@ namespace Shouter.Gameplay
         private void DrawTouchButtons(float scale)
         {
             Rect safe = Screen.safeArea;
-            float margin = 24f * scale;
-            float stickSize = 132f * scale;
+            float margin = 22f * scale;
+            float stickSize = 142f * scale;
             float stickX = safe.xMin + margin;
             float stickY = Screen.height - safe.yMin - margin - stickSize;
             Rect stick = new Rect(stickX, stickY, stickSize, stickSize);
 
             Color previous = GUI.color;
-            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.23f);
+            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.22f);
             GUI.DrawTexture(stick, joystickRing);
-            Vector2 stickOffset = explorer.MoveInput * (34f * scale);
-            float knobSize = 34f * scale;
+            Vector2 stickOffset = explorer.MoveInput * (38f * scale);
+            float knobSize = 38f * scale;
             Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
                 stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
-            GUI.color = new Color(0.92f, 0.96f, 1f, 0.52f);
+            GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f);
             GUI.DrawTexture(knob, recDot);
             GUI.color = previous;
 
-            // Two-thumb layout: frequent actions sit in the right thumb zone,
-            // with generous hit areas and separation from the screen edge.
-            float secondaryW = 92f * scale;
-            float secondaryH = 80f * scale;
-            float gap = 16f * scale;
-            float fireSize = 132f * scale;
-            float reloadSize = 80f * scale;
+            // FPS thumb layout: large fire target in the lower-right, reload directly
+            // above it, and two clearly separated secondary actions to its left.
+            // All controls stay inside the OS safe area.
+            float secondaryW = 104f * scale;
+            float secondaryH = 66f * scale;
+            float gap = 14f * scale;
+            float fireSize = 142f * scale;
+            float reloadSize = 86f * scale;
             float groupW = secondaryW + gap + fireSize;
             float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
@@ -316,7 +319,7 @@ namespace Shouter.Gameplay
             float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             Color oldBackground = GUI.backgroundColor;
-            GUI.backgroundColor = new Color(0.12f, 0.18f, 0.23f, 0.96f);
+            GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 0.96f);
             bool sprintHeld = GUI.RepeatButton(
                 new Rect(left, secondaryTop, secondaryW, secondaryH), "SPRINT", button);
             explorer.SetSprintInput(sprintHeld);
@@ -326,12 +329,12 @@ namespace Shouter.Gameplay
                 crouchToggle = !crouchToggle;
             explorer.SetCrouchInput(crouchToggle);
 
-            GUI.backgroundColor = new Color(0.16f, 0.34f, 0.43f, 0.98f);
+            GUI.backgroundColor = new Color(0.12f, 0.34f, 0.43f, 0.98f);
             if (GUI.Button(new Rect(left + secondaryW + gap, top, reloadSize, reloadSize),
                     "RELOAD", reloadButton) && weapon)
                 weapon.RequestReload();
 
-            GUI.backgroundColor = new Color(0.58f, 0.16f, 0.12f, 0.98f);
+            GUI.backgroundColor = new Color(0.64f, 0.13f, 0.10f, 0.99f);
             bool fireHeld = GUI.RepeatButton(
                 new Rect(left + secondaryW + gap, top + reloadSize + gap, fireSize, fireSize),
                 "FIRE", fireButton);
