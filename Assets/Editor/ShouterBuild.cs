@@ -178,9 +178,9 @@ namespace Shouter.Editor
             controller.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
 
             var stateMachine = controller.layers[0].stateMachine;
-            var idleState = stateMachine.defaultState;
-            idleState.name = "Idle";
+            var idleState = stateMachine.AddState("Idle");
             idleState.motion = idle;
+            stateMachine.defaultState = idleState;
 
             var walkState = stateMachine.AddState("Walk");
             walkState.motion = walk;
