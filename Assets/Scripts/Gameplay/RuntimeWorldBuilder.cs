@@ -280,8 +280,7 @@ namespace Shouter.Gameplay
             cameraObject.transform.localPosition = new Vector3(0f, 1.57f, 0f);
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 88f;
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.018f, 0.026f, 0.034f, 1f);
+            camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.055f;
             camera.farClipPlane = 550f;
             camera.allowHDR = true;
