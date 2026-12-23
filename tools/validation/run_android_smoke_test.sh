@@ -24,8 +24,8 @@ capture_failure_diagnostics() {
 }
 trap capture_failure_diagnostics EXIT
 adb wait-for-device
-adb shell wm size 2340x1080
-adb shell wm density 440
+adb shell wm size 1280x720
+adb shell wm density 320
 adb install -r build/Shouter.apk
 adb shell logcat -c
 # Mark Android's immersive-mode confirmation as acknowledged before launch.
