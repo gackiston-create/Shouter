@@ -6,6 +6,7 @@ adb wait-for-device
 adb shell wm size 2340x1080
 adb shell wm density 440
 adb install -r build/Shouter.apk
+adb shell logcat -c
 adb shell monkey -p com.shouter.exploration -c android.intent.category.LAUNCHER 1
 sleep 25
 
@@ -42,10 +43,10 @@ check_screenshot artifacts/android-smoke/startup.png
 
 # Let the operator close distance and fire at the player before engaging the target.
 sleep 7
-# Hold FIRE, then reload. Coordinates match the landscape Pixel 5 profile at 2340x1080.
+# Hold FIRE, then tap the center of RELOAD. Coordinates match the landscape Pixel 5 profile at 2340x1080.
 adb shell input swipe 2187 927 2188 927 1500
 sleep 1
-adb shell input tap 2140 715
+adb shell input tap 2220 859
 sleep 3
 # Exercise the left movement pad and right-side look gesture.
 adb shell input swipe 153 927 153 827 700

@@ -186,9 +186,10 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Physical-device gameplay and visual acceptance remain outstanding; a smaller APK alone does not make the game acceptable.
 
 ## Android runtime verification (2026-12-23)
-- [x] Added a repeatable API 35 Android emulator smoke test using the ARM64 APK on an x86_64 Google APIs image with ARM ABI translation.
+- [x] Added a repeatable API 35 Android emulator smoke test using a dual-architecture ARM64 + x86_64 APK on an x86_64 Google APIs image.
 - [x] Added screenshot checks that reject a mostly-magenta render or a nearly uniform/blank frame.
 - [x] Added runtime log markers for hostile engagement/fire, player damage, target hits/defeat, and reload completion so the smoke test verifies the combat loop, not just startup.
+- [x] Corrected the automated reload tap to the actual on-screen button center and clear stale emulator logcat before launch.
 - [ ] Complete the emulator run and inspect the startup and post-combat screenshots/logcat.
 - [ ] Physical-device visual, touch, audio, and sustained-performance acceptance remain required.
 
@@ -203,7 +204,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Root cause identified from run 51299699153: the imported humanoid had no gameplay collider at all, so raycasts returned no hit. Added a dedicated capsule trigger hitbox and changed combat raycasts to include it; scene validation now explicitly checks for the hitbox and tests the opening sightline against it.
 - [x] Re-reviewed the complete opening ray path and found the six scan markers included trigger colliders, so the center-column marker could intercept combat rays even after the humanoid hitbox fix. Moved the two center-column markers off the firing lane while preserving all six scan targets.
 - [x] Re-ran Unity/Android build in run 51332024482; the opening combat sightline validation passed, all six markers remained present, and Android BuildPlayer completed with zero errors and zero build warnings.
-- [ ] Run the new API 35 Android emulator smoke test to verify launch/rendering, hostile engagement/fire, player damage, firing damage, target defeat, reload, movement/look input, and crash-free runtime.
+- [ ] Run the new API 35 Android emulator smoke test to verify launch/rendering, hostile engagement/fire, player damage, firing damage, target defeat, reload, movement/look input, and crash-free runtime. The test APK now includes ARM64 and x86_64 native binaries so the x86_64 emulator can execute the same build.
 - [ ] Verify sound, touch comfort, and sustained frame-rate on a physical Android device before final acceptance.
 - [x] Rebuilt the rifle viewmodel from a mix of rounded primitives and layered weapon details (barrel, muzzle brake, optic lens, rail teeth, vents, charging handle, bolt cover, and grip) instead of relying only on rectangular blocks.
 - [x] Unity 6.3.31f1 Android build completed successfully on run 51294434697 (commit 05b5cafd): zero compiler/build errors and zero warnings; URP + UniversalRenderer active; all four runtime shaders included; humanoid opponent and seven locomotion/stance clips imported; generated scene validation passed with six scan markers, Bodycam Camera, weapon, HUD, and PlayerVitals.

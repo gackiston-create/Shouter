@@ -125,6 +125,7 @@ jobs:
           retention-days: 7
 
       - name: Build with Unity
+        timeout-minutes: 30
         uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -138,7 +139,7 @@ jobs:
           manualExit: false
           androidExportType: androidPackage
           allowDirtyBuild: true
-          customParameters: -logFile /github/workspace/unity-editor.log -job-worker-count 2
+          customParameters: -logFile unity-editor.log -job-worker-count 2
 
       - name: Upload Unity Editor diagnostics
         if: always()
