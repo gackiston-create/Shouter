@@ -156,6 +156,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Fix Android emulator AVD directory ownership
+        run: |
+          sudo mkdir -p /home/runner/.android/avd
+          sudo chown -R runner:runner /home/runner/.android
+
       - name: Set up Python for screenshot validation
         uses: actions/setup-python@v5
         with:

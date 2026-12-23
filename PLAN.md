@@ -190,6 +190,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Added screenshot checks that reject a mostly-magenta render or a nearly uniform/blank frame.
 - [x] Added runtime log markers for hostile engagement/fire, player damage, target hits/defeat, and reload completion so the smoke test verifies the combat loop, not just startup.
 - [x] Corrected the automated reload tap to the actual on-screen button center and clear stale emulator logcat before launch.
+- [x] First emulator attempt exposed a runner filesystem permission issue before emulator boot (`EACCES` creating `/home/runner/.android/avd`); the Unity build itself completed successfully with zero compiler errors and warnings.
+- [x] Added explicit ownership repair for the Android SDK's AVD directory before emulator startup.
 - [ ] Complete the emulator run and inspect the startup and post-combat screenshots/logcat.
 - [ ] Physical-device visual, touch, audio, and sustained-performance acceptance remain required.
 
