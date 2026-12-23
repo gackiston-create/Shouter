@@ -261,3 +261,16 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Re-run the interactive combat test after each visual change and inspect the resulting screenshot/video before accepting it.
 
 - [ ] Replace the primitive rifle viewmodel and add visible first-person arms; current viewmodel is still assembled from primitive shapes and is not accepted as final quality.
+
+
+## Outdoor urban-forest conversion (2026-12-23)
+- [x] Replaced the runtime scene entry point so the former enclosed sci-fi corridor is no longer generated.
+- [x] Added a measured 1,000 m × 1,000 m ground footprint and a central asphalt avenue with sidewalks, worn markings, and roadside details.
+- [x] Added a low-rise urban district with street-facing apartment windows, balconies, shopfronts, drain pipes, and varied building heights.
+- [x] Added two forest belts with varied tree crowns, understory shrubs, roadside grass, and rubble to blend woodland into the city.
+- [x] Rebalanced outdoor ambient light, warm directional sunlight, atmospheric fog, and a restrained bodycam lens profile with vignette, grain, chromatic aberration, and mild lens distortion.
+- [x] Extended the camera far clip for the outdoor map and replaced floating cyan scan spheres with grounded field-evidence objects.
+- [ ] Run Unity Android build and inspect the new outdoor scene screenshot; the source changes are not visually accepted until the render is reviewed.
+- [ ] Confirm the generated humanoid opponent is visible and correctly scaled in the outdoor scene.
+- [ ] Replace the block-built viewmodel with a properly sourced, PBR-textured M4A1 asset and add visible first-person arms/hands. A real firearm model must be recognizable and correctly credited/licensed; no fictional weapon design.
+- [ ] Validate outdoor mobile performance and real frame timing. The previous emulator recording averaged about 3.6 FPS, so it is not acceptable as a performance result.
