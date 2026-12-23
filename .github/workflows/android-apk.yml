@@ -148,7 +148,7 @@ jobs:
             EditorUserSettings.standbyImportWorkerCount = 1
         with:
           targetPlatform: Android
-          buildMethod: Shouter.Editor.ShouterBuild.BuildAndroid
+          buildMethod: Shouter.Editor.ShouterBuild.BuildAndroidAutomation
           manualExit: false
           androidExportType: androidPackage
           allowDirtyBuild: true
