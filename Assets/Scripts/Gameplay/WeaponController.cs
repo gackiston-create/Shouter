@@ -152,7 +152,7 @@ namespace Shouter.Gameplay
             Vector3 origin = aimCamera.transform.position;
             Vector3 end = origin + direction * range;
             RaycastHit[] hits = Physics.RaycastAll(origin, direction, range, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore);
+                QueryTriggerInteraction.Collide);
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
             {
