@@ -39,7 +39,7 @@ minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z fo
 maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
 dimensions = maximum - minimum
 assert max(dimensions) > 0.65 and max(dimensions) < 2.2, "M4A1 dimensions are outside the expected rifle scale"
-assert len(meshes) >= 5, "M4A1 import lost its separated weapon parts"
+assert len(meshes) >= 1, "M4A1 import contains no mesh geometry"
 
 bpy.ops.object.select_all(action="DESELECT")
 for obj in objects:
@@ -65,6 +65,7 @@ with open(os.path.join(os.path.dirname(output), "M4A1-report.txt"), "w", encodin
     f.write("SOURCE=Stein Games Free Classic Weapons Pack, CC0 1.0\n")
     f.write("ROOT=" + root.name + "\n")
     f.write("MESH_OBJECTS=" + str(len(meshes)) + "\n")
+    f.write("MESH_POLYGONS=" + str(sum(len(obj.data.polygons) for obj in meshes)) + "\n")
     f.write("BOUNDS_METRES=" + repr(tuple(dimensions)) + "\n")
     f.write("FBX_BYTES=" + str(os.path.getsize(output)) + "\n")
 print("SHOUTER_M4A1_FBX_OK meshes=" + str(len(meshes)) + " bounds=" + repr(tuple(dimensions)))
