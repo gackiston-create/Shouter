@@ -400,10 +400,19 @@ namespace Shouter.Editor
                 Vector3 origin = camera.transform.position;
                 Vector3 target = opponent.transform.position + Vector3.up * 1.2f;
                 Vector3 toOpponent = target - origin;
-                if (!Physics.Raycast(origin, toOpponent.normalized, out RaycastHit sightHit,
-                        toOpponent.magnitude + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
-                    sightHit.collider.GetComponentInParent<CombatTarget>() != opponent)
-                    throw new InvalidOperationException("Opening combat lane is obstructed between player and opponent.");
+                bool hasSightHit = Physics.Raycast(origin, toOpponent.normalized, out RaycastHit sightHit,
+                    toOpponent.magnitude + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                var sightTarget = hasSightHit ? sightHit.collider.GetComponentInParent<CombatTarget>() : null;
+                if (!hasSightHit || sightTarget != opponent)
+                {
+                    string blocker = hasSightHit ? sightHit.collider.name : "NONE";
+                    string blockerType = hasSightHit ? sightHit.collider.GetType().Name : "NONE";
+                    float blockerDistance = hasSightHit ? sightHit.distance : -1f;
+                    throw new InvalidOperationException(
+                        "Opening combat lane is obstructed. First hit=" + blocker +
+                        " collider=" + blockerType + " distance=" + blockerDistance.ToString("F2") +
+                        " expected=" + opponent.name);
+                }
                 Debug.Log("SHOUTER_COMBAT_LINE_OF_SIGHT_VALIDATED opponent=" + opponent.name);
             }
             if (!volume || !volume.sharedProfile) throw new InvalidOperationException("Generated scene has no persistent URP volume profile.");
