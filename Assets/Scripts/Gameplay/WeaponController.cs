@@ -83,6 +83,7 @@ namespace Shouter.Gameplay
                 magazine += loaded;
                 reserveAmmo -= loaded;
                 reloading = false;
+                Debug.Log("SHOUTER_RELOAD_COMPLETE magazine=" + magazine + " reserve=" + reserveAmmo);
             }
 
             if (fireRequested && !reloading && magazine > 0 && Time.time >= nextShotTime)

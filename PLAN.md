@@ -47,8 +47,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - Unity Editor is not installed in the assistant's local execution environment; the project is built remotely in GitHub Actions with Unity 6.3.31f1 and Android Build Support.
 - Unity Personal entitlement activation through `UNITY_EMAIL` + `UNITY_PASSWORD` without a `UNITY_LICENSE` secret is validated on GameCI v6.
 - Latest combat-lane repair built successfully in Android workflow run `51332024482` (commit `6cce2b0a`); Unity scene generation and validation passed, including `SHOUTER_COMBAT_LINE_OF_SIGHT_VALIDATED`, six scan markers, URP, humanoid import, seven locomotion/stance clips, camera, HUD, weapon, and PlayerVitals.
-- Latest CI APK: 21,184,162 bytes; SHA-256 `49bfa4225c9611686c8dd59c1a5cb092ec539138794813f21ba875f4b69416b3`; ZIP integrity passed. Unity BuildPlayer reported Succeeded, 0 errors, and 0 build warnings. The editor emitted obsolete-API warnings for the legacy BuildTargetGroup settings calls; those are being replaced with Unity 6.3 NamedBuildTarget APIs.
-- The previous High stripping experiment changed the APK by only 92 bytes versus the prior 21,184,254-byte package, so the project is returning to Medium stripping rather than accepting extra runtime risk for a negligible size change.
+- Latest CI APK using Unity 6.3 NamedBuildTarget APIs and Medium stripping: 21,801,914 bytes; SHA-256 `7e963a632bef9496d5c5f745ae89c0d0a559f8c0619af5d106f059d42bf6c21a`; ZIP integrity passed. Unity BuildPlayer reported Succeeded, 0 errors, and 0 build warnings; obsolete-API compiler warnings are gone.
+- High stripping produced a 21,184,162-byte APK, about 618 KB smaller than Medium. Medium remains selected until runtime validation confirms High stripping is safe; the current package is about 21.8 MB.
 - Physical-device installation, actual rendered gameplay, touch behavior, audio, combat behavior, and sustained frame-rate remain unverified. Do not mark final acceptance or deliver a user-facing build until those checks are completed.
 - The APK is not delivered in this repair pass, in accordance with the user's instruction to withhold it until the game is fixed.
  
@@ -90,7 +90,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 
 ## Build iteration speed
 - [x] Added a GitHub Actions cache for the pinned MakeHuman CC0 source data and generated asset bundle, keyed by the character-generator commit and asset setup scripts.
-- [ ] Confirm the cache is restored on the next clean workflow run and measure the reduction in setup time.
+- [x] Seeded the cache successfully in run 51335348846; the first run used the cache-miss path and saved the asset bundle at job completion.
+- [ ] Confirm a cache hit and reduced setup time on the next clean workflow run.
 
 ## Human character asset provenance
 - Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The full-body front preview was inspected with the pixelated visor visible, and Unity successfully imported the Humanoid Avatar plus seven locomotion/stance clips. In-game animation and visual quality still require device/play-mode review.
@@ -184,6 +185,13 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Do not trade away gameplay systems, opponent assets, audio, or touch controls solely to hit an arbitrary package-size target.
 - [ ] Physical-device gameplay and visual acceptance remain outstanding; a smaller APK alone does not make the game acceptable.
 
+## Android runtime verification (2026-12-23)
+- [x] Added a repeatable API 35 Android emulator smoke test using the ARM64 APK on an x86_64 Google APIs image with ARM ABI translation.
+- [x] Added screenshot checks that reject a mostly-magenta render or a nearly uniform/blank frame.
+- [x] Added runtime log markers for hostile engagement/fire, player damage, target hits/defeat, and reload completion so the smoke test verifies the combat loop, not just startup.
+- [ ] Complete the emulator run and inspect the startup and post-combat screenshots/logcat.
+- [ ] Physical-device visual, touch, audio, and sustained-performance acceptance remain required.
+
 ## Combat and mobile-input repair pass (2026-12-23)
 - [x] Corrected the mobile HUD hit-test geometry: touch ownership now uses the exact same DPI scale, safe-area margins, and button rectangles as the visible HUD. The previous code used different dimensions and scaling, so pressing action buttons could also be interpreted as camera-look input.
 - [x] Added lightweight procedural rifle-report and magazine-handling audio clips at runtime; no large sound library is bundled.
@@ -195,7 +203,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Root cause identified from run 51299699153: the imported humanoid had no gameplay collider at all, so raycasts returned no hit. Added a dedicated capsule trigger hitbox and changed combat raycasts to include it; scene validation now explicitly checks for the hitbox and tests the opening sightline against it.
 - [x] Re-reviewed the complete opening ray path and found the six scan markers included trigger colliders, so the center-column marker could intercept combat rays even after the humanoid hitbox fix. Moved the two center-column markers off the firing lane while preserving all six scan targets.
 - [x] Re-ran Unity/Android build in run 51332024482; the opening combat sightline validation passed, all six markers remained present, and Android BuildPlayer completed with zero errors and zero build warnings.
-- [ ] Verify the built APK on a physical Android device: launch/rendering, firing damage, enemy pursuit/attacks, health changes, reload, sound, touch ownership, and sustained frame-rate.
+- [ ] Run the new API 35 Android emulator smoke test to verify launch/rendering, hostile engagement/fire, player damage, firing damage, target defeat, reload, movement/look input, and crash-free runtime.
+- [ ] Verify sound, touch comfort, and sustained frame-rate on a physical Android device before final acceptance.
 - [x] Rebuilt the rifle viewmodel from a mix of rounded primitives and layered weapon details (barrel, muzzle brake, optic lens, rail teeth, vents, charging handle, bolt cover, and grip) instead of relying only on rectangular blocks.
 - [x] Unity 6.3.31f1 Android build completed successfully on run 51294434697 (commit 05b5cafd): zero compiler/build errors and zero warnings; URP + UniversalRenderer active; all four runtime shaders included; humanoid opponent and seven locomotion/stance clips imported; generated scene validation passed with six scan markers, Bodycam Camera, weapon, HUD, and PlayerVitals.
 - [x] Downloaded the resulting APK artifact internally and verified ZIP integrity. APK size: 21,184,254 bytes; SHA-256: `47d33f3f3e031b29a4169bb5932dbaeb1294329ceb7722adf0a14866fbdf5ce1`. This is a build/package verification only, not a physical-device playtest.

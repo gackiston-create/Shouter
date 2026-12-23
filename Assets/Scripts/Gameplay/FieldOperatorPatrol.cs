@@ -34,6 +34,7 @@ namespace Shouter.Gameplay
         private AudioSource audioSource;
         private AudioClip shotClip;
         private LineRenderer tracer;
+        private bool combatEngaged;
 
         private void Awake()
         {
@@ -99,6 +100,11 @@ namespace Shouter.Gameplay
             if (player && (!playerVitals || !playerVitals.IsDown) &&
                 Vector3.Distance(transform.position, player.transform.position) <= detectionRange)
             {
+                if (!combatEngaged)
+                {
+                    combatEngaged = true;
+                    Debug.Log("SHOUTER_HOSTILE_ENGAGED");
+                }
                 UpdateCombat(dt);
                 return;
             }
@@ -136,6 +142,7 @@ namespace Shouter.Gameplay
         private void FireAtPlayer()
         {
             nextAttackTime = Time.time + attackInterval;
+            Debug.Log("SHOUTER_HOSTILE_FIRE");
             Vector3 origin = transform.position + Vector3.up * 1.42f + transform.forward * 0.34f;
             Vector3 target = player.transform.position + Vector3.up * 1.2f;
             Vector3 delta = target - origin;

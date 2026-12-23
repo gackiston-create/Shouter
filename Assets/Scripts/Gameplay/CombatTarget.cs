@@ -25,10 +25,12 @@ namespace Shouter.Gameplay
         {
             if (defeated) return;
             health -= Mathf.Max(0f, amount);
+            Debug.Log("SHOUTER_TARGET_HIT health=" + Mathf.Max(0f, health).ToString("F0"));
             hitFlashUntil = Time.time + 0.09f;
             if (health <= 0f)
             {
                 defeated = true;
+                Debug.Log("SHOUTER_TARGET_NEUTRALIZED");
                 var controller = GetComponent<CharacterController>();
                 if (controller) controller.enabled = false;
                 var patrol = GetComponent<FieldOperatorPatrol>();

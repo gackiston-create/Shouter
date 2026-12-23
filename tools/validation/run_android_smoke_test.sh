@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p artifacts/android-smoke
+adb wait-for-device
+adb shell wm size 2340x1080
+adb shell wm density 440
+adb install -r build/Shouter.apk
+adb shell monkey -p com.shouter.exploration -c android.intent.category.LAUNCHER 1
+sleep 25
+
+PID="$(adb shell pidof -s com.shouter.exploration | tr -d '\r')"
+if [ -z "$PID" ]; then
+  adb logcat -d -v time > artifacts/android-smoke/logcat-startup-failure.txt
+  echo "Shouter process did not remain alive after launch."
+  exit 1
+fi
+
+adb shell dumpsys activity activities > artifacts/android-smoke/activities.txt
+adb exec-out screencap -p > artifacts/android-smoke/startup.png
+check_screenshot() {
+  python3 - "$1" <<'PY'
+import sys
+from PIL import Image, ImageStat
+image = Image.open(sys.argv[1]).convert("RGB")
+width, height = image.size
+if width < 640 or height < 360:
+    raise SystemExit(f"Screenshot resolution is unexpectedly small: {width}x{height}")
+pixels = list(image.getdata())
+magenta = sum(1 for r, g, b in pixels if r > 190 and b > 190 and g < 105 and min(r, b) - g > 100)
+ratio = magenta / len(pixels)
+deviation = sum(ImageStat.Stat(image).stddev) / 3.0
+print(f"SHOUTER_SCREENSHOT width={width} height={height} magenta_ratio={ratio:.4f} channel_stddev={deviation:.2f}")
+if ratio > 0.08:
+    raise SystemExit("Android render contains a large magenta region; likely shader/pipeline failure.")
+if deviation < 9.0:
+    raise SystemExit("Android render is nearly uniform; scene may not have rendered.")
+print("SHOUTER_SCREENSHOT_VALID")
+PY
+}
+check_screenshot artifacts/android-smoke/startup.png
+
+# Let the operator close distance and fire at the player before engaging the target.
+sleep 7
+# Hold FIRE, then reload. Coordinates match the landscape Pixel 5 profile at 2340x1080.
+adb shell input swipe 2187 927 2188 927 1500
+sleep 1
+adb shell input tap 2140 715
+sleep 3
+# Exercise the left movement pad and right-side look gesture.
+adb shell input swipe 153 927 153 827 700
+adb shell input swipe 1200 540 1260 540 500
+sleep 1
+
+adb exec-out screencap -p > artifacts/android-smoke/post-combat.png
+check_screenshot artifacts/android-smoke/post-combat.png
+adb logcat -d -v time > artifacts/android-smoke/logcat.txt
+
+for marker in SHOUTER_HOSTILE_ENGAGED SHOUTER_HOSTILE_FIRE SHOUTER_PLAYER_DAMAGED SHOUTER_TARGET_HIT SHOUTER_TARGET_NEUTRALIZED SHOUTER_RELOAD_COMPLETE; do
+  if ! grep -q "$marker" artifacts/android-smoke/logcat.txt; then
+    echo "Missing runtime combat marker: $marker"
+    exit 1
+  fi
+done
+
+if grep -Eq "FATAL EXCEPTION|Fatal signal|SIGSEGV|ANR in com\.shouter\.exploration" artifacts/android-smoke/logcat.txt; then
+  echo "Android runtime crash detected; inspect logcat artifact."
+  exit 1
+fi
+
+PID="$(adb shell pidof -s com.shouter.exploration | tr -d '\r')"
+if [ -z "$PID" ]; then
+  echo "Shouter exited during the combat smoke test."
+  exit 1
+fi
+
+echo "SHOUTER_ANDROID_EMULATOR_COMBAT_SMOKE_TEST=PASSED"

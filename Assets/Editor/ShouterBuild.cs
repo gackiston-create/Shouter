@@ -191,9 +191,8 @@ namespace Shouter.Editor
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
                 PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
                 PlayerSettings.stripEngineCode = true;
-                // High stripping removes managed engine/package code not reachable from the player.
-                // Keep this change gated by the Android CI build: a successful build is required
-                // before accepting the smaller package.
+                // Medium stripping is retained for runtime safety. High stripping saved about
+                // 0.6 MB in the previous comparison, but needs runtime validation before use.
                 PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
 
                 Directory.CreateDirectory("build");

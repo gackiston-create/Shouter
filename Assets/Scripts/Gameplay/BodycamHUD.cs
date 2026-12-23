@@ -271,7 +271,7 @@ namespace Shouter.Gameplay
             string state = explorer.IsCrouching ? "LOW PROFILE" :
                 explorer.IsSprinting ? "MOVE  /  FAST" :
                 explorer.IsMoving ? "MOVE  /  WALK" : "STANDING BY";
-            float y = Application.isMobilePlatform ? 68f * scale : Screen.height - 54f * scale;
+            float y = Application.isMobilePlatform ? 90f * scale : Screen.height - 54f * scale;
             GUI.Label(new Rect(Screen.width - 205f * scale, y, 180f * scale, 24f * scale), state, small);
         }
 

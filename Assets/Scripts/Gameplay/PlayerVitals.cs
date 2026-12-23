@@ -27,6 +27,7 @@ namespace Shouter.Gameplay
 
             health = Mathf.Max(0f, health - amount);
             nextDamageTime = Time.time + damageLockout;
+            Debug.Log("SHOUTER_PLAYER_DAMAGED health=" + health.ToString("F0"));
             return true;
         }
     }
