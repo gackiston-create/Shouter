@@ -389,9 +389,23 @@ namespace Shouter.Editor
             if (!cameraEffects) throw new InvalidOperationException("Generated scene has no bodycam camera effects.");
             if (!weapon) throw new InvalidOperationException("Generated scene has no weighted weapon controller.");
             if (!vitals) throw new InvalidOperationException("Generated scene has no player health component.");
-            if (File.Exists("Assets/Characters/FieldOperator.fbx") &&
-                UnityEngine.Object.FindFirstObjectByType<CombatTarget>() == null)
+            var opponent = UnityEngine.Object.FindFirstObjectByType<CombatTarget>();
+            if (File.Exists("Assets/Characters/FieldOperator.fbx") && opponent == null)
                 throw new InvalidOperationException("Generated humanoid opponent has no combat target component.");
+            if (opponent)
+            {
+                if (!opponent.GetComponent<FieldOperatorPatrol>())
+                    throw new InvalidOperationException("Generated humanoid opponent has no combat AI.");
+                Physics.SyncTransforms();
+                Vector3 origin = camera.transform.position;
+                Vector3 target = opponent.transform.position + Vector3.up * 1.2f;
+                Vector3 toOpponent = target - origin;
+                if (!Physics.Raycast(origin, toOpponent.normalized, out RaycastHit sightHit,
+                        toOpponent.magnitude + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                    sightHit.collider.GetComponentInParent<CombatTarget>() != opponent)
+                    throw new InvalidOperationException("Opening combat lane is obstructed between player and opponent.");
+                Debug.Log("SHOUTER_COMBAT_LINE_OF_SIGHT_VALIDATED opponent=" + opponent.name);
+            }
             if (!volume || !volume.sharedProfile) throw new InvalidOperationException("Generated scene has no persistent URP volume profile.");
             if (markers.Length < 6) throw new InvalidOperationException("Generated scene has fewer than six scan markers.");
 
