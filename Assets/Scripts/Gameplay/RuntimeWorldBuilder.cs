@@ -202,39 +202,28 @@ namespace Shouter.Gameplay
 
         private static void CreateMarkers()
         {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var markerMaterial = new Material(shader)
+            {
+                name = "Weathered field evidence",
+                color = new Color(0.19f, 0.17f, 0.12f, 1f)
+            };
+            if (markerMaterial.HasProperty("_Metallic")) markerMaterial.SetFloat("_Metallic", 0.05f);
+            if (markerMaterial.HasProperty("_Smoothness")) markerMaterial.SetFloat("_Smoothness", 0.18f);
+
             for (int i = 0; i < 6; i++)
             {
-                var target = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                target.name = $"Resonance Marker {i + 1}";
-                // Keep every scan marker outside the opening player-to-opponent firing lane.
-                // Trigger colliders are intentionally queryable for scanning, but combat
-                // raycasts also include triggers so markers must not sit on the centerline.
-                float markerX = i % 3 == 1
-                    ? (i < 3 ? -4.5f : 4.5f)
-                    : (i % 3 == 0 ? -7f : 7f);
-                target.transform.position = new Vector3(markerX, 1.42f, -5f + (i / 3) * 5.4f);
-                target.transform.localScale = Vector3.one * 0.48f;
+                var target = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                target.name = $"Field Evidence {i + 1}";
+                float side = i % 2 == 0 ? -1f : 1f;
+                float z = -38f + (i / 2) * 38f;
+                target.transform.position = new Vector3(side * 10.8f, 0.18f, z);
+                target.transform.localScale = new Vector3(0.28f, 0.22f, 0.34f);
+                target.transform.rotation = Quaternion.Euler(0f, (i * 37f) % 180f, 0f);
                 target.GetComponent<Renderer>().sharedMaterial = markerMaterial;
                 target.AddComponent<ScanTarget>();
                 var markerCollider = target.GetComponent<Collider>();
                 if (markerCollider) markerCollider.isTrigger = true;
-
-                var halo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                halo.name = "Marker halo";
-                halo.transform.SetParent(target.transform, false);
-                halo.transform.localPosition = Vector3.zero;
-                halo.transform.localRotation = Quaternion.identity;
-                halo.transform.localScale = new Vector3(1.7f, 0.018f, 1.7f);
-                halo.GetComponent<Renderer>().sharedMaterial = lightMaterial;
-                var haloCollider = halo.GetComponent<Collider>();
-                if (haloCollider) haloCollider.enabled = false;
-
-                var light = target.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(0.05f, 0.62f, 0.92f);
-                light.intensity = 2.5f;
-                light.range = 3.6f;
-                light.shadows = LightShadows.None;
             }
         }
 
