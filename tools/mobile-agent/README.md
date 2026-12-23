@@ -7,7 +7,7 @@ This folder documents the shared, opt-in mobile automation toolchain.
 - **Appium MCP 3.4.1**: an MCP server that lets an AI agent inspect Android screens, tap, swipe, capture screenshots, and run repeatable UI sessions.
 - **Android emulator / ADB**: the existing GitHub Actions Android emulator remains the device provider. We do not boot a second nested Android emulator.
 - **Shared GitHub Action**: `.github/actions/setup-mobile-agent` restores the pinned package from a branch-independent Actions cache.
-- **Unity test bridge**: authoritative player/enemy/weapon telemetry and deterministic combat controls are a separate milestone. UI automation alone is not proof of combat correctness.
+- **Unity test bridge**: development builds can expose player health/position, enemy health/defeat, ammo/reload state, and deterministic move/look/fire/reload commands over a loopback-only TCP socket. ADB reverse makes it reachable from the CI host. UI automation remains complementary rather than a substitute for gameplay-state assertions.
 
 ## One-line workflow integration
 
