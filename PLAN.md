@@ -278,3 +278,9 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [x] Added a CI conversion path for Stein Games' real M4A1 model from the Free Classic Weapons Pack (CC0 1.0), including PBR textures and source credit.
 - [x] Updated the first-person weapon controller to load the imported M4A1 model when the FBX is available; the procedural M4A1 geometry remains only as a build fallback.
 - [ ] Verify the imported model's axis, scale, texture fidelity, and framing in an actual Android screenshot before accepting the weapon.
+
+- [x] First Android runtime review confirmed the outdoor scene and imported M4A1 load, but exposed a black sky, insufficient visible street vegetation, and an incorrectly oriented/bright weapon.
+- [x] Corrected the camera to render a persisted procedural skybox, added street-side trees, aligned the M4A1 with the camera axis, and applied a dark anodized finish.
+- [ ] Rebuild and compare a new Android capture; confirm the sky, trees, and M4A1 framing/materials visually.
+- [ ] Add and verify a believable first-person arms/hands model; the current capture still has no visible arms.
+- [ ] Resolve the enemy visibility problem; a clearly recognizable human opponent is not yet verified in the runtime capture.
