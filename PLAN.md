@@ -224,6 +224,6 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Added root `.mcp.json` registration for the Appium MCP agent-focused profile, plus a toolchain guide and pinned version manifest.
 - [x] Kept the toolchain opt-in: the Android workflow exposes a manual boolean and invokes the shared action only when enabled.
 - [x] Reused the existing KVM Android emulator rather than starting a nested Docker-Android emulator in each CI job.
-- [ ] Validate the composite action in a real GitHub Actions run and confirm a subsequent run restores the cache.
+- [x] Validated the composite action in GitHub Actions on both the gameplay branch and default branch (runs 51353844974 and 51354135317). A second default-branch run (51354313587) logged an explicit cache hit for `shouter-appium-mcp-Linux-X64-3.4.1-node24-v1` and passed.
 - [ ] Add the Unity-only test bridge for authoritative player/enemy/weapon state and deterministic combat controls.
-- [ ] Merge the shared action into the default branch so newly-created sibling branches inherit it and can restore the default-branch cache.
+- [x] Added the shared action, MCP config, version pin, and lightweight validation workflow directly to `main` (default-branch commit `b83512d680bb63d1f4a81b1b4294dcd6b0b9bd24`); the default-branch cache was seeded and a later run confirmed reuse.
