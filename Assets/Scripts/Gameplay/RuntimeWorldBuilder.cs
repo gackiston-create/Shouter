@@ -197,7 +197,13 @@ namespace Shouter.Gameplay
             {
                 var target = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 target.name = $"Resonance Marker {i + 1}";
-                target.transform.position = new Vector3((i % 3 - 1) * 7f, 1.42f, -5f + (i / 3) * 5.4f);
+                // Keep every scan marker outside the opening player-to-opponent firing lane.
+                // Trigger colliders are intentionally queryable for scanning, but combat
+                // raycasts also include triggers so markers must not sit on the centerline.
+                float markerX = i % 3 == 1
+                    ? (i < 3 ? -4.5f : 4.5f)
+                    : (i % 3 == 0 ? -7f : 7f);
+                target.transform.position = new Vector3(markerX, 1.42f, -5f + (i / 3) * 5.4f);
                 target.transform.localScale = Vector3.one * 0.48f;
                 target.GetComponent<Renderer>().sharedMaterial = markerMaterial;
                 target.AddComponent<ScanTarget>();
