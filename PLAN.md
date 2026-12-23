@@ -3,6 +3,15 @@
 ## Product goal
 Create a polished, Android-first tactical first-person shooter with a bodycam presentation in Unity 6.3 LTS URP. The first playable slice is a dark industrial facility encounter with grounded locomotion, a rigged human opponent wearing a pixelated privacy mask, responsive firearm handling, meaningful shooting and hit/defeat feedback, practical lighting, a detailed recording HUD, and stable mobile performance. The prototype must feel like a shooter from its first playable build; exploration markers are optional secondary content.
 
+## Visual and world target (supersedes the former indoor-facility art direction)
+- [ ] Replace the 28 m enclosed sci-fi corridor with an outdoor urban-forest combat environment.
+- [ ] Establish a measured 1,000 m × 1,000 m world footprint. Use a streamed/LOD-aware layout so the full map does not require every prop to remain fully detailed at once.
+- [ ] Build a readable playable combat district first: street and sidewalk, believable low-rise urban facades, courtyards, tree lines, dense forest pockets, undergrowth, rocks, debris, and natural transitions between city and woodland.
+- [ ] Replace the primitive rifle with a properly authored PBR first-person weapon and add visible, animated first-person arms/hands.
+- [ ] Resolve the invisible humanoid opponent using imported-mesh bounds, orientation, material, and renderer diagnostics; verify it in an actual gameplay screenshot.
+- [ ] Rebuild the camera look around restrained fisheye/lens distortion, chromatic aberration, film grain, vignette, sensor noise, and realistic motion inertia. Keep the center of the image readable and avoid extreme bloom.
+- [ ] Validate the outdoor scene on the Android emulator and measure real rendered frame timing; never infer 60 FPS from video metadata.
+
 ## Milestones
 - [x] M0 — Repository audit, branch strategy, and toolchain review.
 - [x] M1 — Establish the Unity project structure, Android build automation, and first-playable implementation baseline.
