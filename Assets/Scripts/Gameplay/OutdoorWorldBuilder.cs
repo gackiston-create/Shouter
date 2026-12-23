@@ -18,6 +18,7 @@ namespace Shouter.Gameplay
             CreateGroundAndRoad();
             CreateUrbanDistrict();
             CreateForestBelts();
+            CreateStreetTrees();
             CreateStreetDetails();
         }
 
@@ -56,7 +57,20 @@ namespace Shouter.Gameplay
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(.36f,.37f,.34f);
             RenderSettings.fogDensity = .00085f;
-            RenderSettings.reflectionIntensity = .42f;
+            RenderSettings.reflectionIntensity = .55f;
+
+            var skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader)
+            {
+                var sky = new Material(skyShader) { name = "Shouter overcast urban sky" };
+                if (sky.HasProperty("_SunSize")) sky.SetFloat("_SunSize", .025f);
+                if (sky.HasProperty("_SunSizeConvergence")) sky.SetFloat("_SunSizeConvergence", 4f);
+                if (sky.HasProperty("_AtmosphereThickness")) sky.SetFloat("_AtmosphereThickness", 1.35f);
+                if (sky.HasProperty("_SkyTint")) sky.SetColor("_SkyTint", new Color(.56f, .61f, .62f));
+                if (sky.HasProperty("_GroundColor")) sky.SetColor("_GroundColor", new Color(.28f, .27f, .24f));
+                if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", 1.05f);
+                RenderSettings.skybox = sky;
+            }
 
             var sunObject = new GameObject("Overcast late-afternoon sun");
             sunObject.transform.rotation = Quaternion.Euler(34f, -32f, 0f);
@@ -194,6 +208,19 @@ namespace Shouter.Gameplay
             crown2.transform.localScale=new Vector3(2.0f*scale,2.1f*scale,2.2f*scale);
             crown2.GetComponent<Renderer>().sharedMaterial=(canopy==leafA)?leafB:leafA;
             Object.DestroyImmediate(crown2.GetComponent<Collider>());
+        }
+
+        private static void CreateStreetTrees()
+        {
+            // Trees sit between the sidewalks and the first apartment row so the
+            // street reads as an urban/woodland edge from the bodycam viewpoint.
+            for (int i = 0; i < 14; i++)
+            {
+                float z = -155f + i * 24f;
+                float scale = .68f + (i % 3) * .11f;
+                Tree(-15.8f, z, scale, (i % 2 == 0) ? leafA : leafB);
+                Tree(15.8f, z + 10f, scale * .92f, (i % 2 == 0) ? leafB : leafA);
+            }
         }
 
         private static void CreateStreetDetails()
