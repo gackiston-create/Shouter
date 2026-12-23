@@ -229,3 +229,12 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Added a host-side Python combat exercise and wired it to ADB reverse for opt-in runs.
 - [ ] Validate the Unity bridge end-to-end in a development APK; the current standard build lane does not compile this bridge unless explicitly enabled.
 - [x] Added the shared action, MCP config, version pin, and lightweight validation workflow directly to `main` (default-branch commit `b83512d680bb63d1f4a81b1b4294dcd6b0b9bd24`); the default-branch cache was seeded and a later run confirmed reuse.
+
+## Interactive Android playtest and capture (2026-12-23)
+- [x] Confirmed Android APK build, emulator installation, app launch, and non-magenta rendered gameplay screenshot on run 51362842815.
+- [x] Located a deterministic automation-build risk: bridge inclusion depended on an environment variable read inside the Unity editor build method. Replaced that implicit dependency with an explicit `BuildAndroidAutomation` entry point that always attaches the bridge and requests a Development Build.
+- [x] Added bridge startup retries and failure-time Android diagnostics (logcat, activity state, ADB forwarding table, and process ID).
+- [ ] Verify the new build log contains `SHOUTER_AUTOMATION_BRIDGE_INCLUDED` and `SHOUTER_AUTOMATION_BRIDGE_READY`.
+- [ ] Verify interactive movement, camera look, firing with enemy damage, and reload through the host-to-emulator TCP bridge.
+- [ ] Record and inspect an actual Android emulator gameplay video showing the interactive test; upload the MP4 as CI evidence.
+- [ ] Do not report interactive playability until all bridge actions produce verified state changes and the recording is reviewed.
