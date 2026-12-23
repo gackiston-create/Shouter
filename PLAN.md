@@ -247,6 +247,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Reduced excessive scene lighting and bloom: directional light 22→0.85, point lights 560→32, guide lights 32→4, marker lights 18→2.5, bloom 0.38→0.12, and reduced LED emission. This is a visual correction to be verified in the next Android capture, not yet accepted as successful.
 - [ ] Verify the new rendered scene and confirm the opponent is clearly visible at runtime; if not, fix the FBX transform/import or spawn placement based on evidence.
 - [ ] Replace the blocky weapon viewmodel with a detailed model and add visible first-person arms.
-- [ ] Add actual PBR surface detail to the environment (albedo/normal/roughness), not just flat-color primitives.
+- [x] Add generated tiling albedo and tangent-space normal textures to concrete, painted wall, trim and steel materials; verify the runtime result in the next Android capture before acceptance.
 - [ ] Achieve and verify genuine near-60-FPS gameplay capture; current capture is approximately 2.1 FPS and is rejected.
 - [ ] Re-run the interactive combat test after each visual change and inspect the resulting screenshot/video before accepting it.
+
+- [ ] Replace the primitive rifle viewmodel and add visible first-person arms; current viewmodel is still assembled from primitive shapes and is not accepted as final quality.
