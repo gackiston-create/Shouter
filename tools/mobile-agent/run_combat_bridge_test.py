@@ -24,14 +24,28 @@ def command(sock, **payload):
     return result
 
 
+def connect_bridge(timeout=25):
+    deadline = time.monotonic() + timeout
+    last_error = None
+    while time.monotonic() < deadline:
+        try:
+            sock = socket.create_connection((HOST, PORT), timeout=3)
+            sock.settimeout(8)
+            return sock
+        except (OSError, TimeoutError) as exc:
+            last_error = exc
+            time.sleep(0.5)
+    raise RuntimeError(f"Unity automation bridge did not accept a connection within {timeout}s: {last_error}")
+
+
 def distance(a, b):
     return math.sqrt(sum((a[k] - b[k]) ** 2 for k in ("playerX", "playerY", "playerZ")))
 
 
 def main():
     try:
-        with socket.create_connection((HOST, PORT), timeout=10) as sock:
-            sock.settimeout(5)
+        with connect_bridge() as sock:
+            print("SHOUTER_BRIDGE_SOCKET_CONNECTED", flush=True)
             initial = command(sock, cmd="state")
             if not initial.get("ready"):
                 raise RuntimeError(f"Unity bridge is not ready: {initial}")
