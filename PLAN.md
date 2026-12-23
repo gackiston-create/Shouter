@@ -183,6 +183,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Converted the generated field operator from a passive patrol into a hostile encounter: it detects the player, approaches to engagement distance, fires line-of-sight hitscan attacks, and uses spatial shot audio and short-lived tracers.
 - [x] Added player health state and a live health readout to the bodycam HUD.
 - [x] Added scene validation requiring the player health component.
+- [x] Removed a combat obstruction discovered during raycast review: the six survey markers had solid colliders directly between the player and opponent. They are now trigger-only, and the scan focus ray explicitly includes triggers, so they remain scannable without blocking bullets or enemy line of sight.
 - [x] Rebuilt the rifle viewmodel from a mix of rounded primitives and layered weapon details (barrel, muzzle brake, optic lens, rail teeth, vents, charging handle, bolt cover, and grip) instead of relying only on rectangular blocks.
 - [ ] Run Unity compile + Android build on the combined changes; inspect compiler/editor diagnostics and APK artifact.
 - [ ] Verify on a physical Android device that HUD taps no longer rotate the camera, weapon/reload audio is audible, the opponent pursues and damages the player, and player health updates.
