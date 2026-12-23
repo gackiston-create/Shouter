@@ -267,17 +267,42 @@ namespace Shouter.Gameplay
             var steel = MakeMaterial("Rifle worn steel", new Color(0.24f, 0.26f, 0.27f), 0.82f, 0.72f);
 
             Part("Upper receiver", new Vector3(0f, 0f, 0f), new Vector3(0.105f, 0.105f, 0.37f), dark);
-            Part("Handguard", new Vector3(0f, -0.008f, 0.27f), new Vector3(0.092f, 0.085f, 0.27f), polymer);
-            Part("Barrel", new Vector3(0f, -0.006f, 0.49f), new Vector3(0.026f, 0.026f, 0.28f), steel);
-            Part("Muzzle brake", new Vector3(0f, -0.006f, 0.635f), new Vector3(0.052f, 0.052f, 0.07f), dark);
+            Part("Handguard core", new Vector3(0f, -0.008f, 0.27f), new Vector3(0.088f, 0.078f, 0.255f), polymer);
+            RoundPart("Handguard front collar", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.405f),
+                new Vector3(0.096f, 0.022f, 0.096f), steel, new Vector3(90f, 0f, 0f));
+            RoundPart("Steel barrel", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.515f),
+                new Vector3(0.038f, 0.12f, 0.038f), steel, new Vector3(90f, 0f, 0f));
+            RoundPart("Muzzle brake", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.645f),
+                new Vector3(0.062f, 0.035f, 0.062f), dark, new Vector3(90f, 0f, 0f));
             Part("Stock", new Vector3(0f, -0.025f, -0.31f), new Vector3(0.078f, 0.09f, 0.29f), polymer);
-            Part("Pistol grip", new Vector3(0f, -0.12f, -0.13f), new Vector3(0.065f, 0.18f, 0.075f), polymer,
-                new Vector3(-12f, 0f, 0f));
-            Part("Magazine", new Vector3(0f, -0.16f, 0.08f), new Vector3(0.07f, 0.19f, 0.12f), dark,
+            RoundPart("Ergonomic pistol grip", PrimitiveType.Capsule, new Vector3(0f, -0.12f, -0.13f),
+                new Vector3(0.064f, 0.09f, 0.072f), polymer, new Vector3(-12f, 0f, 0f));
+            Part("Curved magazine", new Vector3(0f, -0.16f, 0.08f), new Vector3(0.07f, 0.19f, 0.12f), dark,
                 new Vector3(-8f, 0f, 0f));
             Part("Optic mount", new Vector3(0f, 0.082f, 0.03f), new Vector3(0.065f, 0.025f, 0.12f), steel);
-            Part("Optic housing", new Vector3(0f, 0.13f, 0.035f), new Vector3(0.065f, 0.07f, 0.105f), dark);
-            Part("Front sight", new Vector3(0f, 0.068f, 0.43f), new Vector3(0.018f, 0.04f, 0.035f), steel);
+            RoundPart("Optic housing", PrimitiveType.Capsule, new Vector3(0f, 0.13f, 0.035f),
+                new Vector3(0.064f, 0.052f, 0.092f), dark, new Vector3(90f, 0f, 0f));
+            RoundPart("Optic front lens", PrimitiveType.Cylinder, new Vector3(0f, 0.13f, 0.087f),
+                new Vector3(0.037f, 0.006f, 0.037f), steel, new Vector3(90f, 0f, 0f));
+            Part("Top Picatinny rail", new Vector3(0f, 0.066f, 0.245f), new Vector3(0.055f, 0.018f, 0.29f), steel);
+            for (int i = 0; i < 7; i++)
+            {
+                float z = 0.13f + i * 0.035f;
+                Part("Handguard rail tooth", new Vector3(0f, 0.108f, z),
+                    new Vector3(0.052f, 0.012f, 0.012f), dark);
+                Part("Left handguard vent", new Vector3(-0.046f, 0.008f, z),
+                    new Vector3(0.006f, 0.028f, 0.014f), steel);
+                Part("Right handguard vent", new Vector3(0.046f, 0.008f, z),
+                    new Vector3(0.006f, 0.028f, 0.014f), steel);
+            }
+            Part("Charging handle", new Vector3(-0.064f, 0.036f, -0.075f),
+                new Vector3(0.045f, 0.018f, 0.08f), steel);
+            Part("Bolt cover", new Vector3(0.056f, 0.008f, -0.015f),
+                new Vector3(0.012f, 0.048f, 0.13f), polymer);
+            Part("Trigger guard upper", new Vector3(0f, -0.105f, -0.015f),
+                new Vector3(0.012f, 0.045f, 0.085f), steel);
+            RoundPart("Front sight post", PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0.43f),
+                new Vector3(0.014f, 0.022f, 0.014f), steel, Vector3.zero);
             muzzle = new GameObject("Muzzle").transform;
             muzzle.SetParent(weaponRoot, false);
             muzzle.localPosition = new Vector3(0f, -0.006f, 0.68f);
@@ -301,6 +326,19 @@ namespace Shouter.Gameplay
             tracer.endColor = new Color(1f, 0.5f, 0.2f, 0f);
             tracer.enabled = false;
             tracer.useWorldSpace = true;
+        }
+
+        private void RoundPart(string name, PrimitiveType shape, Vector3 position, Vector3 scale,
+            Material material, Vector3 rotation)
+        {
+            var part = GameObject.CreatePrimitive(shape);
+            part.name = name;
+            part.transform.SetParent(weaponRoot, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.transform.localEulerAngles = rotation;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            Destroy(part.GetComponent<Collider>());
         }
 
         private void Part(string name, Vector3 position, Vector3 scale, Material material, Vector3? rotation = null)
