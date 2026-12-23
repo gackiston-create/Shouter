@@ -274,3 +274,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Confirm the generated humanoid opponent is visible and correctly scaled in the outdoor scene.
 - [ ] Replace the block-built viewmodel with a properly sourced, PBR-textured M4A1 asset and add visible first-person arms/hands. A real firearm model must be recognizable and correctly credited/licensed; no fictional weapon design.
 - [ ] Validate outdoor mobile performance and real frame timing. The previous emulator recording averaged about 3.6 FPS, so it is not acceptable as a performance result.
+
+- [x] Added a CI conversion path for Stein Games' real M4A1 model from the Free Classic Weapons Pack (CC0 1.0), including PBR textures and source credit.
+- [x] Updated the first-person weapon controller to load the imported M4A1 model when the FBX is available; the procedural M4A1 geometry remains only as a build fallback.
+- [ ] Verify the imported model's axis, scale, texture fidelity, and framing in an actual Android screenshot before accepting the weapon.
