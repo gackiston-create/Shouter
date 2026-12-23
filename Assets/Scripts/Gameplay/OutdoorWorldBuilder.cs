@@ -96,9 +96,9 @@ namespace Shouter.Gameplay
             // Six low-rise blocks on either side of the central avenue, with irregular
             // setbacks and heights instead of a repeated sci-fi corridor.
             for (int side=-1; side<=1; side+=2)
-            for (int i=0;i<7;i++)
+            for (int i=0;i<6;i++)
             {
-                float z=-105f+i*34f;
+                float z=-90f+i*36f;
                 float x=side*(27f+(i%3)*5f);
                 float width=18f+(i%2)*5f;
                 float height=9f+(i%4)*2.1f;
@@ -106,24 +106,26 @@ namespace Shouter.Gameplay
                 Box("Urban apartment block",new Vector3(x,height*.5f,z),new Vector3(width,height,22f),facade);
                 Box("Building roof parapet",new Vector3(x,height+.25f,z),new Vector3(width+.3f,.5f,22.3f),concrete);
                 float frontZ=z-(11.15f);
-                for(int floor=0;floor<Mathf.FloorToInt(height/2.5f);floor++)
-                for(int col=0;col<4;col++)
+                for(int floor=0;floor<Mathf.Min(3,Mathf.FloorToInt(height/3.0f));floor++)
+                for(int col=0;col<3;col++)
                 {
-                    float wx=x-width*.38f+col*(width*.25f);
-                    float wy=1.65f+floor*2.35f;
-                    Box("Recessed apartment window",new Vector3(wx,wy,frontZ-.025f),new Vector3(2.15f,1.35f,.07f),glass);
-                    Box("Window sill",new Vector3(wx,wy-.73f,frontZ-.10f),new Vector3(2.35f,.12f,.18f),concrete);
-                    Box("Window lintel",new Vector3(wx,wy+.73f,frontZ-.10f),new Vector3(2.35f,.10f,.18f),concrete);
+                    float wz=z-7.2f+col*7.2f;
+                    float wy=1.75f+floor*2.75f;
+                    float faceX=x-side*(width*.5f+.035f);
+                    Box("Recessed apartment window",new Vector3(faceX,wy,wz),new Vector3(.07f,1.45f,2.25f),glass);
+                    Box("Window sill",new Vector3(faceX-side*.07f,wy-.78f,wz),new Vector3(.16f,.12f,2.42f),concrete);
+                    Box("Window lintel",new Vector3(faceX-side*.07f,wy+.78f,wz),new Vector3(.16f,.10f,2.42f),concrete);
                 }
-                // A few balconies, drain pipes and service boxes break up the facade.
+                // Street-facing balconies, drain pipes and shopfronts.
+                float streetFaceX=x-side*(width*.5f+.15f);
                 if(i%2==0)
                 {
-                    Box("Concrete balcony slab",new Vector3(x+side*2.2f,3.0f,z-11.45f),new Vector3(4.5f,.16f,.95f),concrete);
-                    Box("Balcony railing",new Vector3(x+side*2.2f,3.55f,z-11.82f),new Vector3(4.4f,1.0f,.07f),darkMetal);
+                    Box("Concrete balcony slab",new Vector3(streetFaceX-side*.42f,3.0f,z),new Vector3(.95f,.16f,4.5f),concrete);
+                    Box("Balcony railing",new Vector3(streetFaceX-side*.88f,3.55f,z),new Vector3(.07f,1.0f,4.4f),darkMetal);
                 }
-                Box("Facade drain pipe",new Vector3(x+width*.43f, height*.48f,z-11.25f),new Vector3(.12f,height*.9f,.12f),darkMetal);
-                Box("Street-level shopfront",new Vector3(x,1.45f,z-11.3f),new Vector3(width*.65f,2.5f,.14f),glass);
-                Box("Entrance canopy",new Vector3(x,2.85f,z-12.0f),new Vector3(width*.7f,.18f,1.2f),darkMetal);
+                Box("Facade drain pipe",new Vector3(x+side*width*.43f,height*.48f,z-10.7f),new Vector3(.12f,height*.9f,.12f),darkMetal);
+                Box("Street-level shopfront",new Vector3(streetFaceX,1.45f,z),new Vector3(.14f,2.5f,width*.65f),glass);
+                Box("Entrance canopy",new Vector3(streetFaceX-side*.65f,2.85f,z),new Vector3(1.2f,.18f,width*.7f),darkMetal);
             }
         }
 
