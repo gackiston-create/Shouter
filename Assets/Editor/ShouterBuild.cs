@@ -368,6 +368,39 @@ namespace Shouter.Editor
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
 
+            var modelRenderers = model.GetComponentsInChildren<Renderer>(true);
+            if (modelRenderers.Length == 0)
+                throw new InvalidOperationException("Field operator FBX imported without any renderers.");
+            var combinedBounds = new Bounds(modelRenderers[0].bounds.center, Vector3.zero);
+            foreach (var modelRenderer in modelRenderers)
+            {
+                modelRenderer.enabled = true;
+                modelRenderer.forceRenderingOff = false;
+                modelRenderer.gameObject.layer = 0;
+                combinedBounds.Encapsulate(modelRenderer.bounds);
+                Debug.Log(
+                    "SHOUTER_OPERATOR_RENDERER path=" + AnimationUtility.CalculateTransformPath(modelRenderer.transform, model.transform) +
+                    " enabled=" + modelRenderer.enabled +
+                    " layer=" + modelRenderer.gameObject.layer +
+                    " localPosition=" + modelRenderer.transform.localPosition +
+                    " localScale=" + modelRenderer.transform.lossyScale +
+                    " boundsCenter=" + modelRenderer.bounds.center +
+                    " boundsSize=" + modelRenderer.bounds.size +
+                    " materials=" + string.Join(",", modelRenderer.sharedMaterials.Select(m => m ? m.shader.name + ":" + m.name : "NULL")));
+            }
+            Debug.Log(
+                "SHOUTER_OPERATOR_VISIBILITY root=" + root.transform.position +
+                " modelLocalPosition=" + model.transform.localPosition +
+                " modelLocalRotation=" + model.transform.localRotation.eulerAngles +
+                " modelLocalScale=" + model.transform.localScale +
+                " animatorHuman=" + animator.avatar.isHuman +
+                " rendererCount=" + modelRenderers.Length +
+                " combinedBoundsCenter=" + combinedBounds.center +
+                " combinedBoundsSize=" + combinedBounds.size);
+            if (combinedBounds.size.y < 0.8f || combinedBounds.size.y > 3.2f ||
+                combinedBounds.size.x > 3.2f || combinedBounds.size.z > 3.2f)
+                Debug.LogError("SHOUTER_OPERATOR_BOUNDS_SUSPICIOUS: imported humanoid bounds do not resemble an upright human.");
+
             var characterController = root.AddComponent<CharacterController>();
             characterController.height = 1.8f;
             characterController.radius = 0.28f;
