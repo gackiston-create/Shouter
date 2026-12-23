@@ -144,7 +144,7 @@ namespace Shouter.Gameplay
             Vector3 end = origin + direction * distance;
 
             if (Physics.Raycast(origin, direction, out RaycastHit hit, distance + 0.15f,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
             {
                 end = hit.point;
                 var hitPlayer = hit.collider.GetComponentInParent<FirstPersonExplorer>();
