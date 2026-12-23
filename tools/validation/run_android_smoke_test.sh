@@ -49,17 +49,21 @@ PY
 }
 check_screenshot artifacts/android-smoke/startup.png
 
-# Let the operator close distance and fire at the player before engaging the target.
-sleep 7
-# Hold FIRE, then tap the center of RELOAD. Coordinates match the landscape Pixel 5 profile at 2340x1080.
-adb shell input swipe 2187 927 2188 927 1500
-sleep 1
-adb shell input tap 2220 859
-sleep 3
-# Exercise the left movement pad and right-side look gesture.
-adb shell input swipe 153 927 153 827 700
-adb shell input swipe 1200 540 1260 540 500
-sleep 1
+if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
+  echo "SHOUTER_AUTOMATION_MODE=BRIDGE"
+  adb reverse tcp:47621 tcp:47621
+  python3 tools/mobile-agent/run_combat_bridge_test.py
+else
+  # Legacy touch-only smoke path remains available for ordinary build workflows.
+  sleep 7
+  adb shell input swipe 2187 927 2188 927 1500
+  sleep 1
+  adb shell input tap 2220 859
+  sleep 3
+  adb shell input swipe 153 927 153 827 700
+  adb shell input swipe 1200 540 1260 540 500
+  sleep 1
+fi
 
 adb exec-out screencap -p > artifacts/android-smoke/post-combat.png
 check_screenshot artifacts/android-smoke/post-combat.png
