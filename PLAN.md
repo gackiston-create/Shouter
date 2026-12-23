@@ -43,14 +43,15 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Produce and verify the uploaded APK artifact. Do not mark M2/M3 complete until a successful build and artifact are confirmed.
 
 ## Current validation status
-- Repository and branch inventory inspected.
-- Unity Editor/Android module are not installed in the current execution environment.
-- Unity Personal entitlement activation without a `UNITY_LICENSE` secret is validated on GameCI v6.
-- The previous custom-method jobs are stuck in the Unity Builder step and have no artifacts.
-- The Unity version change is committed, but its run is also stuck at the Unity Builder step; do not claim the upgrade fixed the CI hang.
-- Android APK build remains pending; no APK is claimed until a successful workflow artifact is verified.
-
-
+- Repository and branch inventory inspected; gameplay work remains on `gameplay/bodycam-quality-slice`, while `main` is still only the toolchain baseline.
+- Unity Editor is not installed in the assistant's local execution environment; the project is built remotely in GitHub Actions with Unity 6.3.31f1 and Android Build Support.
+- Unity Personal entitlement activation through `UNITY_EMAIL` + `UNITY_PASSWORD` without a `UNITY_LICENSE` secret is validated on GameCI v6.
+- Latest combined combat/input/weapon revision built successfully in Android workflow run `51294434697` with zero build errors and zero warnings.
+- Latest verified APK: 21,184,254 bytes; SHA-256 `47d33f3f3e031b29a4169bb5932dbaeb1294329ceb7722adf0a14866fbdf5ce1`; archive integrity passed.
+- Scene generation and Unity build validation passed, including URP shader inclusion, humanoid import, seven locomotion/stance clips, six markers, camera, HUD, weapon, and PlayerVitals.
+- Physical-device installation, visual quality, touch behavior, audio, combat behavior, and sustained frame-rate remain unverified. Do not mark final acceptance or deliver a user-facing build until those checks are completed.
+- The APK is not delivered in this repair pass, in accordance with the user's instruction to withhold it until the game is fixed.
+ 
 ## Secret exposure audit (2026-12-22)
 - [x] Inspected the current tracked file trees across all 8 repository branches; no high-confidence credential patterns, private-key blocks, credential-bearing URLs, or plaintext credential assignments were found.
 - [x] Inspected the reachable commit diffs across all listed branch histories; no high-confidence GitHub/AWS/Google/Slack/JWT tokens, private keys, or hardcoded password/token assignments were detected.
