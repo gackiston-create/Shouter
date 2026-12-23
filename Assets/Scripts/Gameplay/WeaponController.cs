@@ -41,6 +41,9 @@ namespace Shouter.Gameplay
         private bool reloadRequested;
         private float shotNoise;
         private static Material sharedImpactMaterial;
+        private AudioSource weaponAudio;
+        private static AudioClip gunshotClip;
+        private static AudioClip reloadClip;
 
         public int Magazine => magazine;
         public int ReserveAmmo => reserveAmmo;
@@ -52,6 +55,13 @@ namespace Shouter.Gameplay
         {
             aimCamera = GetComponent<Camera>();
             magazine = magazineSize;
+            weaponAudio = gameObject.AddComponent<AudioSource>();
+            weaponAudio.playOnAwake = false;
+            weaponAudio.loop = false;
+            weaponAudio.spatialBlend = 0f;
+            weaponAudio.volume = 0.82f;
+            if (!gunshotClip) gunshotClip = CreateGunshotClip();
+            if (!reloadClip) reloadClip = CreateReloadClip();
             BuildViewWeapon();
         }
 
@@ -123,12 +133,14 @@ namespace Shouter.Gameplay
             if (reloading || magazine >= magazineSize || reserveAmmo <= 0) return;
             reloading = true;
             reloadEndTime = Time.time + reloadDuration;
+            if (weaponAudio && reloadClip) weaponAudio.PlayOneShot(reloadClip, 0.72f);
         }
 
         private void FireShot()
         {
             nextShotTime = Time.time + fireInterval;
             magazine--;
+            if (weaponAudio && gunshotClip) weaponAudio.PlayOneShot(gunshotClip, 0.9f);
 
             float movement = Mathf.Clamp01(GetComponentInParent<FirstPersonExplorer>()?.NormalizedSpeed ?? 0f);
             float spread = baseSpreadDegrees + movingSpreadDegrees * movement;
@@ -173,6 +185,54 @@ namespace Shouter.Gameplay
             positionVelocity += new Vector3(Random.Range(-0.006f, 0.006f), 0.012f, -0.035f) * massScale * 7f;
             cameraKickVelocity += new Vector3(Random.Range(0.72f, 1.08f), Random.Range(-0.2f, 0.2f),
                 Random.Range(-0.25f, 0.25f)) * massScale * 4.8f;
+        }
+
+        private static AudioClip CreateGunshotClip()
+        {
+            const int sampleRate = 22050;
+            const float duration = 0.24f;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            var samples = new float[count];
+            uint noise = 0x9E3779B9u;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)sampleRate;
+                noise ^= noise << 13;
+                noise ^= noise >> 17;
+                noise ^= noise << 5;
+                float white = ((noise & 0xFFFFu) / 32767.5f) - 1f;
+                float body = Mathf.Sin(2f * Mathf.PI * (72f - 18f * t) * t) * 0.42f;
+                float crack = white * Mathf.Exp(-t * 58f) * 0.72f;
+                float tail = white * Mathf.Exp(-t * 17f) * 0.16f;
+                samples[i] = Mathf.Clamp((body * Mathf.Exp(-t * 22f)) + crack + tail, -1f, 1f);
+            }
+            var clip = AudioClip.Create("Shouter_Rifle_Report", count, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        private static AudioClip CreateReloadClip()
+        {
+            const int sampleRate = 22050;
+            const float duration = 0.19f;
+            int count = Mathf.CeilToInt(sampleRate * duration);
+            var samples = new float[count];
+            uint noise = 0xA341316Cu;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)sampleRate;
+                noise ^= noise << 13;
+                noise ^= noise >> 17;
+                noise ^= noise << 5;
+                float white = ((noise & 0xFFFFu) / 32767.5f) - 1f;
+                float firstClick = Mathf.Exp(-Mathf.Abs(t - 0.025f) * 260f);
+                float secondClick = Mathf.Exp(-Mathf.Abs(t - 0.115f) * 190f);
+                float resonance = Mathf.Sin(2f * Mathf.PI * 920f * t) * 0.12f;
+                samples[i] = Mathf.Clamp(white * (firstClick * 0.34f + secondClick * 0.27f) + resonance * (firstClick + secondClick), -1f, 1f);
+            }
+            var clip = AudioClip.Create("Shouter_Magazine_Handling", count, 1, sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private void SpawnImpact(Vector3 point, Vector3 normal)
