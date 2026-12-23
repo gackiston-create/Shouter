@@ -1,0 +1,34 @@
+name: Mobile Agent Toolchain
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/actions/setup-mobile-agent/**"
+      - "tools/mobile-agent/versions.env"
+      - ".github/workflows/mobile-agent-toolchain.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mobile-agent:
+    name: Verify cached Appium MCP toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare shared mobile agent
+        id: mobile-agent
+        uses: ./.github/actions/setup-mobile-agent
+
+      - name: Verify MCP executable and pinned version
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm exec --yes --package=appium-mcp@3.4.1 -- appium-mcp --help >/dev/null
+          grep -Fx "APPIUM_MCP_VERSION=3.4.1" tools/mobile-agent/versions.env
+          echo "SHOUTER_MOBILE_AGENT_TOOLCHAIN_VALIDATED=3.4.1"
