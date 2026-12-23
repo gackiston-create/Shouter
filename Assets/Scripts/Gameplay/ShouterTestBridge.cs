@@ -98,7 +98,6 @@ namespace Shouter.Gameplay
                                 writer.WriteLine("{\"ok\":false,\"error\":\"main-thread-timeout\"}");
                             else
                                 writer.WriteLine(request.response);
-                            request.completed.Dispose();
                         }
                     }
                 }
@@ -172,7 +171,6 @@ namespace Shouter.Gameplay
             stopping = true;
             if (listener != null) listener.Stop();
             if (serverThread != null && serverThread.IsAlive) serverThread.Join(500);
-            while (requests.TryDequeue(out BridgeRequest request)) request.completed.Dispose();
             Debug.Log("SHOUTER_AUTOMATION_BRIDGE_STOPPED");
         }
     }
