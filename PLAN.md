@@ -284,3 +284,14 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [ ] Rebuild and compare a new Android capture; confirm the sky, trees, and M4A1 framing/materials visually.
 - [ ] Add and verify a believable first-person arms/hands model; the current capture still has no visible arms.
 - [ ] Resolve the enemy visibility problem; a clearly recognizable human opponent is not yet verified in the runtime capture.
+
+
+## User reference and weapon-source compliance (2026-12-24)
+- [x] Reviewed the two user-provided visual references: overcast urban street with mature trees and dense shrubs; dark forest floor with leaf litter, exposed roots, and limited bodycam visibility.
+- [x] Confirmed the intended world footprint remains exactly 1,000 m × 1,000 m; preserve a continuous transition between the urban district and woodland rather than separate maps.
+- [ ] Replace the current Stein Games CC0 M4A1 with the user's exact requested Sketchfab asset: https://sketchfab.com/3d-models/fn-m4a1-carbine-93a8617059be4a368377453bea900a7e . Do not import, redistribute, or ship this asset until its model-specific license and all attribution/usage conditions are directly verified.
+- [ ] Capture the Sketchfab model's exact license, creator attribution, and download terms in an asset notice inside the repository before integration. A generic Sketchfab site license or another M4A1 model's CC0 license is not evidence for this model.
+- [ ] If the model-specific license is not visible or does not permit the intended game distribution, request the license details from the user or obtain written permission; do not silently substitute another model.
+- [ ] Review the latest Android run (51431296044) and inspect its emulator screenshots before accepting the procedural outdoor world, skybox, or M4A1 presentation.
+- [ ] Replace placeholder spherical/capsule foliage with licensed, realistic tree, shrub, ground-cover, and terrain assets; retain mobile LOD/instancing constraints and validate the close-range view against the supplied references.
+- [ ] Add and verify first-person arms/hands that correctly support the selected rifle; do not claim the first-person weapon presentation is complete while arms are absent.
