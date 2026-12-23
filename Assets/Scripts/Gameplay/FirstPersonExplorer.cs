@@ -135,7 +135,7 @@ namespace Shouter.Gameplay
             focusedTarget = null;
             if (!playerCamera) return;
             if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward,
-                    out RaycastHit hit, scanDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    out RaycastHit hit, scanDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
                 focusedTarget = hit.collider.GetComponentInParent<ScanTarget>();
         }
 
