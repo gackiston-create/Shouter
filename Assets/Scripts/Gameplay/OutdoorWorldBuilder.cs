@@ -154,7 +154,7 @@ namespace Shouter.Gameplay
                 shrub.transform.position=new Vector3(x,.48f*s,z);
                 shrub.transform.localScale=new Vector3(1.35f*s,.95f*s,1.2f*s);
                 shrub.GetComponent<Renderer>().sharedMaterial=(i%3==0)?leafB:grass;
-                Object.Destroy(shrub.GetComponent<Collider>());
+                Object.DestroyImmediate(shrub.GetComponent<Collider>());
             }
 
             // Small grass clusters and exposed rocks near the roadside.
@@ -168,7 +168,7 @@ namespace Shouter.Gameplay
                 tuft.transform.localScale=new Vector3(.10f,.42f,.10f);
                 tuft.transform.rotation=Quaternion.Euler(0f,(float)rng.NextDouble()*360f,(float)rng.NextDouble()*22f);
                 tuft.GetComponent<Renderer>().sharedMaterial=grass;
-                Object.Destroy(tuft.GetComponent<Collider>());
+                Object.DestroyImmediate(tuft.GetComponent<Collider>());
             }
         }
 
@@ -179,21 +179,21 @@ namespace Shouter.Gameplay
             trunk.transform.position=new Vector3(x,2.1f*scale,z);
             trunk.transform.localScale=new Vector3(.30f*scale,2.1f*scale,.30f*scale);
             trunk.GetComponent<Renderer>().sharedMaterial=bark;
-            Object.Destroy(trunk.GetComponent<Collider>());
+            Object.DestroyImmediate(trunk.GetComponent<Collider>());
 
             var crown=GameObject.CreatePrimitive(PrimitiveType.Sphere);
             crown.name="Irregular tree canopy";
             crown.transform.position=new Vector3(x,.25f+4.0f*scale,z);
             crown.transform.localScale=new Vector3(3.1f*scale,2.8f*scale,3.0f*scale);
             crown.GetComponent<Renderer>().sharedMaterial=canopy;
-            Object.Destroy(crown.GetComponent<Collider>());
+            Object.DestroyImmediate(crown.GetComponent<Collider>());
 
             var crown2=GameObject.CreatePrimitive(PrimitiveType.Sphere);
             crown2.name="Tree canopy cluster";
             crown2.transform.position=new Vector3(x+1.15f*scale,4.0f*scale,z-.35f*scale);
             crown2.transform.localScale=new Vector3(2.0f*scale,2.1f*scale,2.2f*scale);
             crown2.GetComponent<Renderer>().sharedMaterial=(canopy==leafA)?leafB:leafA;
-            Object.Destroy(crown2.GetComponent<Collider>());
+            Object.DestroyImmediate(crown2.GetComponent<Collider>());
         }
 
         private static void CreateStreetDetails()
@@ -211,7 +211,7 @@ namespace Shouter.Gameplay
                     pole.transform.position=new Vector3(side*13.4f,4.0f,z);
                     pole.transform.localScale=new Vector3(.075f,4f,.075f);
                     pole.GetComponent<Renderer>().sharedMaterial=darkMetal;
-                    Object.Destroy(pole.GetComponent<Collider>());
+                    Object.DestroyImmediate(pole.GetComponent<Collider>());
                     Box("Streetlight arm",new Vector3(side*12.8f,7.8f,z),new Vector3(.95f,.08f,.08f),darkMetal);
                     var head=Box("Streetlight housing",new Vector3(side*12.35f,7.72f,z),new Vector3(.48f,.12f,.25f),darkMetal);
                     var lightObject=new GameObject("Warm streetlight");
@@ -234,7 +234,7 @@ namespace Shouter.Gameplay
                 rock.transform.position=new Vector3(x,.18f,z);
                 rock.transform.localScale=new Vector3(.25f+(float)random.NextDouble()*.55f,.15f,.22f+(float)random.NextDouble()*.4f);
                 rock.GetComponent<Renderer>().sharedMaterial=concrete;
-                Object.Destroy(rock.GetComponent<Collider>());
+                Object.DestroyImmediate(rock.GetComponent<Collider>());
             }
         }
 
