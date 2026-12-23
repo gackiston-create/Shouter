@@ -50,7 +50,7 @@ check_screenshot artifacts/android-smoke/startup.png
 
 if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
   echo "SHOUTER_AUTOMATION_MODE=BRIDGE"
-  adb reverse tcp:47621 tcp:47621
+  adb forward tcp:47621 tcp:47621
   python3 tools/mobile-agent/run_combat_bridge_test.py
 else
   # Legacy touch-only smoke path remains available for ordinary build workflows.
