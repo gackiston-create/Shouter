@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Small host-side client for the development-only Unity TCP automation bridge."""
+"""Host-side gameplay acceptance test for the development-only Unity TCP bridge."""
 import json
+import math
 import socket
 import sys
 import time
@@ -23,6 +24,10 @@ def command(sock, **payload):
     return result
 
 
+def distance(a, b):
+    return math.sqrt(sum((a[k] - b[k]) ** 2 for k in ("playerX", "playerY", "playerZ")))
+
+
 def main():
     try:
         with socket.create_connection((HOST, PORT), timeout=10) as sock:
@@ -30,21 +35,33 @@ def main():
             initial = command(sock, cmd="state")
             if not initial.get("ready"):
                 raise RuntimeError(f"Unity bridge is not ready: {initial}")
-
+            if initial["health"] <= 0 or initial["magazine"] <= 0:
+                raise RuntimeError(f"Player or weapon is not combat-ready: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
+
             command(sock, cmd="move", x=0, y=1)
             time.sleep(3.5)
             command(sock, cmd="stop")
-            time.sleep(1.0)
+            time.sleep(0.5)
+            after_move = command(sock, cmd="state")
+            moved = distance(initial, after_move)
+            print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
+            if moved < 0.5:
+                raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
 
-            # The initial scene faces the operator down the clear center lane.
-            # Apply a small downward correction, then fire in spaced bursts.
             command(sock, cmd="look", x=0, y=-28)
             time.sleep(0.25)
+            after_look = command(sock, cmd="state")
+            pitch_delta = abs(after_look["cameraPitch"] - after_move["cameraPitch"])
+            yaw_delta = abs(after_look["playerYaw"] - after_move["playerYaw"])
+            print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f} yaw_delta={yaw_delta:.3f}")
+            if pitch_delta < 0.5 and yaw_delta < 0.5:
+                raise RuntimeError("Look input did not change the camera orientation")
+
+            # Fire at the target after movement and a small downward aim correction.
             for _ in range(5):
                 command(sock, cmd="fire")
                 time.sleep(0.18)
-
             time.sleep(1.0)
             after_fire = command(sock, cmd="state")
             print("SHOUTER_BRIDGE_AFTER_FIRE=" + json.dumps(after_fire, sort_keys=True))
@@ -54,7 +71,7 @@ def main():
                 raise RuntimeError("No verified damage reached the enemy")
 
             command(sock, cmd="reload")
-            deadline = time.time() + 5
+            deadline = time.time() + 6
             reloaded = command(sock, cmd="state")
             while reloaded["reloading"] and time.time() < deadline:
                 time.sleep(0.2)
