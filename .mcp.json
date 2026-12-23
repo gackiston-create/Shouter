@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "shouter-mobile-agent": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "--yes",
+        "--package=appium-mcp@3.4.1",
+        "appium-mcp",
+        "--plugin",
+        "appium-mcp/experimental/agent-focused"
+      ],
+      "env": {
+        "NO_UI": "true"
+      }
+    }
+  }
+}
