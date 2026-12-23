@@ -19,6 +19,7 @@ on:
       - 'tools/mobile-agent/**'
       - '.github/actions/setup-mobile-agent/**'
       - 'tools/blender/process_field_operator.py'
+      - 'tools/blender/process_m4a1.py'
       - '.github/actions/setup-blender/**'
       - '.github/workflows/android-apk.yml'
 
@@ -121,6 +122,19 @@ jobs:
           test -s artifacts/FieldOperator.fbx
           test -s artifacts/FieldOperator-preview.png
           cp artifacts/FieldOperator.fbx Assets/Characters/FieldOperator.fbx
+
+      - name: Import real CC0 M4A1 model and export FBX
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://raw.githubusercontent.com/madeyexz/turfwar/dev/public/assets/arsenal.glb \
+            --output artifacts/arsenal.glb
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_m4a1.py
+          test -s artifacts/M4A1.fbx
+          mkdir -p Assets/Resources
+          cp artifacts/M4A1.fbx Assets/Resources/M4A1.fbx
 
       - name: Upload character review preview
         uses: actions/upload-artifact@v4
