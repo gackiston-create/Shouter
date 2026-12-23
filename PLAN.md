@@ -1,7 +1,7 @@
 # Shouter — Development Plan
 
 ## Product goal
-Create a polished, Android-first tactical first-person shooter with a bodycam presentation in Unity 6.3 LTS URP. The first playable slice is a dark industrial facility encounter with grounded locomotion, a rigged human opponent wearing a pixelated privacy mask, responsive firearm handling, meaningful shooting and hit/defeat feedback, practical lighting, a detailed recording HUD, and stable mobile performance. The prototype must feel like a shooter from its first playable build; exploration markers are optional secondary content.
+Create a polished, Android-first tactical first-person shooter with a realistic bodycam presentation in Unity 6.3 LTS URP. The target world is a 1 km² outdoor urban-forest map with a dense city district, connected woodland, grounded lighting, photoreal PBR surfaces, a recognizable real-world M4A1 carbine, visible first-person arms/hands, and a rigged human opponent. Combat, responsive movement, believable weapon handling, readable camera effects, and stable mobile performance are core requirements; exploration markers are optional secondary content.
 
 ## Visual and world target (supersedes the former indoor-facility art direction)
 - [ ] Replace the 28 m enclosed sci-fi corridor with an outdoor urban-forest combat environment.
