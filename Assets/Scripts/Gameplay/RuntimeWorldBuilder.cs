@@ -16,9 +16,7 @@ namespace Shouter.Gameplay
         public static void Build()
         {
             ConfigureAtmosphere();
-            CreateMaterials();
-            CreateArchitecture();
-            CreatePracticalLights();
+            OutdoorWorldBuilder.Build();
             CreateDust();
             CreateMarkers();
             CreatePlayer();
@@ -48,12 +46,12 @@ namespace Shouter.Gameplay
             bloom.scatter.Override(0.42f);
 
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.28f);
+            vignette.intensity.Override(0.39f);
             vignette.smoothness.Override(0.42f);
             vignette.rounded.Override(false);
 
             var grain = profile.Add<FilmGrain>(true);
-            grain.intensity.Override(0.12f);
+            grain.intensity.Override(0.19f);
             grain.response.Override(0.72f);
 
             var color = profile.Add<ColorAdjustments>(true);
@@ -62,7 +60,13 @@ namespace Shouter.Gameplay
             color.postExposure.Override(-0.32f);
 
             var chromatic = profile.Add<ChromaticAberration>(true);
-            chromatic.intensity.Override(0.035f);
+            chromatic.intensity.Override(0.065f);
+
+            var lens = profile.Add<LensDistortion>(true);
+            lens.intensity.Override(-0.12f);
+            lens.xMultiplier.Override(0.82f);
+            lens.yMultiplier.Override(0.82f);
+            lens.scale.Override(1.02f);
         }
 
         private static void CreateMaterials()
@@ -290,7 +294,7 @@ namespace Shouter.Gameplay
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.018f, 0.026f, 0.034f, 1f);
             camera.nearClipPlane = 0.055f;
-            camera.farClipPlane = 65f;
+            camera.farClipPlane = 550f;
             camera.allowHDR = true;
             camera.allowMSAA = true;
             var urpCamera = cameraObject.GetComponent<UniversalAdditionalCameraData>();
