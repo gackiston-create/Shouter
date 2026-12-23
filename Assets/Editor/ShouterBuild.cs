@@ -379,6 +379,7 @@ namespace Shouter.Editor
             var hud = UnityEngine.Object.FindFirstObjectByType<BodycamHUD>();
             var cameraEffects = UnityEngine.Object.FindFirstObjectByType<BodycamCameraEffects>();
             var weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
+            var vitals = UnityEngine.Object.FindFirstObjectByType<PlayerVitals>();
             var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
             var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
 
@@ -387,6 +388,7 @@ namespace Shouter.Editor
             if (!hud) throw new InvalidOperationException("Generated scene has no bodycam HUD.");
             if (!cameraEffects) throw new InvalidOperationException("Generated scene has no bodycam camera effects.");
             if (!weapon) throw new InvalidOperationException("Generated scene has no weighted weapon controller.");
+            if (!vitals) throw new InvalidOperationException("Generated scene has no player health component.");
             if (File.Exists("Assets/Characters/FieldOperator.fbx") &&
                 UnityEngine.Object.FindFirstObjectByType<CombatTarget>() == null)
                 throw new InvalidOperationException("Generated humanoid opponent has no combat target component.");
