@@ -198,6 +198,8 @@ namespace Shouter.Gameplay
                 target.transform.localScale = Vector3.one * 0.48f;
                 target.GetComponent<Renderer>().sharedMaterial = markerMaterial;
                 target.AddComponent<ScanTarget>();
+                var markerCollider = target.GetComponent<Collider>();
+                if (markerCollider) markerCollider.isTrigger = true;
 
                 var halo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 halo.name = "Marker halo";
