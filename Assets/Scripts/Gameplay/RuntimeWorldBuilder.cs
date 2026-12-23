@@ -85,10 +85,13 @@ namespace Shouter.Gameplay
             CreateWall(new Vector3(14f, 2f, 0f), new Vector3(0.5f, 4f, 28f));
             CreateWall(new Vector3(-14f, 2f, 0f), new Vector3(0.5f, 4f, 28f));
 
-            for (int i = 0; i < 7; i++)
+            // Keep the central sightline clear for the opening encounter. The old
+            // center-row piers sat directly between the player and opponent, blocking
+            // both player hitscan and hostile line-of-sight from the first frame.
+            for (int i = 0; i < 6; i++)
             {
-                float x = (i % 3 - 1) * 7f;
-                float z = 2.5f + (i / 3) * 4.4f;
+                float x = i % 2 == 0 ? -9f : 9f;
+                float z = 2.8f + (i / 2) * 6.2f;
                 CreateBox("Structural concrete pier", new Vector3(x, 1.95f, z),
                     new Vector3(0.76f, 3.9f, 0.76f), wallMaterial);
                 CreateBox("Pier steel foot", new Vector3(x, 0.16f, z),
