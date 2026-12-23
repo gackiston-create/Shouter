@@ -38,6 +38,16 @@ namespace Shouter.Editor
             {
                 Debug.LogWarning("SHOUTER_COMBATANT_ASSET_MISSING; character generation artifact is required for the human opponent.");
             }
+            if (Environment.GetEnvironmentVariable("SHOUTER_AUTOMATION") == "1")
+            {
+                var automationPlayer = GameObject.Find("Player");
+                if (!automationPlayer)
+                    throw new InvalidOperationException("Automation build requested but the Player object is missing.");
+                if (!automationPlayer.GetComponent<ShouterTestBridge>())
+                    automationPlayer.AddComponent<ShouterTestBridge>();
+                Debug.Log("SHOUTER_AUTOMATION_BRIDGE_INCLUDED");
+            }
+
             PersistGeneratedAssets();
             ValidateGeneratedScene();
             EditorSceneManager.SaveScene(scene, scenePath);
@@ -201,7 +211,9 @@ namespace Shouter.Editor
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                     locationPathName = "build/Shouter.apk",
                     target = BuildTarget.Android,
-                    options = BuildOptions.None
+                    options = Environment.GetEnvironmentVariable("SHOUTER_AUTOMATION") == "1"
+                        ? BuildOptions.Development
+                        : BuildOptions.None
                 };
 
                 Debug.Log("SHOUTER_BUILD_STAGE=BUILD_PLAYER");
