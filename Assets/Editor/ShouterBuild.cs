@@ -17,7 +17,7 @@ namespace Shouter.Editor
 {
     public static class ShouterBuild
     {
-        public static void CreateFirstPlayableScene()
+        public static void CreateFirstPlayableScene(bool enableAutomation = false)
         {
             const string scenePath = "Assets/Scenes/FirstPlayable.unity";
             Directory.CreateDirectory("Assets/Scenes");
@@ -38,7 +38,7 @@ namespace Shouter.Editor
             {
                 Debug.LogWarning("SHOUTER_COMBATANT_ASSET_MISSING; character generation artifact is required for the human opponent.");
             }
-            if (Environment.GetEnvironmentVariable("SHOUTER_AUTOMATION") == "1")
+            if (enableAutomation)
             {
                 var automationPlayer = GameObject.Find("Player");
                 if (!automationPlayer)
@@ -176,13 +176,18 @@ namespace Shouter.Editor
             }
         }
 
-        public static void BuildAndroid()
+        public static void BuildAndroid() => BuildAndroidInternal(false);
+
+        public static void BuildAndroidAutomation() => BuildAndroidInternal(true);
+
+        private static void BuildAndroidInternal(bool enableAutomation)
         {
             try
             {
                 Debug.Log("SHOUTER_BUILD_STAGE=START");
                 const string scenePath = "Assets/Scenes/FirstPlayable.unity";
-                CreateFirstPlayableScene();
+                CreateFirstPlayableScene(enableAutomation);
+                Debug.Log("SHOUTER_AUTOMATION_BUILD=" + enableAutomation);
 
                 Debug.Log("SHOUTER_BUILD_STAGE=CONFIGURE_ANDROID");
                 if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
@@ -211,9 +216,7 @@ namespace Shouter.Editor
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                     locationPathName = "build/Shouter.apk",
                     target = BuildTarget.Android,
-                    options = Environment.GetEnvironmentVariable("SHOUTER_AUTOMATION") == "1"
-                        ? BuildOptions.Development
-                        : BuildOptions.None
+                    options = enableAutomation ? BuildOptions.Development : BuildOptions.None
                 };
 
                 Debug.Log("SHOUTER_BUILD_STAGE=BUILD_PLAYER");
