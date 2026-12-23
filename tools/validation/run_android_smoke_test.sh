@@ -2,6 +2,16 @@
 set -euo pipefail
 
 mkdir -p artifacts/android-smoke
+capture_failure_diagnostics() {
+  local status=$?
+  if [ "$status" -ne 0 ]; then
+    adb logcat -d -v threadtime > artifacts/android-smoke/logcat-failure.txt 2>&1 || true
+    adb shell dumpsys activity activities > artifacts/android-smoke/activities-failure.txt 2>&1 || true
+    adb forward --list > artifacts/android-smoke/adb-forwards.txt 2>&1 || true
+    adb shell pidof -s com.shouter.exploration > artifacts/android-smoke/game-pid.txt 2>&1 || true
+  fi
+}
+trap capture_failure_diagnostics EXIT
 adb wait-for-device
 adb shell wm size 2340x1080
 adb shell wm density 440
@@ -50,7 +60,10 @@ check_screenshot artifacts/android-smoke/startup.png
 
 if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
   echo "SHOUTER_AUTOMATION_MODE=BRIDGE"
+  adb forward --remove tcp:47621 2>/dev/null || true
   adb forward tcp:47621 tcp:47621
+  adb forward --list | tee artifacts/android-smoke/adb-forwards-before-test.txt
+  adb logcat -d -v threadtime | grep -E "SHOUTER_AUTOMATION_BRIDGE|AndroidRuntime|FATAL EXCEPTION" > artifacts/android-smoke/bridge-startup-log.txt || true
   python3 tools/mobile-agent/run_combat_bridge_test.py
 else
   # Legacy touch-only smoke path remains available for ordinary build workflows.
