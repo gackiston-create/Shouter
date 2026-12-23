@@ -19,18 +19,21 @@ namespace Shouter.Gameplay
 
         private static bool IsTouchOnHudControl(Vector2 screenPosition)
         {
-            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 240f : 1f;
-            float maxFitScale = Mathf.Max(1f, Screen.height / 280f);
-            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 720f, dpiScale),
-                1f, Mathf.Min(2.4f, maxFitScale));
+            // Keep hit-testing mathematically identical to BodycamHUD.DrawTouchButtons.
+            // Different DPI formulas or button dimensions make a press also become a
+            // camera-look gesture, which is especially noticeable on high-density phones.
+            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 220f : 1f;
+            float maxFitScale = Mathf.Max(1f, Screen.height / 300f);
+            float scale = Mathf.Clamp(Mathf.Max(Screen.height / 560f, dpiScale),
+                1f, Mathf.Min(1.65f, maxFitScale));
 
             Rect safe = Screen.safeArea;
-            float margin = 24f * scale;
-            float secondaryW = 92f * scale;
-            float secondaryH = 80f * scale;
-            float gap = 16f * scale;
-            float fireSize = 132f * scale;
-            float reloadSize = 80f * scale;
+            float margin = 22f * scale;
+            float secondaryW = 104f * scale;
+            float secondaryH = 66f * scale;
+            float gap = 14f * scale;
+            float fireSize = 142f * scale;
+            float reloadSize = 86f * scale;
             float groupW = secondaryW + gap + fireSize;
             float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
