@@ -12,6 +12,7 @@ namespace Shouter.Gameplay
         private bool defeated;
 
         public bool IsDefeated => defeated;
+        public float Health => Mathf.Max(0f, health);
 
         private void Awake()
         {
