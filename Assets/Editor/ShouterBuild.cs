@@ -407,12 +407,15 @@ namespace Shouter.Editor
             {
                 if (!opponent.GetComponent<FieldOperatorPatrol>())
                     throw new InvalidOperationException("Generated humanoid opponent has no combat AI.");
+                var hitbox = opponent.transform.Find("Field Operator Combat Hitbox");
+                if (!hitbox || !hitbox.GetComponent<CapsuleCollider>())
+                    throw new InvalidOperationException("Generated humanoid opponent has no dedicated combat hitbox.");
                 Physics.SyncTransforms();
                 Vector3 origin = camera.transform.position;
                 Vector3 target = opponent.transform.position + Vector3.up * 1.2f;
                 Vector3 toOpponent = target - origin;
                 bool hasSightHit = Physics.Raycast(origin, toOpponent.normalized, out RaycastHit sightHit,
-                    toOpponent.magnitude + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                    toOpponent.magnitude + 0.1f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
                 var sightTarget = hasSightHit ? sightHit.collider.GetComponentInParent<CombatTarget>() : null;
                 if (!hasSightHit || sightTarget != opponent)
                 {
