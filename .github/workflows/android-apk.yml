@@ -9,6 +9,7 @@ on:
       - 'Packages/**'
       - 'ProjectSettings/**'
       - 'tools/character/**'
+      - 'tools/validation/**'
       - 'tools/blender/process_field_operator.py'
       - '.github/actions/setup-blender/**'
       - '.github/workflows/android-apk.yml'

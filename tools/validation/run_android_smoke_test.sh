@@ -8,7 +8,11 @@ adb shell wm density 440
 adb install -r build/Shouter.apk
 adb shell logcat -c
 adb shell monkey -p com.shouter.exploration -c android.intent.category.LAUNCHER 1
-sleep 25
+# Android 15 shows a one-time immersive-mode confirmation on first launch.
+# Dismiss it before evaluating the actual game frame or sending gameplay input.
+sleep 4
+adb shell input tap 1305 400
+sleep 21
 
 PID="$(adb shell pidof -s com.shouter.exploration | tr -d '\r')"
 if [ -z "$PID" ]; then
@@ -31,11 +35,15 @@ pixels = list(image.getdata())
 magenta = sum(1 for r, g, b in pixels if r > 190 and b > 190 and g < 105 and min(r, b) - g > 100)
 ratio = magenta / len(pixels)
 deviation = sum(ImageStat.Stat(image).stddev) / 3.0
-print(f"SHOUTER_SCREENSHOT width={width} height={height} magenta_ratio={ratio:.4f} channel_stddev={deviation:.2f}")
+region = image.crop((int(width * 0.15), 0, int(width * 0.85), int(height * 0.5)))
+bright_overlay = sum(1 for r, g, b in region.getdata() if min(r, g, b) > 220) / (region.width * region.height)
+print(f"SHOUTER_SCREENSHOT width={width} height={height} magenta_ratio={ratio:.4f} channel_stddev={deviation:.2f} bright_overlay={bright_overlay:.4f}")
 if ratio > 0.08:
     raise SystemExit("Android render contains a large magenta region; likely shader/pipeline failure.")
 if deviation < 9.0:
     raise SystemExit("Android render is nearly uniform; scene may not have rendered.")
+if bright_overlay > 0.20:
+    raise SystemExit("Android immersive-mode onboarding overlay is still visible; gameplay input would be blocked.")
 print("SHOUTER_SCREENSHOT_VALID")
 PY
 }
