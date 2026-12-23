@@ -83,6 +83,7 @@ namespace Shouter.Gameplay
             DrawObjective(scale);
             DrawMovementState(scale);
             DrawWeaponStatus(scale);
+            DrawPlayerHealth(scale);
 
             if (Application.isMobilePlatform)
                 DrawTouchButtons(scale);
@@ -281,6 +282,26 @@ namespace Shouter.Gameplay
             float y = Application.isMobilePlatform ? 18f * scale : Screen.height - 56f * scale;
             string state = weapon.IsReloading ? "RELOADING" : weapon.Magazine.ToString("00") + "  /  " + weapon.ReserveAmmo.ToString("000");
             GUI.Label(new Rect(x, y, 165f * scale, 25f * scale), "5.56  |  " + state, label);
+        }
+
+        private void DrawPlayerHealth(float scale)
+        {
+            var vitals = explorer.GetComponent<PlayerVitals>();
+            if (!vitals) return;
+
+            float right = Screen.width - 26f * scale;
+            float x = right - 150f * scale;
+            float y = 62f * scale;
+            float ratio = vitals.MaximumHealth > 0f ? vitals.Health / vitals.MaximumHealth : 0f;
+            Color fill = ratio > 0.55f ? new Color(0.2f, 0.78f, 0.55f, 0.92f) :
+                ratio > 0.25f ? new Color(0.95f, 0.62f, 0.16f, 0.95f) :
+                new Color(0.92f, 0.16f, 0.12f, 0.96f);
+
+            GUI.Label(new Rect(x, y, 150f * scale, 18f * scale),
+                vitals.IsDown ? "OPERATOR DOWN" : "VITALS  " + Mathf.CeilToInt(vitals.Health) + "%", small);
+            DrawRect(new Rect(x, y + 18f * scale, 128f * scale, 5f * scale),
+                new Color(0f, 0f, 0f, 0.7f));
+            DrawRect(new Rect(x, y + 18f * scale, 128f * scale * ratio, 5f * scale), fill);
         }
 
         private void DrawTouchButtons(float scale)
