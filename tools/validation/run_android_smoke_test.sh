@@ -2,8 +2,19 @@
 set -euo pipefail
 
 mkdir -p artifacts/android-smoke
+VIDEO_RECORDING=0
+finish_gameplay_recording() {
+  if [[ "$VIDEO_RECORDING" == "1" ]]; then
+    adb shell 'kill -INT $(pidof screenrecord)' >/dev/null 2>&1 || true
+    sleep 2
+    wait "$SCREENRECORD_HOST_PID" 2>/dev/null || true
+    adb pull /sdcard/shouter-gameplay.mp4 artifacts/android-smoke/gameplay.mp4 >/dev/null 2>&1 || true
+    VIDEO_RECORDING=0
+  fi
+}
 capture_failure_diagnostics() {
   local status=$?
+  finish_gameplay_recording
   if [ "$status" -ne 0 ]; then
     adb logcat -d -v threadtime > artifacts/android-smoke/logcat-failure.txt 2>&1 || true
     adb shell dumpsys activity activities > artifacts/android-smoke/activities-failure.txt 2>&1 || true
@@ -64,7 +75,19 @@ if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
   adb forward tcp:47621 tcp:47621
   adb forward --list | tee artifacts/android-smoke/adb-forwards-before-test.txt
   adb logcat -d -v threadtime | grep -E "SHOUTER_AUTOMATION_BRIDGE|AndroidRuntime|FATAL EXCEPTION" > artifacts/android-smoke/bridge-startup-log.txt || true
+  adb shell rm -f /sdcard/shouter-gameplay.mp4
+  adb shell screenrecord --bit-rate 4000000 --time-limit 120 /sdcard/shouter-gameplay.mp4 >/tmp/shouter-screenrecord.log 2>&1 &
+  SCREENRECORD_HOST_PID=$!
+  VIDEO_RECORDING=1
+  sleep 2
   python3 tools/mobile-agent/run_combat_bridge_test.py
+  finish_gameplay_recording
+  test -s artifacts/android-smoke/gameplay.mp4 || {
+    echo "Android gameplay video recording was not produced."
+    cat /tmp/shouter-screenrecord.log || true
+    exit 1
+  }
+  echo "SHOUTER_GAMEPLAY_VIDEO_CAPTURED bytes=$(stat -c%s artifacts/android-smoke/gameplay.mp4)"
 else
   # Legacy touch-only smoke path remains available for ordinary build workflows.
   sleep 7
