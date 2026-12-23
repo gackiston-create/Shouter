@@ -39,7 +39,7 @@ def main():
 
             # The initial scene faces the operator down the clear center lane.
             # Apply a small downward correction, then fire in spaced bursts.
-            command(sock, cmd="look", x=0, y=10)
+            command(sock, cmd="look", x=0, y=-28)
             time.sleep(0.25)
             for _ in range(5):
                 command(sock, cmd="fire")
