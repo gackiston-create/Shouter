@@ -273,6 +273,10 @@ namespace Shouter.Editor
                 AssetDatabase.CreateAsset(volume.sharedProfile,
                     AssetDatabase.GenerateUniqueAssetPath("Assets/Generated/Profiles/BodycamVolumeProfile.asset"));
 
+            if (RenderSettings.skybox && !AssetDatabase.Contains(RenderSettings.skybox))
+                AssetDatabase.CreateAsset(RenderSettings.skybox,
+                    AssetDatabase.GenerateUniqueAssetPath("Assets/Generated/Materials/OutdoorSkybox.mat"));
+
             AssetDatabase.SaveAssets();
             Debug.Log($"SHOUTER_GENERATED_ASSETS_PERSISTED materials={savedMaterials.Count}");
         }
