@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -185,7 +186,7 @@ namespace Shouter.Editor
                 PlayerSettings.companyName = "Shouter Studio";
                 PlayerSettings.applicationIdentifier = "com.shouter.exploration";
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
-                PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
                 PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
@@ -193,7 +194,7 @@ namespace Shouter.Editor
                 // High stripping removes managed engine/package code not reachable from the player.
                 // Keep this change gated by the Android CI build: a successful build is required
                 // before accepting the smaller package.
-                PlayerSettings.SetManagedStrippingLevel(BuildTargetGroup.Android, ManagedStrippingLevel.High);
+                PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Medium);
 
                 Directory.CreateDirectory("build");
                 var options = new BuildPlayerOptions

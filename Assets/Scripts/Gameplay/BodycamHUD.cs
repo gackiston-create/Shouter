@@ -7,6 +7,7 @@ namespace Shouter.Gameplay
     {
         [SerializeField] private FirstPersonExplorer explorer;
         private WeaponController weapon;
+        private CombatTarget hostile;
         private Texture2D pixel;
         private Texture2D recDot;
         private Texture2D joystickRing;
@@ -23,6 +24,7 @@ namespace Shouter.Gameplay
         {
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
             weapon = GetComponentInChildren<WeaponController>();
+            hostile = FindFirstObjectByType<CombatTarget>();
             pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             pixel.SetPixel(0, 0, Color.white);
             pixel.Apply(false, true);
@@ -252,14 +254,16 @@ namespace Shouter.Gameplay
         private void DrawObjective(float scale)
         {
             float y = Application.isMobilePlatform ? 72f * scale : Screen.height - 65f * scale;
-            GUI.Label(new Rect(25f * scale, y, 300f * scale, 22f * scale),
-                "FIELD TASK  /  RESONANCE SURVEY", small);
-            GUI.Label(new Rect(25f * scale, y + 20f * scale, 260f * scale, 25f * scale),
-                "MARKERS   " + explorer.ScannedCount.ToString("00") + " / " +
-                explorer.TotalTargets.ToString("00"), label);
-            if (explorer.IsComplete)
-                GUI.Label(new Rect(290f * scale, y + 20f * scale, 260f * scale, 25f * scale),
-                    "SURVEY COMPLETE", label);
+            string targetState = !hostile ? "NO HOSTILE CONTACT" :
+                hostile.IsDefeated ? "TARGET NEUTRALIZED" : "HOSTILE CONTACT  /  ACTIVE";
+
+            GUI.Label(new Rect(25f * scale, y, 340f * scale, 22f * scale),
+                "MISSION  /  NEUTRALIZE FIELD OPERATOR", small);
+            GUI.Label(new Rect(25f * scale, y + 20f * scale, 340f * scale, 25f * scale),
+                targetState, label);
+            GUI.Label(new Rect(25f * scale, y + 43f * scale, 300f * scale, 18f * scale),
+                "OPTIONAL SCAN   " + explorer.ScannedCount.ToString("00") + " / " +
+                explorer.TotalTargets.ToString("00"), small);
         }
 
         private void DrawMovementState(float scale)

@@ -65,13 +65,29 @@ jobs:
           git -C vendor/ara3dgen checkout 3d78dcad462feeeb64db7fe667a7c34105a10a45
           test "$(git -C vendor/ara3dgen rev-parse HEAD)" = "3d78dcad462feeeb64db7fe667a7c34105a10a45"
 
+      - name: Restore cached CC0 character assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/ara3dgen/vendor/mh
+            vendor/ara3dgen/vendor/sys
+            vendor/ara3dgen/public/assets
+          key: shouter-makehuman-cc0-3d78dcad462feeeb64db7fe667a7c34105a10a45-${{ hashFiles('vendor/ara3dgen/scripts/setup-assets.ts', 'vendor/ara3dgen/scripts/build-assets.ts') }}
+
       - name: Install character generator dependencies
         working-directory: vendor/ara3dgen
         run: npm ci
 
       - name: Build CC0 MakeHuman data library
         working-directory: vendor/ara3dgen
-        run: npm run setup-assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d public/assets ] && [ -n "$(find public/assets -type f -print -quit)" ]; then
+            echo "Using cached CC0 MakeHuman assets."
+          else
+            npm run setup-assets
+          fi
 
       - name: Generate rigged field operator
         shell: bash

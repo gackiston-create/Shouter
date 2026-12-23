@@ -6,7 +6,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 ## Milestones
 - [x] M0 — Repository audit, branch strategy, and toolchain review.
 - [x] M1 — Establish the Unity project structure, Android build automation, and first-playable implementation baseline.
-- [ ] M2 — Compile and validate the shooter systems, generated scene, weapon, and humanoid encounter in Unity CI.
+- [x] M2 — Compile and validate the shooter systems, generated scene, weapon, and humanoid encounter in Unity CI (run 51332024482).
 - [ ] M3 — Produce and verify a debug APK containing the reviewed human character and a playable combat loop.
 - [ ] M4 — Tune weapon mass/inertia, recoil transfer, irregular camera response, animation timing, touch controls, and mobile performance.
 - [ ] M5 — Final acceptance: device smoke test, visual/animation review, combat loop verification, and install instructions.
@@ -46,10 +46,10 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - Repository and branch inventory inspected; gameplay work remains on `gameplay/bodycam-quality-slice`, while `main` is still only the toolchain baseline.
 - Unity Editor is not installed in the assistant's local execution environment; the project is built remotely in GitHub Actions with Unity 6.3.31f1 and Android Build Support.
 - Unity Personal entitlement activation through `UNITY_EMAIL` + `UNITY_PASSWORD` without a `UNITY_LICENSE` secret is validated on GameCI v6.
-- Latest combined combat/input/weapon revision built successfully in Android workflow run `51294434697` with zero build errors and zero warnings.
-- Latest verified APK: 21,184,254 bytes; SHA-256 `47d33f3f3e031b29a4169bb5932dbaeb1294329ceb7722adf0a14866fbdf5ce1`; archive integrity passed.
-- Scene generation and Unity build validation passed, including URP shader inclusion, humanoid import, seven locomotion/stance clips, six markers, camera, HUD, weapon, and PlayerVitals.
-- Physical-device installation, visual quality, touch behavior, audio, combat behavior, and sustained frame-rate remain unverified. Do not mark final acceptance or deliver a user-facing build until those checks are completed.
+- Latest combat-lane repair built successfully in Android workflow run `51332024482` (commit `6cce2b0a`); Unity scene generation and validation passed, including `SHOUTER_COMBAT_LINE_OF_SIGHT_VALIDATED`, six scan markers, URP, humanoid import, seven locomotion/stance clips, camera, HUD, weapon, and PlayerVitals.
+- Latest CI APK: 21,184,162 bytes; SHA-256 `49bfa4225c9611686c8dd59c1a5cb092ec539138794813f21ba875f4b69416b3`; ZIP integrity passed. Unity BuildPlayer reported Succeeded, 0 errors, and 0 build warnings. The editor emitted obsolete-API warnings for the legacy BuildTargetGroup settings calls; those are being replaced with Unity 6.3 NamedBuildTarget APIs.
+- The previous High stripping experiment changed the APK by only 92 bytes versus the prior 21,184,254-byte package, so the project is returning to Medium stripping rather than accepting extra runtime risk for a negligible size change.
+- Physical-device installation, actual rendered gameplay, touch behavior, audio, combat behavior, and sustained frame-rate remain unverified. Do not mark final acceptance or deliver a user-facing build until those checks are completed.
 - The APK is not delivered in this repair pass, in accordance with the user's instruction to withhold it until the game is fixed.
  
 ## Secret exposure audit (2026-12-22)
@@ -85,15 +85,15 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Re-run Unity compile and scene validation to confirm the module fix and catch any remaining compiler issues.
 - [ ] Unity compile and Android build validation; the latest branch run must finish and produce logs/APK before claiming success.
 - [ ] Device testing and visual/animation acceptance remain pending. Do not call the first APK complete if character quality, movement, UI, or stability fail inspection.
-- [ ] Current Android run is using the Unity Editor log capture path; previous bodycam branch attempts were cancelled by the branch concurrency guard as newer commits arrived.
+- [x] Android run 51332024482 completed and produced a verified APK artifact; the Unity Editor log file was not uploaded because the workflow path did not find it, but the complete Actions job log contains the scene/build validation markers.
 - [x] Added a Humanoid import postprocessor and AnimatorController/patrol setup code, including URP material conversion; final scene hookup remains gated on a reviewed FBX.
 
 ## Build iteration speed
-- [ ] Cache the pinned MakeHuman CC0 system-asset library and generated asset bundle in GitHub Actions. The current setup-assets step downloads and extracts approximately 280 MB on every fresh runner, unnecessarily extending each validation/build cycle.
-- [ ] Preserve cache invalidation by keying it to the pinned character-generator commit and asset setup script/version.
+- [x] Added a GitHub Actions cache for the pinned MakeHuman CC0 source data and generated asset bundle, keyed by the character-generator commit and asset setup scripts.
+- [ ] Confirm the cache is restored on the next clean workflow run and measure the reduction in setup time.
 
 ## Human character asset provenance
-- Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
+- Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The full-body front preview was inspected with the pixelated visor visible, and Unity successfully imported the Humanoid Avatar plus seven locomotion/stance clips. In-game animation and visual quality still require device/play-mode review.
 - Blender 5.2.5 is available through the repository's verified cached setup action. It is used to apply the privacy mask and export FBX.
 
 
@@ -107,9 +107,11 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Added mobile FIRE/RELOAD controls and an ammunition readout; desktop controls are LMB to fire and R to reload.
 - [x] Wired the generated CC0 Humanoid opponent into scene generation when its reviewed FBX is present.
 - [x] Integrated the pinned CC0 character generation and Blender FBX export directly into the Android workflow, ensuring the humanoid is imported before Unity scene generation rather than relying on a cross-workflow artifact handoff.
-- [ ] Re-run character generation to completion; latest attempt was cancelled during Blender processing when newer commits superseded its run.
-- [ ] Unity compile/scene validation of the new combat code is pending; do not claim the gunplay or APK is verified until CI and device checks pass.
-- [ ] Inspect the actual rendered character preview and Unity FBX import before accepting the human model.
+- [x] Re-ran character generation and Blender FBX export successfully in run 51332024482.
+- [x] Unity compile/scene validation of the combat code passed in run 51332024482; the opening sightline hit the Field Operator and the Android package was produced.
+- [ ] Do not claim actual gunplay or device behavior verified until runtime checks pass.
+- [x] Inspected the generated full-body character preview and confirmed successful Unity Humanoid import with seven locomotion/stance clips.
+- [ ] Review the character in actual gameplay; the review render is a static rest pose, not an animation test.
 - [ ] Tune recoil/handling by hands-on playtest; the current spring parameters are an initial physics-based implementation, not a final realism claim.
 
 
@@ -192,7 +194,8 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Found and removed a second line-of-sight failure: central concrete piers sat directly between the opening player spawn and opponent. Repositioned structural piers to the side lanes and added an editor validation that requires the player's opening ray to hit the opponent rather than an obstruction.
 - [x] Root cause identified from run 51299699153: the imported humanoid had no gameplay collider at all, so raycasts returned no hit. Added a dedicated capsule trigger hitbox and changed combat raycasts to include it; scene validation now explicitly checks for the hitbox and tests the opening sightline against it.
 - [x] Re-reviewed the complete opening ray path and found the six scan markers included trigger colliders, so the center-column marker could intercept combat rays even after the humanoid hitbox fix. Moved the two center-column markers off the firing lane while preserving all six scan targets.
-- [ ] Re-run Unity/Android build and confirm the combat sightline validation passes with the marker relocation; then continue device-level verification.
+- [x] Re-ran Unity/Android build in run 51332024482; the opening combat sightline validation passed, all six markers remained present, and Android BuildPlayer completed with zero errors and zero build warnings.
+- [ ] Verify the built APK on a physical Android device: launch/rendering, firing damage, enemy pursuit/attacks, health changes, reload, sound, touch ownership, and sustained frame-rate.
 - [x] Rebuilt the rifle viewmodel from a mix of rounded primitives and layered weapon details (barrel, muzzle brake, optic lens, rail teeth, vents, charging handle, bolt cover, and grip) instead of relying only on rectangular blocks.
 - [x] Unity 6.3.31f1 Android build completed successfully on run 51294434697 (commit 05b5cafd): zero compiler/build errors and zero warnings; URP + UniversalRenderer active; all four runtime shaders included; humanoid opponent and seven locomotion/stance clips imported; generated scene validation passed with six scan markers, Bodycam Camera, weapon, HUD, and PlayerVitals.
 - [x] Downloaded the resulting APK artifact internally and verified ZIP integrity. APK size: 21,184,254 bytes; SHA-256: `47d33f3f3e031b29a4169bb5932dbaeb1294329ceb7722adf0a14866fbdf5ce1`. This is a build/package verification only, not a physical-device playtest.
