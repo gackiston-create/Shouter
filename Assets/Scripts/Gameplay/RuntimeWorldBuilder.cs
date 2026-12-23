@@ -43,9 +43,9 @@ namespace Shouter.Gameplay
             volume.sharedProfile = profile;
 
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.08f);
-            bloom.intensity.Override(0.38f);
-            bloom.scatter.Override(0.58f);
+            bloom.threshold.Override(1.35f);
+            bloom.intensity.Override(0.12f);
+            bloom.scatter.Override(0.42f);
 
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(0.28f);
@@ -57,9 +57,9 @@ namespace Shouter.Gameplay
             grain.response.Override(0.72f);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.contrast.Override(13f);
+            color.contrast.Override(8f);
             color.saturation.Override(-17f);
-            color.postExposure.Override(-0.18f);
+            color.postExposure.Override(-0.32f);
 
             var chromatic = profile.Add<ChromaticAberration>(true);
             chromatic.intensity.Override(0.035f);
@@ -71,7 +71,7 @@ namespace Shouter.Gameplay
             wallMaterial = MakeMaterial("Painted concrete", new Color(0.105f, 0.125f, 0.145f), 0.05f, 0.72f);
             trimMaterial = MakeMaterial("Dark architectural trim", new Color(0.025f, 0.034f, 0.042f), 0.48f, 0.76f);
             metalMaterial = MakeMaterial("Brushed steel", new Color(0.18f, 0.21f, 0.23f), 0.72f, 0.68f);
-            lightMaterial = MakeMaterial("Cool LED diffuser", new Color(0.65f, 0.83f, 0.92f), 0f, 0.3f, true, 2.2f);
+            lightMaterial = MakeMaterial("Cool LED diffuser", new Color(0.42f, 0.58f, 0.68f), 0f, 0.3f, true, 0.65f);
             markerMaterial = MakeMaterial("Resonance cyan", new Color(0.02f, 0.34f, 0.48f), 0.12f, 0.3f, true, 2.6f);
         }
 
@@ -154,7 +154,7 @@ namespace Shouter.Gameplay
         {
             var key = new GameObject("Soft overhead key").AddComponent<Light>();
             key.type = LightType.Directional;
-            key.intensity = 22f;
+            key.intensity = 0.85f;
             key.color = new Color(0.72f, 0.82f, 0.94f);
             key.transform.rotation = Quaternion.Euler(48f, -28f, 0f);
             key.shadows = LightShadows.Soft;
@@ -170,8 +170,8 @@ namespace Shouter.Gameplay
                 var lamp = new GameObject("Ceiling practical light").AddComponent<Light>();
                 lamp.type = LightType.Point;
                 lamp.color = new Color(0.63f, 0.78f, 0.94f);
-                lamp.intensity = 560f;
-                lamp.range = 7.5f;
+                lamp.intensity = 32f;
+                lamp.range = 6.5f;
                 lamp.shadows = LightShadows.None;
                 lamp.transform.position = new Vector3(0f, 3.45f, z);
             }
@@ -183,7 +183,7 @@ namespace Shouter.Gameplay
                     var guide = new GameObject("Wall guide light").AddComponent<Light>();
                     guide.type = LightType.Point;
                     guide.color = new Color(0.12f, 0.48f, 0.68f);
-                    guide.intensity = 32f;
+                    guide.intensity = 4f;
                     guide.range = 3.4f;
                     guide.shadows = LightShadows.None;
                     guide.transform.position = new Vector3(side * 13.45f, 1.1f, -8f + i * 8f);
@@ -223,7 +223,7 @@ namespace Shouter.Gameplay
                 var light = target.AddComponent<Light>();
                 light.type = LightType.Point;
                 light.color = new Color(0.05f, 0.62f, 0.92f);
-                light.intensity = 18f;
+                light.intensity = 2.5f;
                 light.range = 3.6f;
                 light.shadows = LightShadows.None;
             }
