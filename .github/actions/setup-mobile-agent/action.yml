@@ -1,0 +1,46 @@
+name: Setup Shouter Mobile Agent
+description: Restore the shared Appium MCP toolchain for optional Android agent-driven testing.
+
+inputs:
+  appium-mcp-version:
+    description: Pinned Appium MCP release
+    required: false
+    default: "3.4.1"
+
+outputs:
+  command:
+    description: Reproducible command to start the Appium MCP agent
+    value: npx --yes --package=appium-mcp@${{ inputs.appium-mcp-version }} appium-mcp --plugin appium-mcp/experimental/agent-focused
+
+runs:
+  using: composite
+  steps:
+    - name: Validate runner
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [[ "${RUNNER_OS}" != "Linux" ]]; then
+          echo "::error::Shouter's mobile-agent CI action currently supports Linux runners."
+          exit 1
+        fi
+
+    - name: Set up Node.js for Appium MCP
+      uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+
+    - name: Restore shared Appium MCP package cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.npm
+        # Intentionally independent of branch and workflow.
+        key: shouter-appium-mcp-${{ runner.os }}-${{ runner.arch }}-${{ inputs.appium-mcp-version }}-node24-v1
+
+    - name: Install or reuse Appium MCP
+      shell: bash
+      env:
+        APPIUM_MCP_VERSION: ${{ inputs.appium-mcp-version }}
+      run: |
+        set -euo pipefail
+        npm exec --yes --package="appium-mcp@${APPIUM_MCP_VERSION}" -- appium-mcp --help >/dev/null
+        echo "SHOUTER_APPIUM_MCP_READY=${APPIUM_MCP_VERSION}"
