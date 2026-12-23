@@ -360,6 +360,17 @@ namespace Shouter.Editor
             characterController.stepOffset = 0.24f;
             characterController.skinWidth = 0.035f;
 
+            // Imported humanoid meshes do not provide gameplay colliders. A child trigger
+            // capsule is the explicit hitbox for player bullets and enemy line-of-sight.
+            var hitbox = new GameObject("Field Operator Combat Hitbox");
+            hitbox.transform.SetParent(root.transform, false);
+            hitbox.transform.localPosition = new Vector3(0f, 0.9f, 0f);
+            var hitboxCollider = hitbox.AddComponent<CapsuleCollider>();
+            hitboxCollider.direction = 1;
+            hitboxCollider.height = 1.72f;
+            hitboxCollider.radius = 0.27f;
+            hitboxCollider.isTrigger = true;
+
             var patrol = root.AddComponent<FieldOperatorPatrol>();
             patrol.Configure(animator, new[]
             {
