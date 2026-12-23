@@ -131,12 +131,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Prepare optional Appium MCP mobile agent
+        if: ${{ inputs.enable_mobile_agent == true }}
+        uses: ./.github/actions/setup-mobile-agent
+
       - name: Build with Unity
         timeout-minutes: 30
         uses: game-ci/unity-builder@v6
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          SHOUTER_AUTOMATION: ${{ inputs.enable_mobile_agent && '1' || '0' }}
           GAME_CI_UNITY_SETTINGS: |
             EditorUserSettings.desiredImportWorkerCount = 2
             EditorUserSettings.standbyImportWorkerCount = 1
@@ -175,10 +180,6 @@ jobs:
 
       - name: Install screenshot validation dependency
         run: python -m pip install --disable-pip-version-check pillow
-
-      - name: Prepare optional Appium MCP mobile agent
-        if: ${{ inputs.enable_mobile_agent == true }}
-        uses: ./.github/actions/setup-mobile-agent
 
       - name: Run Android 15 emulator combat smoke test
         uses: reactivecircus/android-emulator-runner@v2
