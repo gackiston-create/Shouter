@@ -67,12 +67,17 @@ namespace Shouter.Gameplay
 
         private static void CreateMaterials()
         {
-            floorMaterial = MakeMaterial("Wet concrete", new Color(0.07f, 0.085f, 0.095f), 0.22f, 0.88f);
-            wallMaterial = MakeMaterial("Painted concrete", new Color(0.105f, 0.125f, 0.145f), 0.05f, 0.72f);
-            trimMaterial = MakeMaterial("Dark architectural trim", new Color(0.025f, 0.034f, 0.042f), 0.48f, 0.76f);
-            metalMaterial = MakeMaterial("Brushed steel", new Color(0.18f, 0.21f, 0.23f), 0.72f, 0.68f);
+            floorMaterial = MakeMaterial("Wet concrete", new Color(0.07f, 0.085f, 0.095f), 0.22f, 0.62f);
+            wallMaterial = MakeMaterial("Painted concrete", new Color(0.105f, 0.125f, 0.145f), 0.05f, 0.58f);
+            trimMaterial = MakeMaterial("Dark architectural trim", new Color(0.025f, 0.034f, 0.042f), 0.48f, 0.62f);
+            metalMaterial = MakeMaterial("Brushed steel", new Color(0.18f, 0.21f, 0.23f), 0.72f, 0.58f);
             lightMaterial = MakeMaterial("Cool LED diffuser", new Color(0.42f, 0.58f, 0.68f), 0f, 0.3f, true, 0.65f);
             markerMaterial = MakeMaterial("Resonance cyan", new Color(0.02f, 0.34f, 0.48f), 0.12f, 0.3f, true, 2.6f);
+
+            AddSurfaceDetail(floorMaterial, 0.075f, 2.0f, 1.0f);
+            AddSurfaceDetail(wallMaterial, 0.045f, 1.5f, 0.72f);
+            AddSurfaceDetail(trimMaterial, 0.025f, 2.5f, 0.55f);
+            AddSurfaceDetail(metalMaterial, 0.018f, 5.0f, 0.42f);
         }
 
         private static void CreateArchitecture()
@@ -314,6 +319,73 @@ namespace Shouter.Gameplay
             box.transform.localScale = scale;
             box.GetComponent<Renderer>().sharedMaterial = material;
             return box;
+        }
+
+        private static void AddSurfaceDetail(Material material, float amplitude, float frequency, float normalStrength)
+        {
+            const int size = 256;
+            var albedo = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = material.name + " - procedural surface",
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear,
+                anisoLevel = 4
+            };
+            var heights = new float[size * size];
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = x / (float)size;
+                float v = y / (float)size;
+                float broad = Mathf.PerlinNoise(u * 7.0f * frequency + 13.7f, v * 7.0f * frequency + 4.1f);
+                float medium = Mathf.PerlinNoise(u * 31.0f * frequency + 2.3f, v * 31.0f * frequency + 19.1f);
+                float fine = Mathf.PerlinNoise(u * 117.0f * frequency + 8.9f, v * 117.0f * frequency + 31.7f);
+                float grain = (broad - 0.5f) * 0.42f + (medium - 0.5f) * 0.38f + (fine - 0.5f) * 0.20f;
+                heights[y * size + x] = grain;
+                byte shade = (byte)Mathf.Clamp(Mathf.RoundToInt(255f * (1f + grain * amplitude)), 0, 255);
+                pixels[y * size + x] = new Color32(shade, shade, shade, 255);
+            }
+            albedo.SetPixels32(pixels);
+            albedo.Apply(true, true);
+
+            var normal = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = material.name + " - procedural normal",
+                wrapMode = TextureWrapMode.Repeat,
+                filterMode = FilterMode.Trilinear,
+                anisoLevel = 4
+            };
+            var normalPixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int left = y * size + (x + size - 1) % size;
+                int right = y * size + (x + 1) % size;
+                int down = ((y + size - 1) % size) * size + x;
+                int up = ((y + 1) % size) * size + x;
+                float dx = (heights[right] - heights[left]) * normalStrength * 7f;
+                float dy = (heights[up] - heights[down]) * normalStrength * 7f;
+                Vector3 n = new Vector3(-dx, -dy, 1f).normalized;
+                normalPixels[y * size + x] = new Color32(
+                    (byte)Mathf.RoundToInt((n.x * 0.5f + 0.5f) * 255f),
+                    (byte)Mathf.RoundToInt((n.y * 0.5f + 0.5f) * 255f),
+                    (byte)Mathf.RoundToInt((n.z * 0.5f + 0.5f) * 255f), 255);
+            }
+            normal.SetPixels32(normalPixels);
+            normal.Apply(true, true);
+
+            if (material.HasProperty("_BaseMap"))
+            {
+                material.SetTexture("_BaseMap", albedo);
+                material.SetTextureScale("_BaseMap", Vector2.one * 3f);
+            }
+            if (material.HasProperty("_BumpMap"))
+            {
+                material.SetTexture("_BumpMap", normal);
+                material.SetFloat("_BumpScale", normalStrength);
+                material.EnableKeyword("_NORMALMAP");
+            }
         }
 
         private static Material MakeMaterial(string name, Color color, float metallic,
