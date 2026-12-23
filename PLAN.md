@@ -88,6 +88,10 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Current Android run is using the Unity Editor log capture path; previous bodycam branch attempts were cancelled by the branch concurrency guard as newer commits arrived.
 - [x] Added a Humanoid import postprocessor and AnimatorController/patrol setup code, including URP material conversion; final scene hookup remains gated on a reviewed FBX.
 
+## Build iteration speed
+- [ ] Cache the pinned MakeHuman CC0 system-asset library and generated asset bundle in GitHub Actions. The current setup-assets step downloads and extracts approximately 280 MB on every fresh runner, unnecessarily extending each validation/build cycle.
+- [ ] Preserve cache invalidation by keying it to the pinned character-generator commit and asset setup script/version.
+
 ## Human character asset provenance
 - Character generation source: `gustavtk/3d-gen-TU`, MIT code at pinned commit `3d78dcad462feeeb64db7fe667a7c34105a10a45`; MakeHuman character data is CC0 1.0. The output is not yet accepted until Blender preview and Unity import are inspected.
 - Blender 5.2.5 is available through the repository's verified cached setup action. It is used to apply the privacy mask and export FBX.
