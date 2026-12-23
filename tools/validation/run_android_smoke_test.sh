@@ -11,7 +11,7 @@ adb shell monkey -p com.shouter.exploration -c android.intent.category.LAUNCHER 
 # Android 15 shows a one-time immersive-mode confirmation on first launch.
 # Dismiss it before evaluating the actual game frame or sending gameplay input.
 sleep 4
-adb shell input tap 1305 400
+adb shell input tap 1693 520
 sleep 21
 
 PID="$(adb shell pidof -s com.shouter.exploration | tr -d '\r')"

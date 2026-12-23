@@ -194,7 +194,7 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] First emulator attempt exposed a runner filesystem permission issue before emulator boot (`EACCES` creating `/home/runner/.android/avd`); the Unity build itself completed successfully with zero compiler errors and warnings.
 - [x] Added explicit ownership repair for the Android SDK's AVD directory before emulator startup.
 - [x] Emulator now boots, installs the dual-architecture APK, and captures valid non-magenta screenshots. The first combat smoke attempt was blocked by Android 15's one-time immersive-mode onboarding dialog, which covered the game and intercepted all test input.
-- [x] Updated the smoke test to dismiss the Android 15 'Got it' prompt and reject screenshots where that bright onboarding overlay remains visible.
+- [x] Added the Android 15 'Got it' prompt dismissal and a bright-overlay detector. The first tap coordinate was taken from the scaled chat preview rather than the original 2340x1080 pixels; image analysis identified the actual button center at (1693, 520), now used by the smoke test.
 - [ ] Re-run the emulator test and inspect actual gameplay screenshots/logcat.
 - [ ] Physical-device visual, touch, audio, and sustained-performance acceptance remain required.
 
