@@ -216,3 +216,14 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [x] Downloaded the resulting APK artifact internally and verified ZIP integrity. APK size: 21,184,254 bytes; SHA-256: `47d33f3f3e031b29a4169bb5932dbaeb1294329ceb7722adf0a14866fbdf5ce1`. This is a build/package verification only, not a physical-device playtest.
 - [ ] Verify on a physical Android device that HUD taps no longer rotate the camera, weapon/reload audio is audible, the opponent pursues and damages the player, and player health updates.
 - [ ] Inspect the actual in-game scene and character animation before accepting visual quality. CI success alone is not device or visual acceptance.
+
+
+## Shared mobile-agent infrastructure (2026-12-23)
+- [x] Added a repository-owned composite action at `.github/actions/setup-mobile-agent` for pinned Appium MCP 3.4.1.
+- [x] Added a branch/workflow-independent npm cache key so future jobs can restore the downloaded package instead of reinstalling it each time.
+- [x] Added root `.mcp.json` registration for the Appium MCP agent-focused profile, plus a toolchain guide and pinned version manifest.
+- [x] Kept the toolchain opt-in: the Android workflow exposes a manual boolean and invokes the shared action only when enabled.
+- [x] Reused the existing KVM Android emulator rather than starting a nested Docker-Android emulator in each CI job.
+- [ ] Validate the composite action in a real GitHub Actions run and confirm a subsequent run restores the cache.
+- [ ] Add the Unity-only test bridge for authoritative player/enemy/weapon state and deterministic combat controls.
+- [ ] Merge the shared action into the default branch so newly-created sibling branches inherit it and can restore the default-branch cache.
