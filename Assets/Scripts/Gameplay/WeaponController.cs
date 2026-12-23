@@ -268,12 +268,20 @@ namespace Shouter.Gameplay
                 var model = Instantiate(importedM4A1, weaponRoot, false);
                 model.name = "CC0 M4A1 PBR model";
                 model.transform.localPosition = Vector3.zero;
-                model.transform.localRotation = Quaternion.identity;
+                model.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 model.transform.localScale = Vector3.one * 0.72f;
+                var weaponShader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                var weaponFinish = new Material(weaponShader) { name = "M4A1 black anodized finish" };
+                if (weaponFinish.HasProperty("_BaseColor")) weaponFinish.SetColor("_BaseColor", new Color(0.055f, 0.062f, 0.064f));
+                if (weaponFinish.HasProperty("_Color")) weaponFinish.SetColor("_Color", new Color(0.055f, 0.062f, 0.064f));
+                if (weaponFinish.HasProperty("_Metallic")) weaponFinish.SetFloat("_Metallic", 0.68f);
+                if (weaponFinish.HasProperty("_Smoothness")) weaponFinish.SetFloat("_Smoothness", 0.34f);
+                if (weaponFinish.HasProperty("_Glossiness")) weaponFinish.SetFloat("_Glossiness", 0.34f);
                 foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
                 {
                     renderer.enabled = true;
                     renderer.forceRenderingOff = false;
+                    renderer.sharedMaterials = new[] { weaponFinish };
                     renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     renderer.receiveShadows = false;
                 }
@@ -368,7 +376,7 @@ namespace Shouter.Gameplay
 
             muzzle = new GameObject("Muzzle - M4A1").transform;
             muzzle.SetParent(weaponRoot, false);
-            muzzle.localPosition = new Vector3(0f, -0.004f, importedM4A1 ? 0.84f : 0.69f);
+            muzzle.localPosition = new Vector3(0f, -0.004f, importedM4A1 ? 0.78f : 0.69f);
 
             var flash = new GameObject("Muzzle flash light");
             flash.transform.SetParent(muzzle, false);
