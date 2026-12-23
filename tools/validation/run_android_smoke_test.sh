@@ -73,7 +73,6 @@ if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
     echo "Unity gameplay automation bridge did not start."
     exit 1
   }
-  grep -q "SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED" <(python3 tools/mobile-agent/run_combat_bridge_test.py --help 2>&1) && true || true
 else
   for marker in SHOUTER_HOSTILE_ENGAGED SHOUTER_HOSTILE_FIRE SHOUTER_PLAYER_DAMAGED SHOUTER_TARGET_HIT SHOUTER_TARGET_NEUTRALIZED SHOUTER_RELOAD_COMPLETE; do
     if ! grep -q "$marker" artifacts/android-smoke/logcat.txt; then
