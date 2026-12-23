@@ -7,11 +7,10 @@ adb shell wm size 2340x1080
 adb shell wm density 440
 adb install -r build/Shouter.apk
 adb shell logcat -c
+# Mark Android's immersive-mode confirmation as acknowledged before launch.
+# This is more reliable than tapping a guessed coordinate on the system dialog.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell monkey -p com.shouter.exploration -c android.intent.category.LAUNCHER 1
-# Android 15 shows a one-time immersive-mode confirmation on first launch.
-# Dismiss it before evaluating the actual game frame or sending gameplay input.
-sleep 4
-adb shell input tap 1693 520
 sleep 21
 
 PID="$(adb shell pidof -s com.shouter.exploration | tr -d '\r')"
