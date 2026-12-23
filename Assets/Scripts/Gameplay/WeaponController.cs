@@ -261,8 +261,32 @@ namespace Shouter.Gameplay
         {
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
             weaponRoot.SetParent(transform, false);
-            weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f);
+            var importedM4A1 = Resources.Load<GameObject>("M4A1");
+            if (importedM4A1)
+            {
+                weaponRoot.localPosition = new Vector3(0.20f, -0.19f, 0.39f);
+                var model = Instantiate(importedM4A1, weaponRoot, false);
+                model.name = "CC0 M4A1 PBR model";
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one * 0.72f;
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.enabled = true;
+                    renderer.forceRenderingOff = false;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                }
+                Debug.Log("SHOUTER_M4A1_MODEL_READY source=Stein_Games_CC0 meshRenderers=" +
+                    model.GetComponentsInChildren<Renderer>(true).Length);
+            }
+            else
+            {
+                weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f);
+            }
 
+            if (!importedM4A1)
+            {
             var receiver = MakeMaterial("M4A1 hard anodized receiver", new Color(0.045f, 0.052f, 0.055f), 0.72f, 0.34f);
             var handguard = MakeMaterial("M4A1 textured polymer handguard", new Color(0.075f, 0.082f, 0.078f), 0.08f, 0.24f);
             var steel = MakeMaterial("M4A1 parkerized steel", new Color(0.16f, 0.17f, 0.16f), 0.82f, 0.42f);
@@ -340,9 +364,11 @@ namespace Shouter.Gameplay
             Part("Front sling swivel", new Vector3(-0.05f, -0.045f, 0.40f), new Vector3(0.014f, 0.045f, 0.035f), steel);
             Part("Rear sling plate", new Vector3(0.05f, -0.015f, -0.29f), new Vector3(0.014f, 0.04f, 0.045f), steel);
 
+            }
+
             muzzle = new GameObject("Muzzle - M4A1").transform;
             muzzle.SetParent(weaponRoot, false);
-            muzzle.localPosition = new Vector3(0f, -0.004f, 0.69f);
+            muzzle.localPosition = new Vector3(0f, -0.004f, importedM4A1 ? 0.84f : 0.69f);
 
             var flash = new GameObject("Muzzle flash light");
             flash.transform.SetParent(muzzle, false);
