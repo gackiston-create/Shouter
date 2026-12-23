@@ -176,3 +176,13 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Compare the new APK byte size against the previous 21,749,154-byte build and inspect the archive contents before claiming a size improvement.
 - [ ] Do not trade away gameplay systems, opponent assets, audio, or touch controls solely to hit an arbitrary package-size target.
 - [ ] Physical-device gameplay and visual acceptance remain outstanding; a smaller APK alone does not make the game acceptable.
+
+## Combat and mobile-input repair pass (2026-12-23)
+- [x] Corrected the mobile HUD hit-test geometry: touch ownership now uses the exact same DPI scale, safe-area margins, and button rectangles as the visible HUD. The previous code used different dimensions and scaling, so pressing action buttons could also be interpreted as camera-look input.
+- [x] Added lightweight procedural rifle-report and magazine-handling audio clips at runtime; no large sound library is bundled.
+- [x] Converted the generated field operator from a passive patrol into a hostile encounter: it detects the player, approaches to engagement distance, fires line-of-sight hitscan attacks, and uses spatial shot audio and short-lived tracers.
+- [x] Added player health state and a live health readout to the bodycam HUD.
+- [x] Added scene validation requiring the player health component.
+- [ ] Run Unity compile + Android build on the combined changes; inspect compiler/editor diagnostics and APK artifact.
+- [ ] Verify on a physical Android device that HUD taps no longer rotate the camera, weapon/reload audio is audible, the opponent pursues and damages the player, and player health updates.
+- [ ] Inspect the actual in-game scene and character animation before accepting visual quality. CI success alone is not device or visual acceptance.
