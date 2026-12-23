@@ -259,60 +259,96 @@ namespace Shouter.Gameplay
 
         private void BuildViewWeapon()
         {
-            weaponRoot = new GameObject("Weapon Viewmodel - weighted rifle").transform;
+            weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
             weaponRoot.SetParent(transform, false);
             weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f);
 
-            var dark = MakeMaterial("Rifle anodized alloy", new Color(0.055f, 0.067f, 0.074f), 0.78f, 0.62f);
-            var polymer = MakeMaterial("Rifle polymer", new Color(0.105f, 0.115f, 0.12f), 0.12f, 0.38f);
-            var steel = MakeMaterial("Rifle worn steel", new Color(0.24f, 0.26f, 0.27f), 0.82f, 0.72f);
+            var receiver = MakeMaterial("M4A1 hard anodized receiver", new Color(0.045f, 0.052f, 0.055f), 0.72f, 0.34f);
+            var handguard = MakeMaterial("M4A1 textured polymer handguard", new Color(0.075f, 0.082f, 0.078f), 0.08f, 0.24f);
+            var steel = MakeMaterial("M4A1 parkerized steel", new Color(0.16f, 0.17f, 0.16f), 0.82f, 0.42f);
+            var rubber = MakeMaterial("M4A1 rubber furniture", new Color(0.035f, 0.04f, 0.038f), 0.02f, 0.2f);
+            var lens = MakeMaterial("Optic coated glass", new Color(0.055f, 0.105f, 0.09f), 0.28f, 0.88f);
 
-            Part("Upper receiver", new Vector3(0f, 0f, 0f), new Vector3(0.105f, 0.105f, 0.37f), dark);
-            Part("Handguard core", new Vector3(0f, -0.008f, 0.27f), new Vector3(0.088f, 0.078f, 0.255f), polymer);
-            RoundPart("Handguard front collar", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.405f),
-                new Vector3(0.096f, 0.022f, 0.096f), steel, new Vector3(90f, 0f, 0f));
-            RoundPart("Steel barrel", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.515f),
-                new Vector3(0.038f, 0.12f, 0.038f), steel, new Vector3(90f, 0f, 0f));
-            RoundPart("Muzzle brake", PrimitiveType.Cylinder, new Vector3(0f, -0.006f, 0.645f),
-                new Vector3(0.062f, 0.035f, 0.062f), dark, new Vector3(90f, 0f, 0f));
-            Part("Stock", new Vector3(0f, -0.025f, -0.31f), new Vector3(0.078f, 0.09f, 0.29f), polymer);
-            RoundPart("Ergonomic pistol grip", PrimitiveType.Capsule, new Vector3(0f, -0.12f, -0.13f),
-                new Vector3(0.064f, 0.09f, 0.072f), polymer, new Vector3(-12f, 0f, 0f));
-            Part("Curved magazine", new Vector3(0f, -0.16f, 0.08f), new Vector3(0.07f, 0.19f, 0.12f), dark,
-                new Vector3(-8f, 0f, 0f));
-            Part("Optic mount", new Vector3(0f, 0.082f, 0.03f), new Vector3(0.065f, 0.025f, 0.12f), steel);
-            RoundPart("Optic housing", PrimitiveType.Capsule, new Vector3(0f, 0.13f, 0.035f),
-                new Vector3(0.064f, 0.052f, 0.092f), dark, new Vector3(90f, 0f, 0f));
-            RoundPart("Optic front lens", PrimitiveType.Cylinder, new Vector3(0f, 0.13f, 0.087f),
-                new Vector3(0.037f, 0.006f, 0.037f), steel, new Vector3(90f, 0f, 0f));
-            Part("Top Picatinny rail", new Vector3(0f, 0.066f, 0.245f), new Vector3(0.055f, 0.018f, 0.29f), steel);
-            for (int i = 0; i < 7; i++)
+            // M4A1 profile: separate upper/lower receiver, buffer tube, collapsible stock,
+            // 30-round STANAG magazine, quad-rail handguard and 14.5-inch barrel.
+            Part("M4A1 upper receiver", new Vector3(0f, 0.005f, 0.005f), new Vector3(0.105f, 0.105f, 0.38f), receiver);
+            Part("M4A1 lower receiver", new Vector3(0f, -0.071f, -0.025f), new Vector3(0.098f, 0.072f, 0.29f), receiver);
+            Part("Upper receiver carry rail", new Vector3(0f, 0.066f, 0.035f), new Vector3(0.056f, 0.018f, 0.37f), steel);
+            Part("Forward handguard", new Vector3(0f, 0.0f, 0.285f), new Vector3(0.092f, 0.086f, 0.265f), handguard);
+            RoundPart("Delta ring", PrimitiveType.Cylinder, new Vector3(0f, 0.0f, 0.155f),
+                new Vector3(0.105f, 0.026f, 0.105f), steel, new Vector3(90f, 0f, 0f));
+            RoundPart("14.5 inch barrel", PrimitiveType.Cylinder, new Vector3(0f, -0.004f, 0.51f),
+                new Vector3(0.031f, 0.145f, 0.031f), steel, new Vector3(90f, 0f, 0f));
+            RoundPart("Front sight gas block", PrimitiveType.Cylinder, new Vector3(0f, 0.005f, 0.445f),
+                new Vector3(0.052f, 0.038f, 0.052f), receiver, new Vector3(90f, 0f, 0f));
+            Part("Front sight tower", new Vector3(0f, 0.079f, 0.455f), new Vector3(0.014f, 0.12f, 0.018f), steel);
+            Part("Front sight ears", new Vector3(0f, 0.13f, 0.455f), new Vector3(0.09f, 0.018f, 0.018f), steel);
+            RoundPart("A2 birdcage flash hider", PrimitiveType.Cylinder, new Vector3(0f, -0.004f, 0.655f),
+                new Vector3(0.043f, 0.04f, 0.043f), steel, new Vector3(90f, 0f, 0f));
+
+            // Four-sided rail teeth and cooling slots, kept as separate low-cost details.
+            for (int i = 0; i < 10; i++)
             {
-                float z = 0.13f + i * 0.035f;
-                Part("Handguard rail tooth", new Vector3(0f, 0.108f, z),
-                    new Vector3(0.052f, 0.012f, 0.012f), dark);
-                Part("Left handguard vent", new Vector3(-0.046f, 0.008f, z),
-                    new Vector3(0.006f, 0.028f, 0.014f), steel);
-                Part("Right handguard vent", new Vector3(0.046f, 0.008f, z),
-                    new Vector3(0.006f, 0.028f, 0.014f), steel);
+                float z = 0.19f + i * 0.021f;
+                Part("Picatinny top rail tooth", new Vector3(0f, 0.103f, z), new Vector3(0.064f, 0.012f, 0.012f), steel);
+                if (i % 2 == 0)
+                {
+                    Part("Left handguard cooling slot", new Vector3(-0.047f, 0.0f, z), new Vector3(0.006f, 0.032f, 0.012f), receiver);
+                    Part("Right handguard cooling slot", new Vector3(0.047f, 0.0f, z), new Vector3(0.006f, 0.032f, 0.012f), receiver);
+                }
             }
-            Part("Charging handle", new Vector3(-0.064f, 0.036f, -0.075f),
-                new Vector3(0.045f, 0.018f, 0.08f), steel);
-            Part("Bolt cover", new Vector3(0.056f, 0.008f, -0.015f),
-                new Vector3(0.012f, 0.048f, 0.13f), polymer);
-            Part("Trigger guard upper", new Vector3(0f, -0.105f, -0.015f),
-                new Vector3(0.012f, 0.045f, 0.085f), steel);
-            RoundPart("Front sight post", PrimitiveType.Cylinder, new Vector3(0f, 0.08f, 0.43f),
-                new Vector3(0.014f, 0.022f, 0.014f), steel, Vector3.zero);
-            muzzle = new GameObject("Muzzle").transform;
+            Part("Left side accessory rail", new Vector3(-0.054f, 0.0f, 0.29f), new Vector3(0.014f, 0.045f, 0.20f), steel);
+            Part("Right side accessory rail", new Vector3(0.054f, 0.0f, 0.29f), new Vector3(0.014f, 0.045f, 0.20f), steel);
+
+            // Real AR-pattern controls: ejection-port cover, forward assist, bolt catch,
+            // magazine release, selector and trigger guard.
+            Part("Ejection port recess", new Vector3(0.055f, 0.018f, 0.015f), new Vector3(0.012f, 0.048f, 0.115f), rubber);
+            Part("Ejection port cover", new Vector3(0.064f, 0.021f, 0.015f), new Vector3(0.012f, 0.04f, 0.105f), steel);
+            RoundPart("Forward assist", PrimitiveType.Cylinder, new Vector3(0.062f, -0.005f, -0.105f),
+                new Vector3(0.018f, 0.018f, 0.018f), steel, new Vector3(0f, 0f, 90f));
+            Part("Bolt catch", new Vector3(0.058f, -0.045f, -0.04f), new Vector3(0.012f, 0.048f, 0.075f), steel);
+            Part("Magazine release button", new Vector3(0.057f, -0.075f, 0.06f), new Vector3(0.014f, 0.025f, 0.03f), steel);
+            Part("Selector switch", new Vector3(-0.057f, -0.055f, -0.075f), new Vector3(0.012f, 0.025f, 0.055f), steel);
+            Part("Trigger", new Vector3(0f, -0.13f, -0.065f), new Vector3(0.012f, 0.05f, 0.022f), steel);
+            Part("Trigger guard", new Vector3(0f, -0.13f, -0.055f), new Vector3(0.055f, 0.012f, 0.105f), steel);
+
+            // Telescoping stock and buffer tube.
+            RoundPart("Buffer tube", PrimitiveType.Cylinder, new Vector3(0f, -0.022f, -0.255f),
+                new Vector3(0.052f, 0.14f, 0.052f), steel, new Vector3(90f, 0f, 0f));
+            Part("Collapsible M4 stock", new Vector3(0f, -0.035f, -0.365f), new Vector3(0.088f, 0.105f, 0.205f), rubber);
+            Part("Stock cheek rest", new Vector3(0f, 0.025f, -0.365f), new Vector3(0.092f, 0.025f, 0.19f), handguard);
+            Part("Stock butt pad", new Vector3(0f, -0.04f, -0.475f), new Vector3(0.095f, 0.12f, 0.018f), rubber);
+            Part("Stock adjustment latch", new Vector3(-0.052f, -0.09f, -0.37f), new Vector3(0.012f, 0.035f, 0.08f), steel);
+
+            // A2 pistol grip and curved 30-round STANAG magazine.
+            RoundPart("A2 pistol grip", PrimitiveType.Capsule, new Vector3(0f, -0.155f, -0.12f),
+                new Vector3(0.062f, 0.09f, 0.066f), rubber, new Vector3(-12f, 0f, 0f));
+            Part("STANAG 30-round magazine", new Vector3(0f, -0.175f, 0.07f), new Vector3(0.072f, 0.19f, 0.115f), steel,
+                new Vector3(-8f, 0f, 0f));
+            Part("Magazine floor plate", new Vector3(0f, -0.276f, 0.056f), new Vector3(0.078f, 0.018f, 0.12f), rubber);
+
+            // Compact red-dot optic and magnifier: recognizable real-world accessories.
+            Part("Optic riser", new Vector3(0f, 0.09f, 0.015f), new Vector3(0.068f, 0.028f, 0.105f), steel);
+            RoundPart("Micro red-dot optic housing", PrimitiveType.Cylinder, new Vector3(0f, 0.145f, 0.035f),
+                new Vector3(0.058f, 0.055f, 0.058f), receiver, new Vector3(90f, 0f, 0f));
+            Part("Red-dot optic lens", new Vector3(0f, 0.145f, 0.067f), new Vector3(0.044f, 0.042f, 0.008f), lens);
+            Part("3x magnifier housing", new Vector3(0f, 0.145f, -0.105f), new Vector3(0.072f, 0.068f, 0.10f), receiver);
+            Part("Magnifier rear lens", new Vector3(0f, 0.145f, -0.157f), new Vector3(0.05f, 0.05f, 0.008f), lens);
+            Part("Optic adjustment turret", new Vector3(0.04f, 0.18f, 0.02f), new Vector3(0.018f, 0.035f, 0.035f), steel);
+
+            // Front sling loop, rear QD point, and muzzle alignment.
+            Part("Front sling swivel", new Vector3(-0.05f, -0.045f, 0.40f), new Vector3(0.014f, 0.045f, 0.035f), steel);
+            Part("Rear sling plate", new Vector3(0.05f, -0.015f, -0.29f), new Vector3(0.014f, 0.04f, 0.045f), steel);
+
+            muzzle = new GameObject("Muzzle - M4A1").transform;
             muzzle.SetParent(weaponRoot, false);
-            muzzle.localPosition = new Vector3(0f, -0.006f, 0.68f);
+            muzzle.localPosition = new Vector3(0f, -0.004f, 0.69f);
 
             var flash = new GameObject("Muzzle flash light");
             flash.transform.SetParent(muzzle, false);
             muzzleLight = flash.AddComponent<Light>();
             muzzleLight.type = LightType.Point;
-            muzzleLight.range = 3.2f;
+            muzzleLight.range = 2.2f;
             muzzleLight.color = new Color(1f, 0.68f, 0.34f);
             muzzleLight.intensity = 0f;
 
