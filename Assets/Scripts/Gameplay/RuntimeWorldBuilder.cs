@@ -285,6 +285,7 @@ namespace Shouter.Gameplay
             cameraObject.AddComponent<BodycamCameraEffects>();
 
             player.AddComponent<FirstPersonExplorer>();
+            player.AddComponent<PlayerVitals>();
             player.AddComponent<TouchInputBridge>();
             player.AddComponent<BodycamHUD>();
         }
