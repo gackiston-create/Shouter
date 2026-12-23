@@ -238,3 +238,15 @@ Create a polished, Android-first tactical first-person shooter with a bodycam pr
 - [ ] Verify interactive movement, camera look, firing with enemy damage, and reload through the host-to-emulator TCP bridge.
 - [ ] Record and inspect an actual Android emulator gameplay video showing the interactive test; upload the MP4 as CI evidence.
 - [ ] Do not report interactive playability until all bridge actions produce verified state changes and the recording is reviewed.
+
+
+## Gameplay-first visual correction (2026-12-23)
+- [x] Reconfirmed the latest Android emulator capture is a real runtime capture, not a mockup. It still shows a severely overexposed scene and the human opponent is not visually identifiable.
+- [x] Rejected the 1280x720 gameplay recording as an acceptance artifact: ffprobe reports 34 frames over 16.21 seconds (about 2.1 FPS), not 60 FPS. No frame duplication or re-encoding will be used to fake the target.
+- [x] Changed the next iteration's priority from toolchain/automation work to visible in-game results.
+- [x] Reduced excessive scene lighting and bloom: directional light 22→0.85, point lights 560→32, guide lights 32→4, marker lights 18→2.5, bloom 0.38→0.12, and reduced LED emission. This is a visual correction to be verified in the next Android capture, not yet accepted as successful.
+- [ ] Verify the new rendered scene and confirm the opponent is clearly visible at runtime; if not, fix the FBX transform/import or spawn placement based on evidence.
+- [ ] Replace the blocky weapon viewmodel with a detailed model and add visible first-person arms.
+- [ ] Add actual PBR surface detail to the environment (albedo/normal/roughness), not just flat-color primitives.
+- [ ] Achieve and verify genuine near-60-FPS gameplay capture; current capture is approximately 2.1 FPS and is rejected.
+- [ ] Re-run the interactive combat test after each visual change and inspect the resulting screenshot/video before accepting it.
