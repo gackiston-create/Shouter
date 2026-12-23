@@ -7,7 +7,7 @@ on:
         description: Prepare the cached Appium MCP agent toolchain for this run
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     branches: [gameplay/bodycam-quality-slice]
     paths:
@@ -134,7 +134,6 @@ jobs:
           retention-days: 7
 
       - name: Prepare optional Appium MCP mobile agent
-        if: ${{ inputs.enable_mobile_agent == true }}
         uses: ./.github/actions/setup-mobile-agent
 
       - name: Build with Unity
@@ -143,7 +142,7 @@ jobs:
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          SHOUTER_AUTOMATION: ${{ inputs.enable_mobile_agent && '1' || '0' }}
+          SHOUTER_AUTOMATION: '1'
           GAME_CI_UNITY_SETTINGS: |
             EditorUserSettings.desiredImportWorkerCount = 2
             EditorUserSettings.standbyImportWorkerCount = 1
@@ -185,7 +184,7 @@ jobs:
 
       - name: Run Android 15 emulator combat smoke test
         env:
-          SHOUTER_AUTOMATION: ${{ inputs.enable_mobile_agent && '1' || '0' }}
+          SHOUTER_AUTOMATION: '1'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
