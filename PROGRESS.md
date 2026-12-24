@@ -29,3 +29,5 @@ Last updated: 2026-12-24
 4. Build and rig the single shared tactical character and derive the first-person arms from that same source; verify hand-to-grip alignment and animation deformation.
 5. Continue the vertical slice: camera/aim decoupling, visible weapon handling, ballistics/casings, audio, combat AI, and the existing map's visual pass.
 6. Measure actual Android frame timing and memory. Never label an encoded video as 60 FPS without checking unique frame timestamps.
+
+- [x] Added a structural quality-gate menu command to report triangle/vertex counts, unique meshes, renderer/material slot health, UV presence, model bounds, and all documented sockets. This is a structural check only; it cannot substitute for visual, animation, or runtime review.
