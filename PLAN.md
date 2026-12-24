@@ -304,3 +304,11 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [ ] Improve the weapon's independently animated magazine, bolt and trigger; current firing/reload gameplay timing is not proof of moving-part animation.
 - [ ] Confirm the generated character meets the 1.80 m target, has the required tactical clothing/vest/gloves/helmet, four LOD levels, and usable first-person arms; the current pipeline's successful FBX export alone does not establish these acceptance checks.
 - [ ] Review emulator screenshots and smoke-test logs before accepting either model.
+
+
+## Follow-up model normalization pass (2026-12-24)
+- [x] Corrected the Blender character export normalization target from 1.778 m to the 1.80 m specification.
+- [x] Corrected the review report to record the selected Idle action instead of incorrectly labeling the preview as REST_POSE.
+- [ ] Re-run the Android workflow for commit c5c57f2462a1dd36e099b84adebae80ce4333e88 and inspect the fresh Blender preview, FBX report, Unity import, and emulator evidence.
+- [ ] The GitHub Actions connector returned no workflow runs for the new commit (push, pull_request, or workflow_dispatch lookup); the source change is committed but runtime verification is still blocked.
+- [ ] Character LODs, dedicated first-person arms, and weapon moving-part animation remain unimplemented/unverified; the helmet and glove additions are basic attached geometry, not final photorealistic equipment.
