@@ -218,7 +218,7 @@ meshes.append(helmet_rim)
 # through the retained locomotion clips rather than floating as scene props.
 hand_bones = [b for b in armature.data.bones if "hand" in b.name.lower()]
 for hand_bone in hand_bones:
-    side = "Left" if any(token in hand_bone.name.lower() for token in (".l", "left")) else "Right"
+    side = "Left" if any(token in hand_bone.name.lower() for token in (".l", "_l", "-l", "left")) else "Right"
     hand_world = armature.matrix_world @ hand_bone.tail_local
     make_bone_accessory(
         "FieldOperator_" + side + "_Tactical_Glove",
