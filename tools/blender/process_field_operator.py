@@ -146,6 +146,89 @@ mask_checker = make_mask_piece(
     0.009 * scale,
 )
 
+# Add missing tactical head protection and gloves as real skinned-to-bone mesh
+# accessories. The source Soldier preset supplies the uniform and plate carrier,
+# but its generated preview had a bare head and bare hands.
+helmet_mat = bpy.data.materials.new("FieldOperator_Helmet_Matte_Olive")
+helmet_mat.diffuse_color = (0.055, 0.075, 0.045, 1.0)
+helmet_mat.use_nodes = True
+helmet_bsdf = helmet_mat.node_tree.nodes.get("Principled BSDF")
+helmet_bsdf.inputs["Base Color"].default_value = (0.055, 0.075, 0.045, 1.0)
+helmet_bsdf.inputs["Roughness"].default_value = 0.82
+
+glove_mat = bpy.data.materials.new("FieldOperator_Gloves_Charcoal")
+glove_mat.diffuse_color = (0.025, 0.032, 0.029, 1.0)
+glove_mat.use_nodes = True
+glove_bsdf = glove_mat.node_tree.nodes.get("Principled BSDF")
+glove_bsdf.inputs["Base Color"].default_value = (0.025, 0.032, 0.029, 1.0)
+glove_bsdf.inputs["Roughness"].default_value = 0.9
+
+def make_bone_accessory(name, bone, location, dimensions, material, bevel=0.0):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.rotation_mode = "QUATERNION"
+    obj.rotation_quaternion = orientation
+    obj.scale = dimensions
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.data.materials.append(material)
+    if bevel > 0.0:
+        modifier = obj.modifiers.new("Soft equipment edges", "BEVEL")
+        modifier.width = bevel
+        modifier.segments = 3
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    world = obj.matrix_world.copy()
+    obj.parent = armature
+    obj.parent_type = "BONE"
+    obj.parent_bone = bone.name
+    obj.matrix_world = world
+    meshes.append(obj)
+    return obj
+
+# A low-profile modern combat helmet with a rounded shell and separate lower rim.
+helmet_center = head_world + up * (0.105 * scale)
+helmet = make_bone_accessory(
+    "FieldOperator_Modular_Combat_Helmet",
+    head_bone,
+    helmet_center,
+    (0.142 * scale, 0.171 * scale, 0.118 * scale),
+    helmet_mat,
+)
+bpy.ops.mesh.primitive_torus_add(
+    major_segments=32, minor_segments=10,
+    major_radius=0.126 * scale, minor_radius=0.012 * scale,
+    location=helmet_center - up * (0.045 * scale),
+)
+helmet_rim = bpy.context.object
+helmet_rim.name = "FieldOperator_Helmet_Impact_Rim"
+helmet_rim.rotation_mode = "QUATERNION"
+helmet_rim.rotation_quaternion = orientation
+helmet_rim.data.materials.append(helmet_mat)
+for polygon in helmet_rim.data.polygons:
+    polygon.use_smooth = True
+world = helmet_rim.matrix_world.copy()
+helmet_rim.parent = armature
+helmet_rim.parent_type = "BONE"
+helmet_rim.parent_bone = head_bone.name
+helmet_rim.matrix_world = world
+meshes.append(helmet_rim)
+
+# Fit protective gloves to both hand bones. The accessories follow the hands
+# through the retained locomotion clips rather than floating as scene props.
+hand_bones = [b for b in armature.data.bones if "hand" in b.name.lower()]
+for hand_bone in hand_bones:
+    side = "Left" if any(token in hand_bone.name.lower() for token in (".l", "left")) else "Right"
+    hand_world = armature.matrix_world @ hand_bone.tail_local
+    make_bone_accessory(
+        "FieldOperator_" + side + "_Tactical_Glove",
+        hand_bone,
+        hand_world,
+        (0.052 * scale, 0.074 * scale, 0.043 * scale),
+        glove_mat,
+    )
+assert len(hand_bones) >= 2, "Both humanoid hand bones are required for tactical gloves"
+
 # Keep only non-combat locomotion and stance clips in the exported character.
 allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
 removed_actions = []
@@ -176,9 +259,9 @@ if idle_action is None:
                         if "idle" in a.name.lower() and "crouch" not in a.name.lower()), None)
 assert idle_action is not None, "A neutral Idle animation is required for the character review render"
 armature.animation_data_create()
-armature.animation_data.action = None
-armature.data.pose_position = "REST"
-preview_frame = 0
+armature.animation_data.action = idle_action
+armature.data.pose_position = "POSE"
+preview_frame = int(round(idle_action.frame_range[0]))
 scene = bpy.context.scene
 scene.frame_set(preview_frame)
 bpy.context.view_layer.update()
@@ -193,7 +276,7 @@ minimum = Vector((min(p.x for p in points), min(p.y for p in points), min(p.z fo
 maximum = Vector((max(p.x for p in points), max(p.y for p in points), max(p.z for p in points)))
 center = (minimum + maximum) * 0.5
 
-# Render a review image from the character's true front axis.
+# Render a review image from the character's true front axis in its idle pose.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE"
 scene.render.resolution_x = 768
@@ -260,7 +343,7 @@ if luminance_stddev < 0.012:
     )
 print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 
-# Restore the animated pose for the exported FBX; the review render itself is a clean rest pose.
+# Keep the selected idle animation active for the exported FBX.
 armature.data.pose_position = "POSE"
 armature.animation_data.action = idle_action
 export_frame = int(round(idle_action.frame_range[0]))
