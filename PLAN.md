@@ -295,3 +295,13 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [ ] Review the latest Android run (51431296044) and inspect its emulator screenshots before accepting the procedural outdoor world, skybox, or M4A1 presentation.
 - [ ] Replace placeholder spherical/capsule foliage with licensed, realistic tree, shrub, ground-cover, and terrain assets; retain mobile LOD/instancing constraints and validate the close-range view against the supplied references.
 - [ ] Add and verify first-person arms/hands that correctly support the selected rifle; do not claim the first-person weapon presentation is complete while arms are absent.
+
+
+## User master-prompt compliance and supplied M4 Carbine (2026-12-24)
+- [x] Read the complete attached `bodycam_master_prompt_v3.md` (all sections 0–23) and use it as the detailed implementation contract. Preserve the existing map layout; exactly one gun model and one character model; keep Unity 6.3.31f1 and URP 17.3.0 unchanged.
+- [x] Inspected the complete user-supplied `M4_Carbine_Unity_v4.zip`: M4_Carbine.fbx, 13 PNG textures, reticle, supplied Editor utility, and Persian setup/animation notes. The three principal texture sets are 4096×4096; reticle is 1024×1024.
+- [x] Added a non-destructive URP importer, runtime PBR-material restoration component, and compatibility-prefab builder on branch `gameplay/user-m4-carbine-integration`. The importer preserves source scale/hierarchy/material slots and checks the named muzzle, ejection, ADS, hand, and magazine sockets.
+- [ ] Copy the complete source folder into `Assets/Art/Gun/M4_Carbine/`; the conversation ZIP has not yet been committed into the repository.
+- [ ] Run both importer menu commands in Unity, compile, inspect all PBR materials, verify the muzzle and socket transforms, and capture the model in first-person gameplay. No Unity Editor is installed in this execution environment, so this is not yet verified.
+- [ ] Confirm the asset's creator and redistribution license and record it in `CREDITS.md` before shipping the model.
+- [ ] Complete first-person arms, grip alignment, animation, and actual Android runtime/performance acceptance. No device or 60-FPS claim is made by this pass.
