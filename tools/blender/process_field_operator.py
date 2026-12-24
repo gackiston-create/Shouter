@@ -47,7 +47,7 @@ if head_axis.dot((maximum - minimum).normalized()) < 0:
     head_axis.negate()
 up = head_axis
 height_world = max(p.dot(up) for p in points) - min(p.dot(up) for p in points)
-scale = height_world / 1.778
+scale = height_world / 1.80
 assert 0.5 < scale < 2.0, f"Unexpected character scale ratio: {scale:.3f} (height {height_world:.3f}, bounds {tuple(dimensions)})"
 
 # Project the rig's forward axis onto the ground plane; if it is parallel to up,
@@ -401,7 +401,7 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
     report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
     report.write("FACE_MASK=rounded checkerboard visor parented to head bone\n")
-    report.write("PREVIEW_ACTION=REST_POSE FRAME=" + str(preview_frame) + " EXPORT_ACTION=" + idle_action.name + " FRAME=" + str(export_frame) + "\n")
+    report.write("PREVIEW_ACTION=" + idle_action.name + " FRAME=" + str(preview_frame) + " EXPORT_ACTION=" + idle_action.name + " FRAME=" + str(export_frame) + "\n")
     report.write("FBX_BYTES=" + str(os.path.getsize(fbx_path)) + "\n")
 
 print("SHOUTER_FIELD_OPERATOR_BLENDER_OK")
