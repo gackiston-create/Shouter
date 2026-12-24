@@ -1,0 +1,7 @@
+# User-provided M4 Carbine integration
+
+The supplied `M4_Carbine_Unity_v4.zip` contains `M4_Carbine.fbx`, 13 PNG textures, a reticle, and an Editor prefab/material setup utility. The model README documents a +Z muzzle axis, metre units, a grip-origin root, separate animated components, and named attachment points (`Muzzle_Point`, `SuppressorMuzzle_Point`, `Eject_Point`, `Aim_Point`, `RightHand_IK`, `LeftHand_IK`, `Magazine_Socket`).
+
+The archive is not yet committed to this repository. Import the complete `M4_Carbine` folder under `Assets/Art/Gun/M4_Carbine/`, then adapt the setup utility so it creates `Assets/Resources/M4_Carbine.prefab`. Preserve the source renderer material assignments; do not replace the authored body/parts/attachments materials with a single flat material. Keep the FBX and textures together so Unity can resolve material references.
+
+Do not accept the integration until Unity has imported the model without errors, all mesh renderers show their authored PBR materials, the model is correctly oriented and scaled in first-person view, and the muzzle/ejection/hand/aim sockets are verified in a scene capture. The asset's creator/license is not established by the archive contents; record the actual provenance and permission in `CREDITS.md` before redistribution.
