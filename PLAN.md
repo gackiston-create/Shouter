@@ -295,3 +295,12 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [ ] Review the latest Android run (51431296044) and inspect its emulator screenshots before accepting the procedural outdoor world, skybox, or M4A1 presentation.
 - [ ] Replace placeholder spherical/capsule foliage with licensed, realistic tree, shrub, ground-cover, and terrain assets; retain mobile LOD/instancing constraints and validate the close-range view against the supplied references.
 - [ ] Add and verify first-person arms/hands that correctly support the selected rifle; do not claim the first-person weapon presentation is complete while arms are absent.
+
+## Weapon and character model quality pass (2026-12-24)
+- [x] Created isolated branch `gameplay/bodycam-model-quality` from the current bodycam gameplay branch; existing development branches remain untouched.
+- [x] Audited the active Android pipeline: it generates a rigged MakeHuman CC0 field operator, processes the character in Blender, converts the CC0 M4A1 source model to FBX, imports both into Unity, builds an APK, and runs an Android emulator smoke test.
+- [x] Found and corrected a visual regression in the imported M4A1 path: Unity previously replaced every imported material slot with one flat black material, discarding the source model's PBR surface appearance. The viewmodel now retains each source material slot and transfers base color, base/normal/metallic/occlusion textures, metallic and smoothness into URP Lit materials.
+- [ ] Verify the preserved M4A1 materials in the generated Android build and inspect the character preview/rig/animation output.
+- [ ] Improve the weapon's independently animated magazine, bolt and trigger; current firing/reload gameplay timing is not proof of moving-part animation.
+- [ ] Confirm the generated character meets the 1.80 m target, has the required tactical clothing/vest/gloves/helmet, four LOD levels, and usable first-person arms; the current pipeline's successful FBX export alone does not establish these acceptance checks.
+- [ ] Review emulator screenshots and smoke-test logs before accepting either model.
