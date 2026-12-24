@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [gameplay/bodycam-quality-slice]
+    branches: [gameplay/bodycam-quality-slice, gameplay/bodycam-model-quality]
     paths:
       - 'Assets/**'
       - 'Packages/**'
