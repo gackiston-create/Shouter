@@ -492,6 +492,18 @@ namespace Shouter.Editor
                     string path = AssetDatabase.GenerateUniqueAssetPath(
                         $"Assets/Generated/Materials/{safeName}.mat");
                     AssetDatabase.CreateAsset(material, path);
+                    var savedTextures = new HashSet<Texture>();
+                    string[] textureProperties =
+                    {
+                        "_BaseMap", "_BumpMap", "_MetallicGlossMap", "_OcclusionMap"
+                    };
+                    foreach (string propertyName in textureProperties)
+                    {
+                        Texture texture = material.GetTexture(propertyName);
+                        if (!texture || AssetDatabase.Contains(texture) || !savedTextures.Add(texture))
+                            continue;
+                        AssetDatabase.AddObjectToAsset(texture, material);
+                    }
                 }
             }
 
