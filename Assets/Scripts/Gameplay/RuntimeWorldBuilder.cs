@@ -281,7 +281,7 @@ namespace Shouter.Gameplay
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 70f;
             camera.clearFlags = CameraClearFlags.Skybox;
-            camera.nearClipPlane = 0.055f;
+            camera.nearClipPlane = 0.03f;
             camera.farClipPlane = 550f;
             camera.allowHDR = true;
             camera.allowMSAA = true;
