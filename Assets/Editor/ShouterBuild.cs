@@ -419,8 +419,17 @@ namespace Shouter.Editor
                 PlayerSettings.companyName = "Shouter Studio";
                 PlayerSettings.applicationIdentifier = "com.shouter.exploration";
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+                PlayerSettings.colorSpace = ColorSpace.Linear;
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
-                PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64;
+                PlayerSettings.Android.targetArchitectures = enableAutomation
+                    ? AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64
+                    : AndroidArchitecture.ARM64;
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
+                {
+                    GraphicsDeviceType.Vulkan,
+                    GraphicsDeviceType.OpenGLES3
+                });
                 PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
                 PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel35;
                 PlayerSettings.stripEngineCode = true;
