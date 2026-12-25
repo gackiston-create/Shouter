@@ -90,3 +90,8 @@ This file records implementation choices made under the autonomous rule in the s
 - The existing M4 FBX remains the only source weapon. Six standardized aliases are added in the saved prefab only, linked to the existing Muzzle_Point, Eject_Point, Aim_Point, RightHand_IK, LeftHand_IK and Magazine_Socket nodes.
 - The Android smoke screenshot from run 51776797197 was covered by a Pixel Launcher ANR dialog even though Shouter remained the top resumed activity. The old bright-pixel threshold did not identify this system dialog and incorrectly described it as an Immersive Mode prompt. The smoke script now uses uiautomator XML to find the exact dialog and taps its actual Wait button only when Shouter remains foreground. General unresolved overlay checks remain enabled.
 - All changes in this record remain source-level and await a fresh successful Unity build, M4 image review and Android combat bridge run.
+
+
+## 2026-12-25 — Wireframe helper preflight
+
+- Static review found and fixed an omitted `edgePixels` argument in the third projected triangle-edge call. The original source change is kept as a separate reversible commit; the next CI run will validate compilation and the rendering path.

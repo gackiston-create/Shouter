@@ -163,3 +163,8 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | M4 render quality and visual inspection | blocked (B34) | Artifact 17846208328 report measured 19 mesh objects, 32,946 triangles, UV on all meshes, 0 counted non-manifold index edges; the eight turntable images and wireframe were black/identical. Audit changed to URP StandardRequest, per-image pixel/coverage validation, unique view hashes, and CPU projected-edge wireframe. Await next Unity artifact. |
 | M4 standard sockets | in progress | Existing M4 nodes map to the six v7 socket aliases; prefab setup now generates and validates aliases. Await next Unity build report and runtime M4 check. |
 
+
+
+## Pre-CI source review correction — 2026-12-25
+
+- A manual review of the just-committed M4 CPU wireframe code found that the third triangle-edge call omitted the `edgePixels` set argument. This would be a C# compile-time error. It was corrected before the replacement validation run; B34/B35 remain open pending actual CI output.

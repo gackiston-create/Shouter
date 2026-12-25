@@ -325,7 +325,7 @@ namespace Shouter.Editor
                         AddProjectedEdge(indices[i + 1], indices[i + 2], vertices, filter.transform, camera,
                             uniqueEdges, pixels, edgePixels, line, size, ref edgeCount);
                         AddProjectedEdge(indices[i + 2], indices[i], vertices, filter.transform, camera,
-                            uniqueEdges, pixels, line, size, ref edgeCount);
+                            uniqueEdges, pixels, edgePixels, line, size, ref edgeCount);
                     }
                 }
             }
