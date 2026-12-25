@@ -135,20 +135,6 @@ jobs:
         with:
           blender-version: '5.2.5'
 
-      - name: Inspect user M4 Carbine geometry, materials and UVs
-        timeout-minutes: 10
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -s Assets/M4_Carbine/M4_Carbine.fbx ]; then
-            "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/inspect_m4_carbine.py
-            test -s artifacts/M4-Carbine-Inspection-Report.txt
-            test -s artifacts/M4-Carbine-Wireframe.png
-            test -s artifacts/M4-Carbine-UV-Layout.png
-          else
-            echo "SHOUTER_M4_INSPECTION_BLOCKED=user FBX missing"
-          fi
-
       - name: Process humanoid, add pixelated mask and export FBX
         timeout-minutes: 10
         shell: bash
