@@ -66,7 +66,8 @@ namespace Shouter.Gameplay
             bodyCamera.transform.localRotation = Quaternion.Slerp(
                 bodyCamera.transform.localRotation, target, 1f - Mathf.Exp(-10f * dt));
 
-            float targetFov = explorer.IsSprinting ? 72f : 70f;
+            float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? 60f :
+                explorer.IsSprinting ? 72f : 70f;
             bodyCamera.fieldOfView = Mathf.SmoothDamp(
                 bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.28f);
         }
