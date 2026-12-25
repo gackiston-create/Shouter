@@ -57,6 +57,24 @@ def main():
                 raise RuntimeError(f"Player or weapon is not combat-ready: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
+            # Verify ADS before the enemy can damage the player during movement.
+            if initial["cameraFov"] <= 0:
+                raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
+            command(sock, cmd="ads", enabled=True)
+            time.sleep(1.5)
+            after_ads = command(sock, cmd="state")
+            fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
+            print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
+            if not after_ads["aiming"] or fov_reduction < 6.0:
+                raise RuntimeError(
+                    f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
+                )
+            command(sock, cmd="ads", enabled=False)
+            time.sleep(0.5)
+            after_ads_release = command(sock, cmd="state")
+            if after_ads_release["aiming"]:
+                raise RuntimeError("ADS state remained active after release")
+
             command(sock, cmd="move", x=0, y=1)
             time.sleep(3.5)
             command(sock, cmd="stop")
@@ -89,23 +107,6 @@ def main():
             print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
             if pitch_delta < 0.5:
                 raise RuntimeError("Vertical look did not change camera pitch")
-
-            if initial["cameraFov"] <= 0:
-                raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
-            command(sock, cmd="ads", enabled=True)
-            time.sleep(1.0)
-            after_ads = command(sock, cmd="state")
-            fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
-            print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
-            if not after_ads["aiming"] or fov_reduction < 6.0:
-                raise RuntimeError(
-                    f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
-                )
-            command(sock, cmd="ads", enabled=False)
-            time.sleep(0.5)
-            after_ads_release = command(sock, cmd="state")
-            if after_ads_release["aiming"]:
-                raise RuntimeError("ADS state remained active after release")
 
             # Fire at the target after movement and verified ADS release.
             for _ in range(5):
