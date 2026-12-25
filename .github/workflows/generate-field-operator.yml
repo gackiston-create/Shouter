@@ -1,0 +1,87 @@
+name: Generate Field Operator Character
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: shouter-character-assets
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Shouter
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: ''
+
+      - name: Checkout pinned open-source character generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/gustavtk/3d-gen-TU.git vendor/ara3dgen
+          git -C vendor/ara3dgen checkout 3d78dcad462feeeb64db7fe667a7c34105a10a45
+          test "$(git -C vendor/ara3dgen rev-parse HEAD)" = "3d78dcad462feeeb64db7fe667a7c34105a10a45"
+
+      - name: Install generator dependencies
+        working-directory: vendor/ara3dgen
+        run: npm ci
+
+      - name: Build CC0 MakeHuman data library
+        working-directory: vendor/ara3dgen
+        run: npm run setup-assets
+
+      - name: Generate rigged field operator with locomotion-only clips
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          ./vendor/ara3dgen/node_modules/.bin/tsx tools/character/export_field_operator.ts
+          test -s artifacts/FieldOperator.glb
+
+      - name: Upload source character and generation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Source
+          path: |
+            artifacts/FieldOperator.glb
+            artifacts/FieldOperator-report.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Setup Blender
+        id: blender
+        uses: ./.github/actions/setup-blender
+        with:
+          blender-version: '5.2.5'
+
+      - name: Add pixelated privacy mask and export Unity FBX
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup \
+            --python tools/blender/process_field_operator.py
+          test -s artifacts/FieldOperator.fbx
+          test -s artifacts/FieldOperator-preview.png
+
+      - name: Upload generated character for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Character
+          path: |
+            artifacts/FieldOperator.fbx
+            artifacts/FieldOperator.glb
+            artifacts/FieldOperator-preview.png
+            artifacts/FieldOperator-report.txt
+            artifacts/FieldOperator-Blender-report.txt
+          if-no-files-found: error
+          retention-days: 7

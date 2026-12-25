@@ -22,9 +22,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Prepare shared mobile agent
+        id: mobile-agent
         uses: ./.github/actions/setup-mobile-agent
 
-      - name: Verify pinned package
+      - name: Verify MCP executable and pinned version
         shell: bash
         run: |
           set -euo pipefail

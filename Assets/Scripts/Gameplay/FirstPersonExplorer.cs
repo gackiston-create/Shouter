@@ -1,0 +1,160 @@
+using UnityEngine;
+
+namespace Shouter.Gameplay
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class FirstPersonExplorer : MonoBehaviour
+    {
+        [Header("Locomotion")]
+        [SerializeField] private float walkSpeed = 1.55f;
+        [SerializeField] private float sprintSpeed = 4.4f;
+        [SerializeField] private float crouchSpeed = 0.9f;
+        [SerializeField] private float acceleration = 9.5f;
+        [SerializeField] private float deceleration = 14f;
+        [SerializeField] private float gravity = -22f;
+        [SerializeField] private float standingHeight = 1.74f;
+        [SerializeField] private float crouchedHeight = 1.18f;
+
+        [Header("Camera")]
+        [SerializeField] private float lookSensitivity = 0.105f;
+        [SerializeField] private float scanDistance = 22f;
+        [SerializeField] private Camera playerCamera;
+
+        private CharacterController controller;
+        private float pitch;
+        private float verticalVelocity;
+        private float cameraHeightVelocity;
+        private float cameraHeight = 1.57f;
+        private Vector2 moveInput;
+        private Vector2 lookInput;
+        private bool sprintInput;
+        private bool crouchInput;
+        private bool scanPressed;
+        private int scannedCount;
+        private ScanTarget focusedTarget;
+        private Vector3 planarVelocity;
+
+        public int ScannedCount => scannedCount;
+        public int TotalTargets { get; private set; }
+        public float PlanarSpeed => planarVelocity.magnitude;
+        public float NormalizedSpeed => Mathf.Clamp01(PlanarSpeed / sprintSpeed);
+        public bool IsSprinting => sprintInput && !crouchInput && PlanarSpeed > 0.2f;
+        public bool IsCrouching => crouchInput;
+        public bool IsMoving => PlanarSpeed > 0.12f;
+        public float CameraHeight => cameraHeight;
+        public float CameraPitch => pitch;
+        public Vector2 MoveInput => moveInput;
+        public bool HasFocus => focusedTarget && !focusedTarget.IsScanned;
+        public bool IsComplete => TotalTargets > 0 && scannedCount >= TotalTargets;
+
+        private void Awake()
+        {
+            controller = GetComponent<CharacterController>();
+            if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
+            TotalTargets = FindObjectsByType<ScanTarget>(FindObjectsSortMode.None).Length;
+            if (Application.isMobilePlatform)
+            {
+                Application.targetFrameRate = 60;
+                QualitySettings.vSyncCount = 0;
+                Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            }
+            if (playerCamera)
+                cameraHeight = playerCamera.transform.localPosition.y;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void Update()
+        {
+            ReadDesktopInput();
+            UpdateLook();
+            UpdateMovement();
+            UpdateTargetFocus();
+
+            if (scanPressed || (!Application.isMobilePlatform && Input.GetKeyDown(KeyCode.Space)))
+                TryScan();
+            scanPressed = false;
+        }
+
+        private void ReadDesktopInput()
+        {
+            if (Application.isMobilePlatform) return;
+            moveInput = Vector2.ClampMagnitude(
+                new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
+            sprintInput = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            crouchInput = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+            lookInput += new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
+        }
+
+        private void UpdateLook()
+        {
+            if (lookInput.sqrMagnitude < 0.000001f) return;
+            transform.Rotate(Vector3.up, lookInput.x * lookSensitivity, Space.World);
+            pitch = Mathf.Clamp(pitch - lookInput.y * lookSensitivity, -82f, 82f);
+            if (playerCamera)
+            {
+                playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                var weapon = playerCamera.GetComponent<WeaponController>();
+                if (weapon) weapon.AddLookDelta(lookInput);
+            }
+            lookInput = Vector2.zero;
+        }
+
+        private void UpdateMovement()
+        {
+            float targetHeight = crouchInput ? crouchedHeight : standingHeight;
+            controller.height = Mathf.MoveTowards(controller.height, targetHeight, 2.8f * Time.deltaTime);
+            controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
+
+            float targetCameraHeight = crouchInput ? 1.04f : 1.57f;
+            cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
+                ref cameraHeightVelocity, 0.12f);
+
+            Vector3 localInput = new Vector3(moveInput.x, 0f, moveInput.y);
+            Vector3 desiredVelocity = transform.TransformDirection(localInput);
+            float targetSpeed = crouchInput ? crouchSpeed : (sprintInput ? sprintSpeed : walkSpeed);
+            desiredVelocity *= targetSpeed;
+            float response = moveInput.sqrMagnitude > 0.001f ? acceleration : deceleration;
+            planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
+
+            if (controller.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2.2f;
+            verticalVelocity += gravity * Time.deltaTime;
+
+            controller.Move((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+            if (playerCamera)
+            {
+                Vector3 p = playerCamera.transform.localPosition;
+                p.y = cameraHeight;
+                playerCamera.transform.localPosition = p;
+            }
+        }
+
+        private void UpdateTargetFocus()
+        {
+            focusedTarget = null;
+            if (!playerCamera) return;
+            if (Physics.Raycast(playerCamera.transform.position, playerCamera.transform.forward,
+                    out RaycastHit hit, scanDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+                focusedTarget = hit.collider.GetComponentInParent<ScanTarget>();
+        }
+
+        private void TryScan()
+        {
+            if (!HasFocus) return;
+            focusedTarget.MarkScanned();
+            scannedCount++;
+        }
+
+        public void SetMoveInput(Vector2 value)
+        {
+            if (Application.isMobilePlatform)
+                moveInput = Vector2.ClampMagnitude(value, 1f);
+        }
+
+        public void SetSprintInput(bool value) => sprintInput = value;
+        public void SetCrouchInput(bool value) => crouchInput = value;
+        public void AddLookInput(Vector2 delta) => lookInput += delta;
+        public void RequestScan() => scanPressed = true;
+    }
+}

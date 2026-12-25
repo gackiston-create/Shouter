@@ -1,0 +1,248 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      enable_mobile_agent:
+        description: Prepare the cached Appium MCP agent toolchain for this run
+        required: false
+        type: boolean
+        default: true
+  push:
+    branches: [gameplay/bodycam-quality-slice, gameplay/bodycam-model-quality]
+    paths:
+      - 'Assets/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - 'tools/character/**'
+      - 'tools/validation/**'
+      - 'tools/mobile-agent/**'
+      - '.github/actions/setup-mobile-agent/**'
+      - 'tools/blender/process_field_operator.py'
+      - 'tools/blender/process_m4a1.py'
+      - 'tools/assets/M4_Carbine_Unity_Android_Optimized.zip'
+      - '.github/actions/setup-blender/**'
+      - '.github/workflows/android-apk.yml'
+
+concurrency:
+  group: shouter-unity-personal-license-v2
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  build:
+    name: Build Android debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore user-provided M4 Carbine bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="tools/assets/M4_Carbine_Unity_Android_Optimized.zip"
+          if [ -f "$bundle" ]; then
+            unzip -q -o "$bundle" -d Assets
+            test -s Assets/M4_Carbine/M4_Carbine.fbx
+            test -s Assets/M4_Carbine/Textures/M4_Carbine_Body_BaseColor.png
+            echo "SHOUTER_USER_M4_CARBINE_BUNDLE_READY"
+          else
+            echo "User M4 Carbine bundle is not in this branch yet; retaining the existing fallback model."
+          fi
+
+      - name: Release stale Unity jobs competing for the Personal entitlement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 12); do
+            stale_runs=$(gh run list --repo "$GITHUB_REPOSITORY" --status in_progress --limit 100 --json databaseId,workflowName --jq '.[] | select(.databaseId != (env.GITHUB_RUN_ID | tonumber)) | select(.workflowName == "Android APK" or .workflowName == "Unity Compile and Scene Validation" or .workflowName == "Build") | .databaseId')
+            if [ -z "$stale_runs" ]; then
+              echo "No competing Unity build runs remain."
+              break
+            fi
+            while IFS= read -r run_id; do
+              [ -z "$run_id" ] && continue
+              echo "Cancelling stale Unity build run $run_id to release the Personal entitlement."
+              gh run cancel "$run_id" --repo "$GITHUB_REPOSITORY" || true
+            done <<< "$stale_runs"
+            sleep 5
+          done
+          sleep 8
+
+      - name: Setup Node for CC0 character generation
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: ''
+
+      - name: Checkout pinned open-source character generator
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/gustavtk/3d-gen-TU.git vendor/ara3dgen
+          git -C vendor/ara3dgen checkout 3d78dcad462feeeb64db7fe667a7c34105a10a45
+          test "$(git -C vendor/ara3dgen rev-parse HEAD)" = "3d78dcad462feeeb64db7fe667a7c34105a10a45"
+
+      - name: Restore cached CC0 character assets
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/ara3dgen/vendor/mh
+            vendor/ara3dgen/vendor/sys
+            vendor/ara3dgen/public/assets
+          key: shouter-makehuman-cc0-3d78dcad462feeeb64db7fe667a7c34105a10a45-${{ hashFiles('vendor/ara3dgen/scripts/setup-assets.ts', 'vendor/ara3dgen/scripts/build-assets.ts') }}
+
+      - name: Install character generator dependencies
+        working-directory: vendor/ara3dgen
+        run: npm ci
+
+      - name: Build CC0 MakeHuman data library
+        working-directory: vendor/ara3dgen
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d public/assets ] && [ -n "$(find public/assets -type f -print -quit)" ]; then
+            echo "Using cached CC0 MakeHuman assets."
+          else
+            npm run setup-assets
+          fi
+
+      - name: Generate rigged field operator
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts Assets/Characters
+          ./vendor/ara3dgen/node_modules/.bin/tsx tools/character/export_field_operator.ts
+          test -s artifacts/FieldOperator.glb
+
+      - name: Setup Blender
+        id: blender
+        uses: ./.github/actions/setup-blender
+        with:
+          blender-version: '5.2.5'
+
+      - name: Process humanoid, add pixelated mask and export FBX
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_field_operator.py
+          test -s artifacts/FieldOperator.fbx
+          test -s artifacts/FieldOperator-preview.png
+          cp artifacts/FieldOperator.fbx Assets/Characters/FieldOperator.fbx
+
+      - name: Import legacy CC0 M4A1 fallback only when user model is absent
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -s Assets/M4_Carbine/M4_Carbine.fbx ]; then
+            echo "User-authored modular M4 Carbine is present; skipping legacy rifle download."
+          else
+            curl --fail --location --retry 3 --retry-delay 2 \
+              https://raw.githubusercontent.com/madeyexz/turfwar/dev/public/assets/arsenal.glb \
+              --output artifacts/arsenal.glb
+            "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_m4a1.py
+            test -s artifacts/M4A1.fbx
+            mkdir -p Assets/Resources
+            cp artifacts/M4A1.fbx Assets/Resources/M4A1.fbx
+          fi
+
+      - name: Upload character review preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Field-Operator-Review
+          path: |
+            artifacts/FieldOperator-preview.png
+            artifacts/FieldOperator-report.txt
+            artifacts/FieldOperator-Blender-report.txt
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Prepare optional Appium MCP mobile agent
+        uses: ./.github/actions/setup-mobile-agent
+
+      - name: Build with Unity
+        timeout-minutes: 30
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          SHOUTER_AUTOMATION: '1'
+          GAME_CI_UNITY_SETTINGS: |
+            EditorUserSettings.desiredImportWorkerCount = 2
+            EditorUserSettings.standbyImportWorkerCount = 1
+        with:
+          targetPlatform: Android
+          buildMethod: Shouter.Editor.ShouterBuild.BuildAndroidAutomation
+          manualExit: false
+          androidExportType: androidPackage
+          allowDirtyBuild: true
+          customParameters: -logFile unity-editor.log -job-worker-count 2
+
+      - name: Upload Unity Editor diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Unity-Diagnostics
+          path: unity-editor.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Fix Android emulator AVD directory ownership
+        run: |
+          sudo mkdir -p /home/runner/.android/avd
+          sudo chown -R runner:runner /home/runner/.android
+
+      - name: Set up Python for screenshot validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install screenshot validation dependency
+        run: python -m pip install --disable-pip-version-check pillow
+
+      - name: Run Android 15 emulator combat smoke test
+        env:
+          SHOUTER_AUTOMATION: '1'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: bash tools/validation/run_android_smoke_test.sh
+
+      - name: Upload Android emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Android-Emulator-Smoke-Test
+          path: artifacts/android-smoke/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-Android-APK
+          path: build/**/*.apk
+          if-no-files-found: warn
+          retention-days: 14

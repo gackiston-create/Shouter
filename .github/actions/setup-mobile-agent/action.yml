@@ -33,6 +33,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: ~/.npm
+        # Intentionally independent of branch and workflow.
         key: shouter-appium-mcp-${{ runner.os }}-${{ runner.arch }}-${{ inputs.appium-mcp-version }}-node24-v1
 
     - name: Install or reuse Appium MCP
