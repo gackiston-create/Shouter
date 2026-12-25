@@ -54,7 +54,7 @@ namespace Shouter.Gameplay
             TotalTargets = FindObjectsByType<ScanTarget>(FindObjectsSortMode.None).Length;
             if (Application.isMobilePlatform)
             {
-                Application.targetFrameRate = 60;
+                Application.targetFrameRate = 30;
                 QualitySettings.vSyncCount = 0;
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
             }
