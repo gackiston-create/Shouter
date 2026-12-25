@@ -403,11 +403,13 @@ namespace Shouter.Editor
             }
         }
 
-        public static void BuildAndroid() => BuildAndroidInternal(false);
+        public static void BuildAndroid() => BuildAndroidInternal(false, "Shouter.apk");
 
-        public static void BuildAndroidAutomation() => BuildAndroidInternal(true);
+        public static void BuildAndroidAutomation() => BuildAndroidInternal(true, "Shouter.apk");
 
-        private static void BuildAndroidInternal(bool enableAutomation)
+        public static void BuildAndroidRelease() => BuildAndroidInternal(false, "Shouter-Release.apk");
+
+        private static void BuildAndroidInternal(bool enableAutomation, string apkFileName)
         {
             try
             {
@@ -450,7 +452,7 @@ namespace Shouter.Editor
                 var options = new BuildPlayerOptions
                 {
                     scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
-                    locationPathName = "build/Shouter.apk",
+                    locationPathName = Path.Combine("build", apkFileName),
                     target = BuildTarget.Android,
                     options = enableAutomation ? BuildOptions.Development : BuildOptions.None
                 };
