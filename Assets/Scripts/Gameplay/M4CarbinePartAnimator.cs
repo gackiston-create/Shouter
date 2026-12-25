@@ -222,7 +222,7 @@ namespace Shouter.Gameplay
                 magazine.localRotation = magazineHomeRotation;
             }
 
-            if (emptyReload)
+            if (emptyReload && t >= 0.72f)
                 AnimateBoltRelease(t);
 
             if (t >= 1f)
