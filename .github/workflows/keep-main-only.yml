@@ -1,0 +1,41 @@
+name: Keep main as the only branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/keep-main-only.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  prune-obsolete-branches:
+    name: Remove superseded branches after consolidation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Delete every branch ref except main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          branches="$(gh api --paginate "repos/${repo}/branches?per_page=100" --jq '.[].name')"
+          printf '%s\n' "$branches"
+          while IFS= read -r branch; do
+            [ -z "$branch" ] && continue
+            if [ "$branch" = "main" ]; then
+              echo "Keeping protected source-of-truth branch: main"
+              continue
+            fi
+            echo "Deleting superseded branch: $branch"
+            gh api --method DELETE "repos/${repo}/git/refs/heads/$branch"
+          done <<< "$branches"
+
+          remaining="$(gh api --paginate "repos/${repo}/branches?per_page=100" --jq '.[].name')"
+          if [ "$remaining" != "main" ]; then
+            echo "::error::Expected main to be the only remaining branch; found: $remaining"
+            exit 1
+          fi
+          echo "SHOUTER_MAIN_ONLY_BRANCH_VALIDATED"
