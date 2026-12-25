@@ -87,9 +87,27 @@ namespace Shouter.Editor
                 AssetDatabase.CreateAsset(pipeline, pipelinePath);
             }
 
+            // Keep the installed Unity/URP versions unchanged and configure the v7 mobile baseline.
+            pipeline.supportsHDR = true;
+            pipeline.msaaSampleCount = 2;
+            pipeline.renderScale = 0.85f;
+            pipeline.mainLightShadowmapResolution = 2048;
+            pipeline.shadowCascadeCount = 2;
+            pipeline.shadowDistance = 30f;
+            pipeline.maxAdditionalLightsCount = 4;
+
+            var pipelineSettings = new SerializedObject(pipeline);
+            SetBoolIfPresent(pipelineSettings, "m_RequireDepthTexture", false);
+            SetBoolIfPresent(pipelineSettings, "m_RequireOpaqueTexture", false);
+            SetBoolIfPresent(pipelineSettings, "m_UseSRPBatcher", true);
+            SetBoolIfPresent(pipelineSettings, "m_MainLightShadowsSupported", true);
+            SetBoolIfPresent(pipelineSettings, "m_SoftShadowsSupported", true);
+            SetIntIfPresent(pipelineSettings, "m_AdditionalLightsRenderingMode", 1);
+            SetIntIfPresent(pipelineSettings, "m_AdditionalLightsPerObjectLimit", 4);
+            pipelineSettings.ApplyModifiedPropertiesWithoutUndo();
+
             // The project intentionally uses URP. Assign both the default pipeline
-            // and the active quality override so Android cannot silently fall back
-            // to Built-in while runtime materials select URP shaders (or vice versa).
+            // and the active quality override so Android cannot silently fall back.
             GraphicsSettings.defaultRenderPipeline = pipeline;
             QualitySettings.renderPipeline = pipeline;
             EditorUtility.SetDirty(pipeline);
@@ -102,6 +120,8 @@ namespace Shouter.Editor
             var activeRendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
             if (!activeRendererData)
                 throw new InvalidOperationException("The generated URP renderer data asset could not be reloaded.");
+            activeRendererData.renderingMode = RenderingMode.ForwardPlus;
+            EditorUtility.SetDirty(activeRendererData);
             EnsureBodycamLens(activeRendererData);
             Debug.Log("SHOUTER_RENDER_PIPELINE=URP asset=" + pipeline.name +
                 " renderer=" + pipeline.scriptableRenderer.GetType().Name);
@@ -165,6 +185,28 @@ namespace Shouter.Editor
             AssetDatabase.SaveAssets();
         }
 
+
+        private static void SetBoolIfPresent(SerializedObject serialized, string propertyName, bool value)
+        {
+            var property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("SHOUTER_URP_SETTING_UNAVAILABLE=" + propertyName);
+                return;
+            }
+            property.boolValue = value;
+        }
+
+        private static void SetIntIfPresent(SerializedObject serialized, string propertyName, int value)
+        {
+            var property = serialized.FindProperty(propertyName);
+            if (property == null)
+            {
+                Debug.LogWarning("SHOUTER_URP_SETTING_UNAVAILABLE=" + propertyName);
+                return;
+            }
+            property.intValue = value;
+        }
 
         private static void EnsureBodycamLens(UniversalRendererData renderer)
         {
