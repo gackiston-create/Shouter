@@ -135,7 +135,7 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | M4 optical reticle prohibition | in progress | Prefab setup now suppresses reticle-named mesh objects and material submeshes; Unity log records the suppressed count. Verify the count and inspect a current in-game screenshot. |
 | M4 audit evidence retention | in progress | Workflow now uploads the Unity audit report, turntable images, wireframe and UV layout after editor build. Verify artifact contents. |
 
-| Blender review render performance B33 | in progress | Run 51775159850 timed out at 10 minutes after rendering seven of eight full-resolution turntable images. Turntable resolution is reduced to 50%; the hero preview remains full resolution and partial artifacts are retained on failure. Verify with a new run. |
+| Blender review render performance B33 | in progress | Run 51775159850 timed out at 10 minutes after rendering seven of eight 768×1024 views. Latest iteration 80c815cf keeps the full-resolution preview, renders the turntable at 50%, lowers Eevee samples to 24/8 and fixes balaclava face winding; run 51776797197 is testing it. |
 
 ## Build/evidence history
 
