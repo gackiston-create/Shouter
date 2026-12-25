@@ -40,33 +40,21 @@ namespace Shouter.Gameplay
             var profile = ScriptableObject.CreateInstance<VolumeProfile>();
             volume.sharedProfile = profile;
 
-            var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.35f);
-            bloom.intensity.Override(0.12f);
-            bloom.scatter.Override(0.42f);
-
-            var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(0.39f);
-            vignette.smoothness.Override(0.42f);
-            vignette.rounded.Override(false);
-
-            var grain = profile.Add<FilmGrain>(true);
-            grain.intensity.Override(0.19f);
-            grain.response.Override(0.72f);
+            var tonemapping = profile.Add<Tonemapping>(true);
+            tonemapping.mode.Override(TonemappingMode.Neutral);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.contrast.Override(8f);
-            color.saturation.Override(-17f);
-            color.postExposure.Override(-0.32f);
+            color.contrast.Override(14f);
+            color.saturation.Override(-18f);
+            color.postExposure.Override(0f);
 
-            var chromatic = profile.Add<ChromaticAberration>(true);
-            chromatic.intensity.Override(0.065f);
+            var whiteBalance = profile.Add<WhiteBalance>(true);
+            whiteBalance.temperature.Override(-4f);
 
-            var lens = profile.Add<LensDistortion>(true);
-            lens.intensity.Override(-0.12f);
-            lens.xMultiplier.Override(0.82f);
-            lens.yMultiplier.Override(0.82f);
-            lens.scale.Override(1.02f);
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(1.1f);
+            bloom.intensity.Override(0.5f);
+            bloom.scatter.Override(0.65f);
         }
 
         private static void CreateMaterials()
