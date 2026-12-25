@@ -99,6 +99,10 @@ namespace Shouter.Editor
                 throw new InvalidOperationException("The Shouter URP asset was not selected as the active render pipeline.");
 
             EnsureRuntimeShadersIncluded();
+            var activeRendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
+            if (!activeRendererData)
+                throw new InvalidOperationException("The generated URP renderer data asset could not be reloaded.");
+            EnsureBodycamLens(activeRendererData);
             Debug.Log("SHOUTER_RENDER_PIPELINE=URP asset=" + pipeline.name +
                 " renderer=" + pipeline.scriptableRenderer.GetType().Name);
         }
@@ -159,6 +163,177 @@ namespace Shouter.Editor
             serialized.ApplyModifiedProperties();
             EditorUtility.SetDirty(graphicsSettings);
             AssetDatabase.SaveAssets();
+        }
+
+
+        private static void EnsureBodycamLens(UniversalRendererData renderer)
+        {
+            const string resourceFolder = "Assets/Resources";
+            const string noisePath = resourceFolder + "/BodycamBlueNoise.asset";
+            const string bloodPath = resourceFolder + "/BodycamLensNeutral.asset";
+            const string materialPath = resourceFolder + "/BodycamLensMaterial.mat";
+            const string settingsPath = resourceFolder + "/BodycamSettings.asset";
+            Directory.CreateDirectory(resourceFolder);
+
+            var noise = AssetDatabase.LoadAssetAtPath<Texture2D>(noisePath);
+            if (!noise)
+            {
+                noise = CreateBlueNoiseTexture(256, 1.8f, 0xB10E);
+                noise.name = "Bodycam Blue Noise 256";
+                AssetDatabase.CreateAsset(noise, noisePath);
+            }
+
+            var neutralBlood = AssetDatabase.LoadAssetAtPath<Texture2D>(bloodPath);
+            if (!neutralBlood)
+            {
+                neutralBlood = new Texture2D(1, 1, TextureFormat.RGBA32, false, true)
+                {
+                    name = "Bodycam Lens Blood Neutral",
+                    filterMode = FilterMode.Point,
+                    wrapMode = TextureWrapMode.Clamp
+                };
+                neutralBlood.SetPixel(0, 0, Color.clear);
+                neutralBlood.Apply(false, true);
+                AssetDatabase.CreateAsset(neutralBlood, bloodPath);
+            }
+
+            var settings = AssetDatabase.LoadAssetAtPath<BodycamSettings>(settingsPath);
+            if (!settings)
+            {
+                settings = ScriptableObject.CreateInstance<BodycamSettings>();
+                AssetDatabase.CreateAsset(settings, settingsPath);
+            }
+
+            var shader = Shader.Find("Hidden/Bodycam/Lens");
+            if (!shader || !shader.isSupported)
+                throw new InvalidOperationException("The custom Bodycam Lens shader is unavailable or unsupported.");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (!material)
+            {
+                material = new Material(shader) { name = "Bodycam Lens Material" };
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            material.shader = shader;
+            material.SetTexture("_NoiseTex", noise);
+            material.SetTexture("_LensBloodTex", neutralBlood);
+            material.SetFloat("_K1", settings.medium.distortionK1);
+            material.SetFloat("_K2", settings.medium.distortionK2);
+            material.SetFloat("_CA", settings.medium.chromaticAberration);
+            material.SetFloat("_Vignette", settings.medium.vignette);
+            material.SetFloat("_Grain", settings.medium.grain);
+            material.SetFloat("_Sharpen", settings.medium.sharpen);
+            material.SetFloat("_Roll", 0f);
+            material.SetFloat("_LensBlood", 0f);
+
+            FullScreenPassRendererFeature feature = renderer.rendererFeatures
+                .OfType<FullScreenPassRendererFeature>()
+                .FirstOrDefault(existing => existing.name == "Shouter Bodycam Lens");
+            if (!feature)
+            {
+                feature = ScriptableObject.CreateInstance<FullScreenPassRendererFeature>();
+                feature.name = "Shouter Bodycam Lens";
+                renderer.rendererFeatures.Add(feature);
+                AssetDatabase.AddObjectToAsset(feature, renderer);
+            }
+
+            feature.passMaterial = material;
+            feature.injectionPoint = FullScreenPassRendererFeature.InjectionPoint.AfterRenderingPostProcessing;
+            feature.fetchColorBuffer = true;
+            feature.requirements = ScriptableRenderPassInput.Color;
+            feature.Create();
+
+            EditorUtility.SetDirty(material);
+            EditorUtility.SetDirty(settings);
+            EditorUtility.SetDirty(renderer);
+            AssetDatabase.SaveAssets();
+            Debug.Log("SHOUTER_BODYCAM_LENS_FEATURE_READY injection=AfterRenderingPostProcessing fetchColor=true noise=256");
+        }
+
+        private static Texture2D CreateBlueNoiseTexture(int size, float minimumDistance, int seed)
+        {
+            // Periodic Poisson-disk samples create a blue-noise distribution without a runtime dependency.
+            float cellSize = minimumDistance / Mathf.Sqrt(2f);
+            int gridSize = Mathf.CeilToInt(size / cellSize);
+            int[,] grid = new int[gridSize, gridSize];
+            for (int x = 0; x < gridSize; x++)
+            for (int y = 0; y < gridSize; y++)
+                grid[x, y] = -1;
+
+            var random = new System.Random(seed);
+            var samples = new List<Vector2>();
+            var active = new List<int>();
+            Vector2 first = new Vector2((float)random.NextDouble() * size,
+                (float)random.NextDouble() * size);
+            samples.Add(first);
+            active.Add(0);
+            grid[Mathf.Clamp(Mathf.FloorToInt(first.x / cellSize), 0, gridSize - 1),
+                 Mathf.Clamp(Mathf.FloorToInt(first.y / cellSize), 0, gridSize - 1)] = 0;
+
+            float minimumDistanceSquared = minimumDistance * minimumDistance;
+            int attempts = 30;
+            while (active.Count > 0)
+            {
+                int activeSlot = random.Next(active.Count);
+                Vector2 origin = samples[active[activeSlot]];
+                bool accepted = false;
+
+                for (int attempt = 0; attempt < attempts; attempt++)
+                {
+                    float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+                    float radius = minimumDistance * (1f + (float)random.NextDouble());
+                    Vector2 candidate = origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                    candidate.x = (candidate.x % size + size) % size;
+                    candidate.y = (candidate.y % size + size) % size;
+
+                    int cellX = Mathf.FloorToInt(candidate.x / cellSize);
+                    int cellY = Mathf.FloorToInt(candidate.y / cellSize);
+                    bool valid = true;
+                    for (int dx = -2; dx <= 2 && valid; dx++)
+                    for (int dy = -2; dy <= 2 && valid; dy++)
+                    {
+                        int gx = (cellX + dx + gridSize) % gridSize;
+                        int gy = (cellY + dy + gridSize) % gridSize;
+                        int sampleIndex = grid[gx, gy];
+                        if (sampleIndex < 0) continue;
+
+                        Vector2 delta = candidate - samples[sampleIndex];
+                        delta.x = Mathf.Min(Mathf.Abs(delta.x), size - Mathf.Abs(delta.x));
+                        delta.y = Mathf.Min(Mathf.Abs(delta.y), size - Mathf.Abs(delta.y));
+                        if (delta.sqrMagnitude < minimumDistanceSquared)
+                            valid = false;
+                    }
+
+                    if (!valid) continue;
+                    int index = samples.Count;
+                    samples.Add(candidate);
+                    active.Add(index);
+                    grid[cellX, cellY] = index;
+                    accepted = true;
+                    break;
+                }
+
+                if (!accepted) active.RemoveAt(activeSlot);
+            }
+
+            var pixels = new Color32[size * size];
+            for (int i = 0; i < pixels.Length; i++)
+                pixels[i] = new Color32(0, 0, 0, 255);
+            foreach (Vector2 sample in samples)
+            {
+                int x = Mathf.Clamp(Mathf.RoundToInt(sample.x), 0, size - 1);
+                int y = Mathf.Clamp(Mathf.RoundToInt(sample.y), 0, size - 1);
+                pixels[y * size + x] = new Color32(255, 255, 255, 255);
+            }
+
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Repeat,
+                anisoLevel = 0
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+            return texture;
         }
 
         public static void ValidateProject()
