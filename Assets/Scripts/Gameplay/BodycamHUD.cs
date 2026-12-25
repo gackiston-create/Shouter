@@ -20,11 +20,17 @@ namespace Shouter.Gameplay
         private GUIStyle reloadButton;
         private GUIStyle centered;
         private bool crouchToggle;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private ShouterTestBridge automationBridge;
+#endif
 
         private void Awake()
         {
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
             weapon = GetComponentInChildren<WeaponController>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            automationBridge = GetComponent<ShouterTestBridge>();
+#endif
             hostile = FindFirstObjectByType<CombatTarget>();
             pixel = new Texture2D(1, 1, TextureFormat.RGBA32, false);
             pixel.SetPixel(0, 0, Color.white);
@@ -297,7 +303,12 @@ namespace Shouter.Gameplay
             bool aimHeld = GUI.RepeatButton(
                 new Rect(left, secondaryTop + (secondaryH + gap) * 2f, secondaryW, secondaryH),
                 "ADS", button);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (weapon && (!automationBridge || !automationBridge.HasAutomationAimOverride))
+                weapon.SetAimingInput(aimHeld);
+#else
             if (weapon) weapon.SetAimingInput(aimHeld);
+#endif
 
             GUI.backgroundColor = new Color(0.12f, 0.34f, 0.43f, 0.98f);
             if (GUI.Button(new Rect(left + secondaryW + gap, top, reloadSize, reloadSize),
