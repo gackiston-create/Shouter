@@ -280,7 +280,7 @@ namespace Shouter.Gameplay
             float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
             float top = Screen.height - safe.yMin - margin - groupH;
-            float secondaryStackH = secondaryH * 2f + gap;
+            float secondaryStackH = secondaryH * 3f + gap * 2f;
             float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             Color oldBackground = GUI.backgroundColor;
@@ -293,6 +293,11 @@ namespace Shouter.Gameplay
                     crouchToggle ? "STAND" : "CROUCH", button))
                 crouchToggle = !crouchToggle;
             explorer.SetCrouchInput(crouchToggle);
+
+            bool aimHeld = GUI.RepeatButton(
+                new Rect(left, secondaryTop + (secondaryH + gap) * 2f, secondaryW, secondaryH),
+                "ADS", button);
+            if (weapon) weapon.SetAimingInput(aimHeld);
 
             GUI.backgroundColor = new Color(0.12f, 0.34f, 0.43f, 0.98f);
             if (GUI.Button(new Rect(left + secondaryW + gap, top, reloadSize, reloadSize),
