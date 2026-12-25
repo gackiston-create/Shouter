@@ -20,6 +20,7 @@ on:
       - '.github/actions/setup-mobile-agent/**'
       - 'tools/blender/process_field_operator.py'
       - 'tools/blender/process_m4a1.py'
+      - 'tools/blender/inspect_m4_carbine.py'
       - 'M4_Carbine_Unity_Android_Optimized.zip'
       - 'tools/assets/M4_Carbine_Unity_Android_Optimized.zip'
       - '.github/actions/setup-blender/**'
@@ -134,6 +135,20 @@ jobs:
         with:
           blender-version: '5.2.5'
 
+      - name: Inspect user M4 Carbine geometry, materials and UVs
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -s Assets/M4_Carbine/M4_Carbine.fbx ]; then
+            "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/inspect_m4_carbine.py
+            test -s artifacts/M4-Carbine-Inspection-Report.txt
+            test -s artifacts/M4-Carbine-Wireframe.png
+            test -s artifacts/M4-Carbine-UV-Layout.png
+          else
+            echo "SHOUTER_M4_INSPECTION_BLOCKED=user FBX missing"
+          fi
+
       - name: Process humanoid, add pixelated mask and export FBX
         timeout-minutes: 10
         shell: bash
@@ -169,6 +184,10 @@ jobs:
             artifacts/FieldOperator-preview.png
             artifacts/FieldOperator-report.txt
             artifacts/FieldOperator-Blender-report.txt
+            artifacts/M4-Carbine-Inspection-Report.txt
+            artifacts/M4-Carbine-Turntable-*.png
+            artifacts/M4-Carbine-Wireframe.png
+            artifacts/M4-Carbine-UV-Layout.png
           if-no-files-found: error
           retention-days: 7
 
