@@ -20,6 +20,7 @@ on:
       - '.github/actions/setup-mobile-agent/**'
       - 'tools/blender/process_field_operator.py'
       - 'tools/blender/process_m4a1.py'
+      - 'tools/assets/M4_Carbine_Unity_Android_Optimized.zip'
       - '.github/actions/setup-blender/**'
       - '.github/workflows/android-apk.yml'
 
@@ -39,6 +40,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Restore user-provided M4 Carbine bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle="tools/assets/M4_Carbine_Unity_Android_Optimized.zip"
+          if [ -f "$bundle" ]; then
+            unzip -q -o "$bundle" -d Assets
+            test -s Assets/M4_Carbine/M4_Carbine.fbx
+            test -s Assets/M4_Carbine/Textures/M4_Carbine_Body_BaseColor.png
+            echo "SHOUTER_USER_M4_CARBINE_BUNDLE_READY"
+          else
+            echo "User M4 Carbine bundle is not in this branch yet; retaining the existing fallback model."
+          fi
 
       - name: Release stale Unity jobs competing for the Personal entitlement
         env:
@@ -123,18 +138,22 @@ jobs:
           test -s artifacts/FieldOperator-preview.png
           cp artifacts/FieldOperator.fbx Assets/Characters/FieldOperator.fbx
 
-      - name: Import real CC0 M4A1 model and export FBX
+      - name: Import legacy CC0 M4A1 fallback only when user model is absent
         timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --location --retry 3 --retry-delay 2 \
-            https://raw.githubusercontent.com/madeyexz/turfwar/dev/public/assets/arsenal.glb \
-            --output artifacts/arsenal.glb
-          "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_m4a1.py
-          test -s artifacts/M4A1.fbx
-          mkdir -p Assets/Resources
-          cp artifacts/M4A1.fbx Assets/Resources/M4A1.fbx
+          if [ -s Assets/M4_Carbine/M4_Carbine.fbx ]; then
+            echo "User-authored modular M4 Carbine is present; skipping legacy rifle download."
+          else
+            curl --fail --location --retry 3 --retry-delay 2 \
+              https://raw.githubusercontent.com/madeyexz/turfwar/dev/public/assets/arsenal.glb \
+              --output artifacts/arsenal.glb
+            "${{ steps.blender.outputs.blender-path }}" --background --factory-startup --python tools/blender/process_m4a1.py
+            test -s artifacts/M4A1.fbx
+            mkdir -p Assets/Resources
+            cp artifacts/M4A1.fbx Assets/Resources/M4A1.fbx
+          fi
 
       - name: Upload character review preview
         uses: actions/upload-artifact@v4
