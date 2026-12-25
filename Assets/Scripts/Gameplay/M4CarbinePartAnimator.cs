@@ -134,7 +134,6 @@ namespace Shouter.Gameplay
             magazineInserted = false;
             fireElapsed = -1f;
             lockBoltOpenAfterShot = false;
-            lockBoltOpenAfterShot = false;
             if (trigger) trigger.localRotation = triggerHomeRotation;
             if (boltCarrier) boltCarrier.localPosition = boltHomePosition;
         }
