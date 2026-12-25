@@ -345,7 +345,10 @@ if luminance_stddev < 0.012:
     )
 print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 
-# Capture eight evenly spaced angles for visual quality review.
+# Turntable views are for silhouette/fit review, so keep them at half resolution.
+# The hero preview above remains at the full 768x1024 resolution.
+preview_render_path = scene.render.filepath
+scene.render.resolution_percentage = 50
 for angle_index in range(8):
     angle = math.radians(angle_index * 45.0)
     view_direction = (forward * math.cos(angle) + right * math.sin(angle)).normalized()
@@ -356,6 +359,9 @@ for angle_index in range(8):
     camera.rotation_quaternion = Matrix((camera_right, camera_up, view_direction)).transposed().to_quaternion()
     scene.render.filepath = os.path.join(output_dir, "FieldOperator-turntable-" + str(angle_index).zfill(2) + ".png")
     bpy.ops.render.render(write_still=True)
+
+scene.render.resolution_percentage = 100
+scene.render.filepath = preview_render_path
 
 # Keep the selected idle animation active for the exported FBX.
 armature.data.pose_position = "POSE"

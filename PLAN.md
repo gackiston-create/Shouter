@@ -108,3 +108,11 @@ These are source changes only. They are **not verified** until the fresh Unity/B
 ## Final acceptance
 
 Finish only when every v7 requirement is either independently verified with concrete evidence or explicitly blocked with a traceable reason and best fallback. Do not equate successful compilation with runtime, visual or device acceptance. The final Persian report must state what is complete, what is blocked, remaining defects, phone-test status and exact APK/AAB locations.
+
+
+## Blender review-render performance correction — 2026-12-25
+
+- Run `51775159850` timed out at the 10-minute limit in the character processing step. Its log shows the full-resolution preview completed, while only seven of the eight 768×1024 turntable renders finished; the last recorded render took about nine minutes into the step. The Blender job did not reach FBX export, Unity build or Android smoke test.
+- Keep the original 768×1024 front preview at full resolution. Render all eight turntable views at 50% resolution (384×512) for silhouette, fit and accessory inspection, then restore the scene's original render settings before FBX export.
+- Upload character review files with `if: always()` and warn-on-missing so partial images remain inspectable after a timeout. The M4 audit has its own post-Unity artifact and is removed from the pre-Unity character artifact.
+- This is a pipeline-efficiency change, not a visual pass. B32 stays open until the next complete artifact is reviewed.

@@ -53,3 +53,6 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - B32 remains open until the new Blender render is uploaded and all eight character views are inspected. The previous defect image remains historical evidence only.
 - M4 reticle suppression is source-level only until a fresh Unity build logs the suppressed count and a current in-game screenshot shows no optic reticle.
 - M4 audit output is expected in the dedicated workflow artifact; verify the report, eight turntable views, wireframe and UV layout are present.
+
+
+| B33 | Blender visual-review render timeout | Workflow run `51775159850`, job `160061553401`, failed at the 10-minute timeout during the 8-angle character turntable. The full-resolution 768×1024 preview completed, but only seven turntable views were rendered before timeout; FBX export, Unity build and Android smoke were skipped. | Render the eight turntable views at 50% resolution while keeping the main preview full resolution, and upload partial review outputs with `if: always()`. Keep open until the new run completes and the artifact is inspected. |

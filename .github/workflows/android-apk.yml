@@ -163,6 +163,7 @@ jobs:
           fi
 
       - name: Upload character review preview
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Shouter-Field-Operator-Review
@@ -171,11 +172,7 @@ jobs:
             artifacts/FieldOperator-turntable-*.png
             artifacts/FieldOperator-report.txt
             artifacts/FieldOperator-Blender-report.txt
-            artifacts/M4-Carbine-Inspection-Report.txt
-            artifacts/M4-Carbine-Turntable-*.png
-            artifacts/M4-Carbine-Wireframe.png
-            artifacts/M4-Carbine-UV-Layout.png
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
 
       - name: Prepare optional Appium MCP mobile agent

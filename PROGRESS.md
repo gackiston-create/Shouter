@@ -131,13 +131,15 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 | Requirement | Status | Evidence / next gate |
 |---|---|---|
-| Character visual gate B32: face covering and glove placement | in progress | Artifact 17843910771 showed the checkerboard face panel and detached gloves. Blender source now generates a fitted matte balaclava with an eye slit, selects only the two palm bones rather than finger joints, aligns gloves to the palm bones and renders eight views. New CI output and visual review are still required. |
+| Character visual gate B32: face covering and glove placement | in progress | Run 51775159850 executed the revised Blender script but timed out after 10 minutes during the full-resolution turntable: the full-resolution preview completed and seven of eight views were saved in the runner log; no artifact was uploaded. The next run renders the eight review views at 50% while preserving the 768×1024 preview, and uploads partial output even on failure. Visual review is still required. |
 | M4 optical reticle prohibition | in progress | Prefab setup now suppresses reticle-named mesh objects and material submeshes; Unity log records the suppressed count. Verify the count and inspect a current in-game screenshot. |
 | M4 audit evidence retention | in progress | Workflow now uploads the Unity audit report, turntable images, wireframe and UV layout after editor build. Verify artifact contents. |
+
+| Blender review render performance B33 | in progress | Run 51775159850 timed out at 10 minutes after rendering seven of eight full-resolution turntable images. Turntable resolution is reduced to 50%; the hero preview remains full resolution and partial artifacts are retained on failure. Verify with a new run. |
 
 ## Build/evidence history
 
 - Earlier baseline Android smoke workflow run: `51765816562` (success); the corresponding emulator capture was 34 frames over 15.467 seconds (~2.20 FPS) using SwiftShader software rendering. It is not a physical-device performance measurement.
 - That old run verified limited movement (4.133 m), camera pitch movement (2.94°), 5 fired rounds, enemy defeat, reload from 25 to 30 and reserve from 120 to 115. Horizontal yaw, ADS, hands/IK and the current source edits were not verified by that run.
 - Run `51771831274` failed before Unity because Blender 5.2.5 does not import the provided ASCII FBX. Audit now uses Unity's importer. Character review artifact 17843910771 passed its automated export but failed visual review due detached gloves and the checkerboard face panel (B32).
-- Current build after the Unity-native M4 audit and current source changes: pending at time of this ledger entry. Update this section with exact run, commit, job, APK, smoke, and screenshot evidence before final acceptance.
+- Run `51775159850` on commit `fe70da7498dd0c494de0a3408a2da55250dc0861` failed in Blender step 12 after its 10-minute limit. The log shows `FieldOperator-turntable-06.png` saved at 09:08 into that step; later output, FBX export, Unity build, emulator smoke and APK were skipped. Artifact upload ran with no files because the review upload was still success-gated. The next commit changes only turntable render resolution and makes review upload unconditional.

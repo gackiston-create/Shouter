@@ -58,3 +58,10 @@ This file records implementation choices made under the autonomous rule in the s
 - The M4 remains the user-provided model. Reticle-named objects and material submeshes are suppressed, matching the specification's no-reticle requirement.
 - Unity-generated M4 diagnostic images are uploaded after Unity finishes, not in the earlier pre-Unity character upload step.
 - These source-level corrections remain in progress until a fresh CI build and artifact review pass.
+
+## 2026-12-25 — Blender review render timeout
+
+- Run `51775159850` exceeded the 10-minute CI limit during the eight-angle full-resolution character turntable. The log recorded the seventh image at 09:08 into the step; no artifact was uploaded, and no FBX/Unity/emulator output was produced.
+- The 768×1024 front beauty preview remains full resolution. The eight review angles are reduced to 50% resolution (384×512), which is sufficient for checking silhouette, accessory placement and overall fit without changing the model geometry or materials.
+- Character-review artifact upload now runs even after a failed Blender step and warns about missing files, so partial review evidence is not discarded. M4 diagnostics remain in their separate post-Unity artifact.
+- This decision does not close B32 or verify the character. The next successful CI run and visual review are required.
