@@ -180,7 +180,10 @@ for obj in mesh_objects:
 bpy.context.view_layer.objects.active = mesh_objects[0]
 scene.tool_settings.uv_select_mode = "FACE"
 uv_path = os.path.join(OUTPUT_DIR, "M4-Carbine-UV-Layout.png")
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.export_layout(filepath=uv_path, size=(2048, 2048), opacity=0.85)
+bpy.ops.object.mode_set(mode="OBJECT")
 
 # Inspect named mechanisms and helper sockets without changing the model.
 all_names = {obj.name for obj in scene.objects}
