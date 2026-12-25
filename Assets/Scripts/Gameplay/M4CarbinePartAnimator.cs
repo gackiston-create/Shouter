@@ -217,7 +217,7 @@ namespace Shouter.Gameplay
             {
                 float seat = Smooth01(Mathf.InverseLerp(0.49f, 0.67f, t));
                 magazine.localPosition = Vector3.Lerp(
-                    magazineHomePosition + Vector3.down * 0.10f, magazineHomePosition, seat);
+                    magazineHomePosition + Vector3.down * 0.06f, magazineHomePosition, seat);
                 magazine.localRotation = magazineHomeRotation;
             }
 
@@ -261,7 +261,7 @@ namespace Shouter.Gameplay
             replacement.name = "Magazine";
             replacement.SetActive(true);
             magazine = replacement.transform;
-            magazine.localPosition = magazineHomePosition + Vector3.down * 0.10f;
+            magazine.localPosition = magazineHomePosition + Vector3.down * 0.06f;
             magazine.localRotation = magazineHomeRotation;
             magazine.localScale = magazineTemplate.transform.localScale;
         }
