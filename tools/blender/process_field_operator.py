@@ -118,7 +118,8 @@ def make_fitted_balaclava():
             b = (row + 1) * stride + column
             c = b + 1
             d = a + 1
-            faces.append((a, d, c, b))
+            # Front-facing winding: the balaclava's visible surface points along the rig's +forward axis.
+            faces.append((a, b, c, d))
 
     mesh = bpy.data.meshes.new("FieldOperator_Balaclava_Mesh")
     mesh.from_pydata(vertices, [], faces)
@@ -281,6 +282,8 @@ center = (minimum + maximum) * 0.5
 # Render a review image from the character's true front axis in its idle pose.
 scene = bpy.context.scene
 scene.render.engine = "BLENDER_EEVEE"
+# Blender 5.2 exposes this official Eevee render-sample property.
+scene.eevee.taa_render_samples = 24
 scene.render.resolution_x = 768
 scene.render.resolution_y = 1024
 scene.render.resolution_percentage = 100
@@ -345,9 +348,10 @@ if luminance_stddev < 0.012:
     )
 print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 
-# Turntable views are for silhouette/fit review, so keep them at half resolution.
-# The hero preview above remains at the full 768x1024 resolution.
+# Turntable views are for silhouette/fit review, so keep them at half resolution
+# and use 8 TAA samples instead of the default 64. The hero preview above stays higher quality.
 preview_render_path = scene.render.filepath
+scene.eevee.taa_render_samples = 8
 scene.render.resolution_percentage = 50
 for angle_index in range(8):
     angle = math.radians(angle_index * 45.0)
