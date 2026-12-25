@@ -138,3 +138,10 @@ Artifact `17844253707` contains the complete 8-angle review set plus the 768×10
 - The audit no longer tries to activate or restore a PreviewScene. It instantiates the model, camera and audit lights into the isolated PreviewScene and submits URP StandardRequests from its Base Camera.
 - The M4 audit report now logs exact local/world position and rotation for all found standardized/mechanism sockets. A hand-grip helper at the root origin is explicitly flagged for review rather than silently accepted as a correctly placed grip.
 - This remains unverified until the next Unity build runs the URP request path, uploads valid nonblank images and proceeds to Android smoke.
+
+
+## M4 PreviewScene camera binding correction — 2026-12-25
+
+- Run `51789891761` no longer threw the forbidden PreviewScene activation exception. It reached the first URP render request, but the capture contained only the near-black clear colour (mean 0.0176, stddev 0.0051, foreground 0.0000). This indicates that the audit camera rendered no M4 geometry; the previous code moved the camera GameObject into the PreviewScene but never assigned `Camera.scene`.
+- Unity's `Camera.scene` API explicitly scopes a camera to the contents of a `NewPreviewScene`. The camera now sets `camera.scene = previewScene`, verifies the assignment, and uses an all-layer culling mask because the scene itself is the isolation boundary. The audit logs enabled renderer count and their GameObject layers before submitting render requests.
+- The fail-fast blank-image gate remains intact; no dark image is accepted or uploaded as M4 evidence. The next Unity run must generate eight nonblank unique views and a nonempty wireframe before Android smoke is allowed to proceed.

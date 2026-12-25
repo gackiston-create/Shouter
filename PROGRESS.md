@@ -177,3 +177,13 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | M4 prefab import and reticle suppression | verified (import gate only) | Run 51788714946 logged 19 mesh renderers, 0.847m length, independent magazine and `SHOUTER_RETICLE_SUPPRESSED submeshes=1`; source FBX was not modified. |
 | M4 standardized socket aliases | in progress | Six aliases were created. Log positions: Muzzle=(0,0.092,0.497), EjectionPort=(0.020,0.096,0.118), SightAlign=(0,0.160,-0.050), LeftHandGrip=(0,0.007,0.3037), MagWell=(0,0.016,0.135), but RightHandGrip inherited source RightHand_IK at model origin (0,0,0). New audit report explicitly records/flags these placements. |
 | M4 URP image audit / Android build | blocked by B36 | Run 51788714946 failed at M4 audit line 53 because Unity forbids activating a PreviewScene via SceneManager.SetActiveScene. Unity did not reach render requests, APK or emulator. The invalid activation/restoration calls are removed; the next CI run must verify the request rendering path. |
+
+
+## M4 URP render attempt — run 51789891761
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| PreviewScene activation fix | verified | The previous `SceneManager.SetActiveScene(previewScene)` exception did not recur. |
+| M4 render visibility | blocked (B38) | Unity created the prefab, suppressed one reticle submesh and created all six aliases. The first StandardRequest capture returned only clear colour: mean 0.0176, stddev 0.0051, foreground 0.0000. The camera GameObject had been moved into the PreviewScene but `Camera.scene` was not explicitly assigned, and its culling mask was restricted to the prefab root layer. The camera now explicitly targets PreviewScene, includes all layers, and logs enabled renderers/layers. |
+| APK and Android smoke | not reached | Unity build exited at the fail-fast blank-render check; no APK, M4 audit artifact or emulator run was produced. |
+

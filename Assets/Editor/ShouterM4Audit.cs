@@ -165,6 +165,9 @@ namespace Shouter.Editor
                 SceneManager.MoveGameObjectToScene(camera.gameObject, previewScene);
                 camera.enabled = true;
                 camera.cameraType = CameraType.Game;
+                // PreviewScene objects render only when Camera.scene targets that scene explicitly.
+                // Moving the Camera GameObject alone does not set Camera.scene.
+                camera.scene = previewScene;
                 var cameraData = camera.GetComponent<UniversalAdditionalCameraData>();
                 if (!cameraData) cameraData = camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
                 cameraData.renderType = CameraRenderType.Base;
@@ -178,7 +181,23 @@ namespace Shouter.Editor
                 camera.farClipPlane = largest * 10f;
                 camera.allowHDR = true;
                 camera.allowMSAA = false;
-                camera.cullingMask = 1 << instance.layer;
+                // The PreviewScene property isolates this audit; include every child layer
+                // so nested imported mesh renderers cannot be silently culled.
+                camera.cullingMask = ~0;
+                Renderer[] previewRenderers = instance.GetComponentsInChildren<Renderer>(true)
+                    .Where(renderer => renderer && renderer.enabled && !renderer.forceRenderingOff)
+                    .ToArray();
+                if (previewRenderers.Length == 0)
+                    throw new InvalidOperationException("The M4 prefab has no enabled renderers for the audit camera.");
+                if (!camera.scene.IsValid() || camera.scene != previewScene)
+                    throw new InvalidOperationException("M4 audit camera is not scoped to its isolated PreviewScene.");
+                report.AppendLine("CAMERA_SCENE=" + camera.scene.name);
+                report.AppendLine("CAMERA_CULLING_MASK=" + camera.cullingMask);
+                report.AppendLine("ENABLED_PREVIEW_RENDERERS=" + previewRenderers.Length);
+                report.AppendLine("RENDERER_LAYERS=" + string.Join(",",
+                    previewRenderers.Select(renderer => renderer.gameObject.layer).Distinct().OrderBy(layer => layer)));
+                Debug.Log("SHOUTER_M4_AUDIT_CAMERA scene=" + camera.scene.name +
+                    " enabledRenderers=" + previewRenderers.Length + " cullingMask=" + camera.cullingMask);
 
                 CreateLight(previewScene, "M4 Audit Key", new Vector3(1f, 2f, -2f), 1.15f, 1f);
                 CreateLight(previewScene, "M4 Audit Fill", new Vector3(-2f, 0.5f, -0.5f), 0.55f, 1f);
