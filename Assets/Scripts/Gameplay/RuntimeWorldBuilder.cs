@@ -279,7 +279,7 @@ namespace Shouter.Gameplay
             cameraObject.transform.SetParent(player.transform, false);
             cameraObject.transform.localPosition = new Vector3(0f, 1.57f, 0f);
             var camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 88f;
+            camera.fieldOfView = 70f;
             camera.clearFlags = CameraClearFlags.Skybox;
             camera.nearClipPlane = 0.055f;
             camera.farClipPlane = 550f;
