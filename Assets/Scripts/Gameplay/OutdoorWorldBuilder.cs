@@ -56,7 +56,7 @@ namespace Shouter.Gameplay
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = new Color(.36f,.37f,.34f);
-            RenderSettings.fogDensity = .00085f;
+            RenderSettings.fogDensity = .012f;
             RenderSettings.reflectionIntensity = .55f;
 
             var skyShader = Shader.Find("Skybox/Procedural");
