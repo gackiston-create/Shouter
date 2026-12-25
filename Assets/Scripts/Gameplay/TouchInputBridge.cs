@@ -38,17 +38,18 @@ namespace Shouter.Gameplay
             float groupH = reloadSize + gap + fireSize;
             float left = safe.xMax - margin - groupW;
             float top = Screen.height - safe.yMin - margin - groupH;
-            float secondaryStackH = secondaryH * 2f + gap;
+            float secondaryStackH = secondaryH * 3f + gap * 2f;
             float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             // Convert Unity's bottom-left touch coordinates to OnGUI's top-left space.
             Vector2 guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
             Rect sprint = new Rect(left, secondaryTop, secondaryW, secondaryH);
             Rect crouch = new Rect(left, secondaryTop + secondaryH + gap, secondaryW, secondaryH);
+            Rect ads = new Rect(left, secondaryTop + (secondaryH + gap) * 2f, secondaryW, secondaryH);
             Rect reload = new Rect(left + secondaryW + gap, top, reloadSize, reloadSize);
             Rect fire = new Rect(left + secondaryW + gap, top + reloadSize + gap, fireSize, fireSize);
             return sprint.Contains(guiPoint) || crouch.Contains(guiPoint) ||
-                   reload.Contains(guiPoint) || fire.Contains(guiPoint);
+                   ads.Contains(guiPoint) || reload.Contains(guiPoint) || fire.Contains(guiPoint);
         }
 
         private void Update()
