@@ -1,0 +1,45 @@
+# Decisions — Bodycam Master Prompt v7
+
+This file records implementation choices made under the autonomous rule in the sole specification, `bodycam_master_prompt_v7.md`. Earlier design prompts and previous project notes are not authoritative.
+
+## Project and repository
+
+- The accepted Unity editor remains **6000.3.31f1** and URP remains **17.3.0**. No editor upgrade or render-pipeline migration is permitted.
+- Development continues on the existing `main` branch. Each independently working source change is committed so it can be reverted.
+- The current CI-generated scene remains the build entry point until a dedicated Boot/Menu/Map scene flow can be introduced and verified.
+- The existing outdoor 1 km² layout is retained as the current world baseline. No path or cover positions are intentionally moved.
+- The v7 document says the supplied map must be kept. The supplied source map is not present in the accessible repository, so the existing generated world is retained rather than inventing a replacement layout.
+
+## Models and licensing
+
+- The user-provided M4 Carbine remains the source model. It is not replaced, redesigned, or rebuilt. Diagnostic work uses an instantiated copy and leaves the FBX source unchanged.
+- The supplied FBX is ASCII. The installed Blender 5.2.5 importer rejects ASCII FBX, so M4 mesh inspection and diagnostic rendering were moved to Unity's native FBX importer. No paid converter is used.
+- The model's caliber will not be assumed from its filename or earlier prototype settings. It remains unverified until bore diameter and magazine width can be measured.
+- One CC0 MakeHuman/3d-gen-TU generated tactical human is retained as the single shared character source. It is not duplicated as separate player/enemy designs. Its current runtime use is enemy-only; first-person full-body/arm use remains incomplete.
+- No new third-party art or audio is imported without a verified CC0/permissive licence. The user-supplied weapon is identified as user-provided; no new licence claim is made for it.
+
+## Rendering and camera
+
+- Android baseline target is 30 FPS; higher-quality devices may be set to 60 only after measurement.
+- Mobile build configuration uses Linear color space, IL2CPP, ARM64 release, Vulkan first and OpenGL ES 3 fallback. Development automation includes x86_64 to support the CI emulator.
+- URP is configured for HDR, 2× MSAA, 0.85 render scale, Forward+, SRP Batcher, 2048 main-light shadow map, two cascades, 30 m shadow distance, and up to four additional pixel lights per object.
+- Depth and opaque textures stay disabled unless a tested feature needs them.
+- Bodycam colour grading lives in the global Volume; lens distortion, chromatic aberration, vignette and grain are implemented in a single custom Full Screen Pass after post-processing. This prevents duplicating the same effects in URP post-processing.
+- The custom lens pass uses a deterministic generated 256×256 repeating noise texture, with a 30 Hz offset and a yaw-derived rolling-shutter term. Low/Medium/High lens values are held in a BodycamSettings ScriptableObject.
+- The M4 sight point is used for a basic ADS alignment; mobile ADS is presented as an explicit button and is excluded from look-touch ownership.
+
+## Gameplay and HUD
+
+- All prohibited centre reticles, crosshairs, hit markers and ammunition HUD readouts have been removed from the current HUD implementation.
+- Ammunition remains represented by weapon state/animation and controls, not on-screen numeric HUD.
+- The former per-shot SphereCollider-dependent impact primitive was replaced with a collider-free, pooled mesh effect after the Android runtime logged a missing SphereCollider class under stripping.
+- The existing touch implementation remains a legacy-input fallback. The Input System package is not currently installed; a migration will not be claimed as complete until its package, actions and device tests are present.
+- The existing CharacterController remains the movement primitive. Walk, sprint, crouch and basic acceleration values were moved toward v7 values, but measured 30/60 FPS parity is still required.
+
+## Audit and verification policy
+
+- Unity's imported M4 prefab is the audit source because that is the asset actually consumed by the game. Audit copies and preview scenes are transient; the original FBX is never modified.
+- Mesh boundary-edge counts from Unity index buffers are diagnostic indicators only: split UV/seam vertices can inflate open-edge counts and do not replace a Blender manifold review.
+- A build success is not a playable-performance pass. SwiftShader emulator timing is not treated as physical Android performance.
+- Requirements with no implementation or insufficient evidence are recorded as blocked in `BLOCKERS.md`; they are not labelled complete because code was written.
+- The final AAB and APK are separate deliverables. The existing CI workflow currently builds a development APK only; release ARM64 APK and AAB still need explicit build targets and verification.
