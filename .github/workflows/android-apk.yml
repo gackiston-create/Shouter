@@ -231,6 +231,36 @@ jobs:
           allowDirtyBuild: true
           customParameters: -logFile unity-release-editor.log -job-worker-count 2
 
+      - name: Audit release APK contents and ARM64-only payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          import zipfile
+          apk = "build/Shouter-Release.apk"
+          if not os.path.isfile(apk) or os.path.getsize(apk) < 1024 * 1024:
+              raise SystemExit("Release APK is missing or unexpectedly small.")
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              abis = sorted({name.split("/")[1] for name in names
+                             if name.startswith("lib/") and len(name.split("/")) > 2})
+              if abis != ["arm64-v8a"]:
+                  raise SystemExit(f"Unexpected native ABI payload: {abis}")
+              required = ("lib/arm64-v8a/libil2cpp.so", "lib/arm64-v8a/libunity.so")
+              for name in required:
+                  if name not in names:
+                      raise SystemExit(f"Required ARM64 runtime library missing: {name}")
+              forbidden = [name for name in names
+                           if "ShouterTestBridge" in name or name.startswith("lib/x86_64/")]
+              if forbidden:
+                  raise SystemExit(f"Unexpected test or non-ARM64 files in APK: {forbidden}")
+              print(f"SHOUTER_RELEASE_APK_BYTES={os.path.getsize(apk)}")
+              print(f"SHOUTER_RELEASE_APK_ABIS={abis}")
+              print(f"SHOUTER_RELEASE_APK_FILE_COUNT={len(names)}")
+              print("SHOUTER_RELEASE_APK_CONTENT_AUDIT=PASSED")
+          PY
+
       - name: Enable KVM for Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -274,7 +304,7 @@ jobs:
           retention-days: 7
 
       - name: Upload APK
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: Shouter-Android-APK
