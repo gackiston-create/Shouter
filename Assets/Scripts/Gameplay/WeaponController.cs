@@ -39,6 +39,7 @@ namespace Shouter.Gameplay
         private int magazine;
         private bool reloading;
         private bool fireRequested;
+        private bool aiming;
         private bool reloadRequested;
         private float shotNoise;
         private static Material sharedImpactMaterial;
@@ -54,6 +55,7 @@ namespace Shouter.Gameplay
         public int Magazine => magazine;
         public int ReserveAmmo => reserveAmmo;
         public bool IsReloading => reloading;
+        public bool IsAiming => aiming;
         public Vector3 CameraKick => cameraKick;
         public float WeaponMass => weaponMass;
 
@@ -78,6 +80,7 @@ namespace Shouter.Gameplay
             {
                 if (Input.GetMouseButton(0)) fireRequested = true;
                 if (Input.GetKeyDown(KeyCode.R)) reloadRequested = true;
+                aiming = Input.GetMouseButton(1);
             }
 
             if (reloadRequested) BeginReload();
@@ -123,7 +126,15 @@ namespace Shouter.Gameplay
             cameraKickVelocity *= Mathf.Exp(-8.5f * dt);
             cameraKick += cameraKickVelocity * dt;
 
-            weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f) + positionOffset;
+            Vector3 basePosition = new Vector3(0.235f, -0.205f, 0.43f);
+            if (aiming && m4CarbineAnimator && m4CarbineAnimator.AimPoint &&
+                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false))
+            {
+                Vector3 sightOffset = weaponRoot.InverseTransformPoint(m4CarbineAnimator.AimPoint.position);
+                basePosition.x -= sightOffset.x;
+                basePosition.y -= sightOffset.y;
+            }
+            weaponRoot.localPosition = basePosition + positionOffset;
             weaponRoot.localRotation = Quaternion.Euler(rotationOffset);
             aimDelta = Vector2.Lerp(aimDelta, Vector2.zero, 1f - Mathf.Exp(-8f * dt));
         }
@@ -135,6 +146,7 @@ namespace Shouter.Gameplay
 
         public void RequestFire() => fireRequested = true;
         public void RequestReload() => reloadRequested = true;
+        public void SetAimingInput(bool value) => aiming = value;
 
         private void BeginReload()
         {
