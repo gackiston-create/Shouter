@@ -42,6 +42,14 @@ This file records implementation choices made under the autonomous rule in the s
 - The current face treatment is a high-contrast checkerboard panel. Replace it with a fitted matte fabric balaclava and a restrained eye opening; no pixelated privacy mosaic will remain in the game asset.
 - The M4 diagnostic images are created during the Unity Editor build, but the existing character-review upload step runs before Unity. A separate post-Unity upload step is required before M4 diagnostic renders can be reviewed and accepted.
 
+## Character review — successful render budget, failed glove fit
+
+- Run `51776797197` completed all eight 384×512 turntable images plus the full-resolution 768×1024 front preview; the artifact contains all nine images and both diagnostic reports. This verifies the render-budget correction in B33.
+- Visual inspection of artifact `17844253707` shows the new eye-slit face covering has replaced the checkerboard, but both glove props remain detached. The report's `LeftHand`/`RightHand` anchor positions are ±0.7391 m on the horizontal axis, which does not match the visible palm locations.
+- Do not adjust those anchors by an arbitrary guessed offset. The next correction will derive each palm centre and extents from source mesh vertices weighted to the exact hand vertex group, transformed through the mesh object's world matrix. If the source mesh does not expose usable hand weights, the diagnostic report will state that explicitly rather than adding another floating prop.
+- The balaclava still needs a more convincing fabric surface; add low-amplitude textile normal/roughness variation only after the fit is stable.
+- This remains a source-art quality defect, not a Unity build or rendering defect.
+ 
 ## Audit and verification policy
 
 - Unity's imported M4 prefab is the audit source because that is the asset actually consumed by the game. Audit copies and preview scenes are transient; the original FBX is never modified.
