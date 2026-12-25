@@ -6,11 +6,11 @@ namespace Shouter.Gameplay
     public sealed class FirstPersonExplorer : MonoBehaviour
     {
         [Header("Locomotion")]
-        [SerializeField] private float walkSpeed = 1.55f;
-        [SerializeField] private float sprintSpeed = 4.4f;
-        [SerializeField] private float crouchSpeed = 0.9f;
-        [SerializeField] private float acceleration = 9.5f;
-        [SerializeField] private float deceleration = 14f;
+        [SerializeField] private float walkSpeed = 2.2f;
+        [SerializeField] private float sprintSpeed = 4.5f;
+        [SerializeField] private float crouchSpeed = 1.2f;
+        [SerializeField] private float acceleration = 8.8f;
+        [SerializeField] private float deceleration = 12.2f;
         [SerializeField] private float gravity = -22f;
         [SerializeField] private float standingHeight = 1.74f;
         [SerializeField] private float crouchedHeight = 1.18f;
@@ -110,11 +110,21 @@ namespace Shouter.Gameplay
             cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
                 ref cameraHeightVelocity, 0.12f);
 
-            Vector3 localInput = new Vector3(moveInput.x, 0f, moveInput.y);
+            Vector3 localInput = new Vector3(
+                moveInput.x * 0.85f,
+                0f,
+                moveInput.y < 0f ? moveInput.y * 0.75f : moveInput.y);
             Vector3 desiredVelocity = transform.TransformDirection(localInput);
-            float targetSpeed = crouchInput ? crouchSpeed : (sprintInput ? sprintSpeed : walkSpeed);
+            bool sprinting = sprintInput && !crouchInput && moveInput.y > 0.1f;
+            float targetSpeed = crouchInput ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
             desiredVelocity *= targetSpeed;
-            float response = moveInput.sqrMagnitude > 0.001f ? acceleration : deceleration;
+
+            float response = moveInput.sqrMagnitude > 0.001f
+                ? (sprinting ? sprintSpeed / 0.6f : acceleration)
+                : deceleration;
+            if (moveInput.sqrMagnitude <= 0.001f && planarVelocity.sqrMagnitude > 0.0001f &&
+                sprintInput && !crouchInput)
+                response = sprintSpeed / 0.4f;
             planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
 
             if (controller.isGrounded && verticalVelocity < 0f)
