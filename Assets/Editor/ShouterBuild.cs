@@ -26,6 +26,7 @@ namespace Shouter.Editor
             EnsureUniversalRenderPipeline();
             CleanupGeneratedAssets();
             ShouterM4CarbineSetup.BuildPrefab();
+            ShouterM4Audit.Run();
             RuntimeWorldBuilder.Build();
             const string operatorModel = "Assets/Characters/FieldOperator.fbx";
             if (File.Exists(operatorModel))
