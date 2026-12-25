@@ -111,3 +111,11 @@ This file records implementation choices made under the autonomous rule in the s
 - Unity's `Camera.scene` property is specifically supported for scenes created by `EditorSceneManager.NewPreviewScene` and makes the camera render only that scene's contents. Therefore the audit camera now assigns `camera.scene = previewScene` explicitly after moving its GameObject.
 - The PreviewScene itself is the isolation boundary; the audit camera culling mask is set to all layers so renderers on nested prefab child layers are not inadvertently excluded. Before rendering, the audit asserts the camera scene and logs enabled renderer count/layer IDs. Blank-capture validation remains strict.
 - B36 (invalid PreviewScene activation) is resolved; B38 (PreviewScene camera did not target scene contents) remains open until the new artifact passes image inspection.
+
+
+## 2026-12-25 — Mobile GLES fallback from Forward+ to Forward
+
+- Run `51791218674` built the game with 0 errors and 1 warning and passed M4 image generation. Android smoke reached app launch but never reached the TCP gameplay bridge. Logcat showed repeated URP/Lit GLSL link errors stating `Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)`; the screen was black. Shouter was not crashing: its PID existed and its Unity Activity remained resumed.
+- Change the mobile renderer data to `RenderingMode.Forward` as a measured compatibility fallback. This keeps the same Unity 6000.3 / URP 17.3 versions and retains per-pixel PBR/Lit materials. Keep the four additional-light cap in the first experiment to isolate the renderer-mode effect. Record explicit mode and additional-light diagnostics at build time.
+- Do not mark the Android runtime gate verified from the Editor build or M4 artifact. Require a fresh Android 15 smoke with no Lit shader link errors, a nonblack gameplay frame and successful combat bridge assertions. If Forward still exceeds the limit, reduce additional lights in a separate iteration.
+- The Pixel Launcher ANR persisted after two targeted Wait-button taps and SwiftShader also reported invalid colour-buffer binding. Treat it as a separate B40 follow-up, but first remove the game's GLES shader compile failure because it also makes the screen black.

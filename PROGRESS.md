@@ -187,3 +187,15 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | M4 render visibility | blocked (B38) | Unity created the prefab, suppressed one reticle submesh and created all six aliases. The first StandardRequest capture returned only clear colour: mean 0.0176, stddev 0.0051, foreground 0.0000. The camera GameObject had been moved into the PreviewScene but `Camera.scene` was not explicitly assigned, and its culling mask was restricted to the prefab root layer. The camera now explicitly targets PreviewScene, includes all layers, and logs enabled renderers/layers. |
 | APK and Android smoke | not reached | Unity build exited at the fail-fast blank-render check; no APK, M4 audit artifact or emulator run was produced. |
 
+
+
+## Android GLES renderer compatibility — run 51791218674
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| Unity Android automation build | verified | Unity 6000.3.31f1 / URP 17.3.0, 0 errors, 1 warning. Development APK 67,807,327 bytes; artifact 17852695035. This is not a release ARM64 APK/AAB. |
+| M4 audit render evidence | verified (visual audit only) | Artifact 17852201842: eight nonblank unique views, wireframe, UV layout, 19 mesh objects, 32,946 triangles, UV0 on all meshes and 0 counted non-manifold index edges. RightHand_IK at model origin and caliber remain open defects. |
+| Android runtime first frame | blocked (B39/B40) | Android step 23 failed before bridge. Logcat: 96 URP/Lit GLES fragment link errors with 261 active fragment uniforms; startup screenshot black. Shouter remained resumed/alive, but a Pixel Launcher ANR and SwiftShader colour-buffer errors were also present. Try the v7 Forward fallback on the next run. |
+| Android combat bridge | not reached | No ADB TCP forward; no movement/look/fire/reload assertions or video from this run. |
+| Physical phone acceptance | blocked (B03) | No physical Android device is attached; no phone FPS/thermals/touch comfort/haptics data. |
+

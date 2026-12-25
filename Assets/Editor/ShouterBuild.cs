@@ -121,9 +121,17 @@ namespace Shouter.Editor
             var activeRendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(rendererPath);
             if (!activeRendererData)
                 throw new InvalidOperationException("The generated URP renderer data asset could not be reloaded.");
-            activeRendererData.renderingMode = RenderingMode.ForwardPlus;
+            // The first Android GLES3 smoke run showed URP/Lit fragment variants
+            // exceeding the emulator's fragment-uniform limit in Forward+ mode.
+            // Use the documented Forward fallback for the mobile renderer profile;
+            // this preserves per-pixel PBR lighting while avoiding the clustered
+            // Forward+ light-list variant on low-limit GLES implementations.
+            activeRendererData.renderingMode = RenderingMode.Forward;
             EditorUtility.SetDirty(activeRendererData);
             EnsureBodycamLens(activeRendererData);
+            Debug.Log("SHOUTER_URP_MOBILE_RENDERING_MODE=Forward");
+            Debug.Log("SHOUTER_URP_ADDITIONAL_LIGHTS=maxPerObject:" +
+                pipeline.maxAdditionalLightsCount + " mode=PerPixel");
             Debug.Log("SHOUTER_RENDER_PIPELINE=URP asset=" + pipeline.name +
                 " renderer=" + pipeline.scriptableRenderer.GetType().Name);
         }

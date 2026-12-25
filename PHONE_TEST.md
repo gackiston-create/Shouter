@@ -43,3 +43,16 @@ Update this file with the exact new run/commit, smoke output, video, movement/ya
 - [ ] Capture full-match video, movement, turns, ADS, reload, fire, damage, treatment, pause/resume and screen-off/focus-loss handling.
 
 No physical-device measurements should be entered as passing until the phone has actually been tested.
+
+
+## Latest Android 15 run — 2026-12-25 (run 51791218674)
+
+- Source commit: `c0e90b84fbbb0b63220f4648ee8ab9228e8708be`.
+- Unity 6000.3.31f1 / URP 17.3.0 Android automation build: success, 0 errors / 1 warning.
+- Development APK: 67,807,327 bytes. CI artifact `Shouter-Android-APK` ID `17852695035`. This includes the x86_64 emulator architecture and is not the final ARM64 release package.
+- M4 inspection artifact: ID `17852201842`; eight unique nonblank views, visible wireframe and UV layout.
+- Emulator: Android API 35, Pixel 5 profile, x86_64, Google APIs, SwiftShader GLES renderer. The game launched and the Shouter PID/Unity Activity remained alive and top-resumed.
+- Smoke failed before bridge execution. Logcat contains 96 repeated `Universal Render Pipeline/Lit` GLSL link failures due to `GL_MAX_FRAGMENT_UNIFORM_VECTORS` being exceeded (active uniform count 261). The game screenshot was black. A Pixel Launcher “isn't responding” dialog remained after two accessibility Wait taps; SwiftShader also reported failed colour-buffer binding.
+- No ADB bridge forward, gameplay video, movement/yaw/fire/damage/reload assertions or runtime frame-rate result were produced.
+- Next test uses the same Unity/URP versions but switches mobile rendering mode from Forward+ to Forward. It must confirm no Lit shader link errors, a visible scene and full bridge assertions before this runtime gate can pass.
+- A physical Android phone remains unavailable; device FPS, thermals, battery, touch comfort and haptics are untested.
