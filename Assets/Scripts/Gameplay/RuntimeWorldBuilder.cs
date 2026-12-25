@@ -279,6 +279,7 @@ namespace Shouter.Gameplay
             cameraObject.AddComponent<AudioListener>();
             cameraObject.AddComponent<WeaponController>();
             cameraObject.AddComponent<BodycamCameraEffects>();
+            cameraObject.AddComponent<BodycamLensDriver>();
 
             player.AddComponent<FirstPersonExplorer>();
             player.AddComponent<PlayerVitals>();
