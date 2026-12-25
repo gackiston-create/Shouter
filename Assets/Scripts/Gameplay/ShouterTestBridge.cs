@@ -25,6 +25,8 @@ namespace Shouter.Gameplay
         private bool hasAutomationAimOverride;
         private bool automationAimOverride;
 
+        public bool HasAutomationAimOverride => hasAutomationAimOverride;
+
         [Serializable] private sealed class BridgeCommand
         {
             public string cmd;
@@ -67,13 +69,6 @@ namespace Shouter.Gameplay
             serverThread = new Thread(ServerLoop) { IsBackground = true, Name = "Shouter automation bridge" };
             serverThread.Start();
             Debug.Log("SHOUTER_AUTOMATION_BRIDGE_READY port=" + Port);
-        }
-
-        private void LateUpdate()
-        {
-            // Reapply explicit automation input after legacy OnGUI button handling.
-            if (hasAutomationAimOverride && weapon)
-                weapon.SetAimingInput(automationAimOverride);
         }
 
         private void Update()
