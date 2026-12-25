@@ -1,0 +1,216 @@
+#if UNITY_EDITOR
+using System;
+using System.IO;
+using System.Linq;
+using Shouter.Gameplay;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Shouter.Editor
+{
+    /// <summary>Imports the user-authored, modular M4 Carbine asset into Shouter URP.</summary>
+    public static class ShouterM4CarbineSetup
+    {
+        private const string ModelPath = "Assets/M4_Carbine/M4_Carbine.fbx";
+        private const string MaterialsPath = "Assets/M4_Carbine/GeneratedMaterials";
+        private const string PrefabPath = "Assets/Resources/M4_Carbine.prefab";
+
+        public static void BuildPrefab()
+        {
+            if (!File.Exists(ModelPath))
+            {
+                Debug.LogWarning("SHOUTER_M4_CARBINE_ASSET_MISSING path=" + ModelPath);
+                return;
+            }
+
+            var rp = GraphicsSettings.currentRenderPipeline;
+            if (rp != null && !rp.GetType().Name.Contains("Universal"))
+                throw new InvalidOperationException("The user M4 Carbine asset requires URP or Built-in rendering.");
+
+            Directory.CreateDirectory(MaterialsPath);
+            Directory.CreateDirectory("Assets/Resources");
+
+            bool urp = rp != null && rp.GetType().Name.Contains("Universal");
+            Material body = BuildLitMaterial("M_Body", "M4_Carbine_Body", urp);
+            Material parts = BuildLitMaterial("M_Parts", "M4_Carbine_Parts", urp);
+            Material attachments = BuildLitMaterial("M_Attachments", "M4_Carbine_Attachments", urp);
+            Material glass = BuildGlassMaterial(urp);
+            Material reticle = BuildReticleMaterial(urp);
+            Material[] materials = { body, parts, attachments, glass, reticle };
+
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
+            if (!model)
+                throw new InvalidOperationException("Unity did not import M4_Carbine.fbx as a model asset.");
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            try
+            {
+                foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    renderer.enabled = true;
+                    renderer.forceRenderingOff = false;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                    var sourceMaterials = renderer.sharedMaterials;
+                    var mapped = new Material[sourceMaterials.Length];
+                    for (int i = 0; i < sourceMaterials.Length; i++)
+                    {
+                        string sourceName = sourceMaterials[i] ? sourceMaterials[i].name : string.Empty;
+                        mapped[i] = materials.FirstOrDefault(m =>
+                            !string.IsNullOrEmpty(sourceName) &&
+                            sourceName.StartsWith(m.name, StringComparison.OrdinalIgnoreCase))
+                            ?? sourceMaterials[i];
+                    }
+                    renderer.sharedMaterials = mapped;
+                }
+
+                ValidateNode(instance.transform, "Magazine");
+                ValidateNode(instance.transform, "BoltCarrier");
+                ValidateNode(instance.transform, "ChargingHandle");
+                ValidateNode(instance.transform, "Muzzle_Point");
+                ValidateNode(instance.transform, "Eject_Point");
+                ValidateNode(instance.transform, "RightHand_IK");
+                ValidateNode(instance.transform, "LeftHand_IK");
+
+                int meshes = instance.GetComponentsInChildren<MeshRenderer>(true).Length;
+                if (meshes < 15)
+                    throw new InvalidOperationException("M4 Carbine imported fewer than 15 visible mesh parts: " + meshes);
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
+                if (!prefab)
+                    throw new InvalidOperationException("Unity failed to save the M4 Carbine Resources prefab.");
+
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
+                Debug.Log("SHOUTER_M4_CARBINE_IMPORTED source=" + ModelPath +
+                          " prefab=" + PrefabPath + " meshRenderers=" + meshes +
+                          " independentMagazine=true helperNodes=7");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(instance);
+            }
+        }
+
+        private static void ValidateNode(Transform root, string name)
+        {
+            if (!FindNode(root, name))
+                throw new InvalidOperationException("M4 Carbine FBX is missing required node: " + name);
+        }
+
+        private static Transform FindNode(Transform root, string name)
+        {
+            foreach (var child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == name) return child;
+            return null;
+        }
+
+        private static Texture2D LoadTexture(string name, bool normal, bool srgb, bool clamp = false)
+        {
+            string path = "Assets/M4_Carbine/Textures/" + name + ".png";
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (!importer)
+                throw new FileNotFoundException("M4 Carbine texture is missing or not importable.", path);
+
+            importer.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            importer.sRGBTexture = srgb;
+            importer.maxTextureSize = 2048;
+            importer.mipmapEnabled = true;
+            importer.anisoLevel = 8;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            if (clamp)
+            {
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.alphaIsTransparency = true;
+            }
+            importer.SaveAndReimport();
+
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            if (!texture) throw new InvalidOperationException("Unity failed to import texture: " + path);
+            return texture;
+        }
+
+        private static Material CreateMaterial(string name, string shaderName)
+        {
+            string path = MaterialsPath + "/" + name + ".mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader = Shader.Find(shaderName);
+            if (!shader) throw new InvalidOperationException("Required shader is unavailable: " + shaderName);
+
+            if (!material)
+            {
+                material = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else material.shader = shader;
+            return material;
+        }
+
+        private static Material BuildLitMaterial(string name, string prefix, bool urp)
+        {
+            var material = CreateMaterial(name,
+                urp ? "Universal Render Pipeline/Lit" : "Standard");
+            string baseProperty = urp ? "_BaseMap" : "_MainTex";
+            material.SetTexture(baseProperty, LoadTexture(prefix + "_BaseColor", false, true));
+            material.SetTexture("_BumpMap", LoadTexture(prefix + "_Normal", true, false));
+            material.SetTexture("_MetallicGlossMap", LoadTexture(prefix + "_MetallicSmoothness", false, false));
+            material.SetTexture("_OcclusionMap", LoadTexture(prefix + "_AO", false, false));
+            material.EnableKeyword("_NORMALMAP");
+            material.EnableKeyword(urp ? "_METALLICSPECGLOSSMAP" : "_METALLICGLOSSMAP");
+            material.EnableKeyword("_OCCLUSIONMAP");
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 1f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Material BuildGlassMaterial(bool urp)
+        {
+            var material = CreateMaterial("M_Glass",
+                urp ? "Universal Render Pipeline/Lit" : "Standard");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.renderQueue = (int)RenderQueue.Transparent;
+            material.SetColor(urp ? "_BaseColor" : "_Color", new Color(0.12f, 0.22f, 0.4f, 0.18f));
+            if (urp)
+            {
+                material.SetFloat("_Surface", 1f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetFloat("_Blend", 0f);
+            }
+            else
+            {
+                material.SetFloat("_Mode", 2f);
+                material.EnableKeyword("_ALPHABLEND_ON");
+            }
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.95f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static Material BuildReticleMaterial(bool urp)
+        {
+            var material = CreateMaterial("M_Reticle",
+                urp ? "Universal Render Pipeline/Unlit" : "Unlit/Transparent");
+            string baseProperty = urp ? "_BaseMap" : "_MainTex";
+            material.SetTexture(baseProperty, LoadTexture("M4_Carbine_Reticle", false, true, true));
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+            material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            material.SetInt("_ZWrite", 0);
+            material.renderQueue = (int)RenderQueue.Transparent;
+            if (urp)
+            {
+                material.SetFloat("_Surface", 1f);
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.SetFloat("_Blend", 0f);
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+    }
+}
+#endif
