@@ -17,7 +17,7 @@ namespace Shouter.Editor
 {
     public static class ShouterBuild
     {
-        public static void CreateFirstPlayableScene(bool enableAutomation = false)
+        public static void CreateFirstPlayableScene(bool enableAutomation = false, bool runM4Audit = true)
         {
             const string scenePath = "Assets/Scenes/FirstPlayable.unity";
             Directory.CreateDirectory("Assets/Scenes");
@@ -26,7 +26,8 @@ namespace Shouter.Editor
             EnsureUniversalRenderPipeline();
             CleanupGeneratedAssets();
             ShouterM4CarbineSetup.BuildPrefab();
-            ShouterM4Audit.Run();
+            if (runM4Audit)
+                ShouterM4Audit.Run();
             RuntimeWorldBuilder.Build();
             const string operatorModel = "Assets/Characters/FieldOperator.fbx";
             if (File.Exists(operatorModel))
@@ -403,19 +404,19 @@ namespace Shouter.Editor
             }
         }
 
-        public static void BuildAndroid() => BuildAndroidInternal(false, "Shouter.apk");
+        public static void BuildAndroid() => BuildAndroidInternal(false, "Shouter.apk", true);
 
-        public static void BuildAndroidAutomation() => BuildAndroidInternal(true, "Shouter.apk");
+        public static void BuildAndroidAutomation() => BuildAndroidInternal(true, "Shouter.apk", true);
 
-        public static void BuildAndroidRelease() => BuildAndroidInternal(false, "Shouter-Release.apk");
+        public static void BuildAndroidRelease() => BuildAndroidInternal(false, "Shouter-Release.apk", false);
 
-        private static void BuildAndroidInternal(bool enableAutomation, string apkFileName)
+        private static void BuildAndroidInternal(bool enableAutomation, string apkFileName, bool runM4Audit)
         {
             try
             {
                 Debug.Log("SHOUTER_BUILD_STAGE=START");
                 const string scenePath = "Assets/Scenes/FirstPlayable.unity";
-                CreateFirstPlayableScene(enableAutomation);
+                CreateFirstPlayableScene(enableAutomation, runM4Audit);
                 Debug.Log("SHOUTER_AUTOMATION_BUILD=" + enableAutomation);
 
                 Debug.Log("SHOUTER_BUILD_STAGE=CONFIGURE_ANDROID");
