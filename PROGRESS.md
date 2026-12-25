@@ -66,7 +66,7 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 9.2 Manifold/normal/overlap/UV and normal/AO bake gates | blocked (B12, B14) | No complete quality gate or bake review. |
 | 10.1 Preserve existing M4 shape and design | verified | User-supplied model remains the base asset and is not rebuilt. |
 | 10.2 M4 geometry, moving parts, sockets, UV and PBR upgrade | in progress | Current model has procedural part animation and helper nodes; Unity audit has been authored but CI/artifacts pending; no verified bake or quality score. |
-| 11.1 One CC0 Humanoid 1.80 m, clothing, rig, LODs, first-person arms | blocked (B05, B06, B14, B32) | Current CI review: 40,612 triangles, 1.778 m, 65-bone game rig, 46 mesh objects and seven locomotion clips; however the glove props visibly float away from both hands and the checkerboard face panel is not a balaclava. It fails the visual gate. No player use/FP arms, LOD or deformation gate. Artifact 17843910771. |
+| 11.1 One CC0 Humanoid 1.80 m, clothing, rig, LODs, first-person arms | blocked (B05, B06, B14, B32) | Current CI review artifact 17844253707: 40,612 triangles, 1.778 m, 65-bone game rig, 46 mesh objects and seven locomotion clips. The face covering now has an eye opening, but the glove props remain detached. No player-body/first-person arms, LOD or deformation gate. |
 | 12.1 Caliber-based live rounds/casings and ejection | blocked (B11, B20) | Caliber unverified; no full cartridge or casing system. |
 | 13.1 First-person clips | blocked (B13) | Limited procedural gun parts only. |
 | 13.2 Character locomotion, combat, hit/death and medical clips | blocked (B14) | Only a small locomotion set generated. |
@@ -131,11 +131,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 | Requirement | Status | Evidence / next gate |
 |---|---|---|
-| Character visual gate B32: face covering and glove placement | in progress | Run 51775159850 executed the revised Blender script but timed out after 10 minutes during the full-resolution turntable: the full-resolution preview completed and seven of eight views were saved in the runner log; no artifact was uploaded. The next run renders the eight review views at 50% while preserving the 768×1024 preview, and uploads partial output even on failure. Visual review is still required. |
+| Character visual gate B32: face covering and glove placement | blocked (B32) | New artifact 17844253707: checkerboard panel is replaced by a dark face covering with an eye opening, but both glove props still float outside the hands. Blender's report records palm anchors at X=±0.7391 m, inconsistent with the visible hand mesh. Recalculate glove centres from hand-weighted mesh vertices and repeat the eight-view review. |
 | M4 optical reticle prohibition | in progress | Prefab setup now suppresses reticle-named mesh objects and material submeshes; Unity log records the suppressed count. Verify the count and inspect a current in-game screenshot. |
 | M4 audit evidence retention | in progress | Workflow now uploads the Unity audit report, turntable images, wireframe and UV layout after editor build. Verify artifact contents. |
 
-| Blender review render performance B33 | in progress | Run 51775159850 timed out at 10 minutes after rendering seven of eight 768×1024 views. Latest iteration 80c815cf keeps the full-resolution preview, renders the turntable at 50%, lowers Eevee samples to 24/8 and fixes balaclava face winding; run 51776797197 is testing it. |
+| Blender review render performance B33 | verified | Run 51776797197 (commit 80c815cf) generated the 768×1024 hero preview and all eight 384×512 turntable views in artifact 17844253707, with both reports present. This closes the CI render-timeout issue only; it does not pass the character visual gate B32. |
 
 ## Build/evidence history
 
