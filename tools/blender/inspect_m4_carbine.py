@@ -171,19 +171,34 @@ scene.camera = wire_camera
 scene.render.filepath = os.path.join(OUTPUT_DIR, "M4-Carbine-Wireframe.png")
 bpy.ops.render.render(write_still=True)
 
-# Export all UV islands to a separate image for seam and packing review.
+# Join copies of every UV-bearing mesh for one complete, non-destructive atlas review.
 for obj in bpy.context.selected_objects:
     obj.select_set(False)
-for obj in mesh_objects:
-    obj.hide_render = False
-    obj.select_set(True)
-bpy.context.view_layer.objects.active = mesh_objects[0]
-scene.tool_settings.uv_select_mode = "FACE"
-uv_path = os.path.join(OUTPUT_DIR, "M4-Carbine-UV-Layout.png")
-bpy.ops.object.mode_set(mode="EDIT")
-bpy.ops.mesh.select_all(action="SELECT")
-bpy.ops.uv.export_layout(filepath=uv_path, size=(2048, 2048), opacity=0.85)
-bpy.ops.object.mode_set(mode="OBJECT")
+uv_objects = []
+for source in mesh_objects:
+    if not source.data.uv_layers:
+        continue
+    copy = source.copy()
+    copy.data = source.data.copy()
+    copy.name = "AUDIT_UV_" + source.name
+    copy.hide_render = True
+    scene.collection.objects.link(copy)
+    copy.select_set(True)
+    uv_objects.append(copy)
+
+if uv_objects:
+    bpy.context.view_layer.objects.active = uv_objects[0]
+    bpy.ops.object.join()
+    uv_object = bpy.context.object
+    uv_object.name = "AUDIT_COMBINED_M4_UV"
+    scene.tool_settings.uv_select_mode = "FACE"
+    uv_path = os.path.join(OUTPUT_DIR, "M4-Carbine-UV-Layout.png")
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.export_layout(filepath=uv_path, size=(2048, 2048), opacity=0.85)
+    bpy.ops.object.mode_set(mode="OBJECT")
+else:
+    raise RuntimeError("The user M4 Carbine has no UV-mapped mesh objects")
 
 # Inspect named mechanisms and helper sockets without changing the model.
 all_names = {obj.name for obj in scene.objects}
