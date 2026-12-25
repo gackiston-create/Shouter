@@ -18,6 +18,7 @@ namespace Shouter.Gameplay
         private GUIStyle button;
         private GUIStyle fireButton;
         private GUIStyle reloadButton;
+        private GUIStyle centered;
         private bool crouchToggle;
 
         private void Awake()
@@ -80,11 +81,7 @@ namespace Shouter.Gameplay
             DrawRect(new Rect(Screen.width - 7f * scale, 0, 7f * scale, Screen.height), new Color(0f, 0f, 0f, 0.42f));
 
             DrawRecordingIndicator(scale);
-            DrawCameraInfo(scale);
-            DrawReticle(scale);
             DrawObjective(scale);
-            DrawMovementState(scale);
-            DrawWeaponStatus(scale);
             DrawPlayerHealth(scale);
 
             if (Application.isMobilePlatform)
@@ -110,6 +107,7 @@ namespace Shouter.Gameplay
                 fontSize = Mathf.RoundToInt(11f * scale),
                 fontStyle = FontStyle.Normal
             };
+            centered = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
             button = new GUIStyle(GUI.skin.button)
             {
                 fontSize = Mathf.RoundToInt(13f * scale),
@@ -220,72 +218,21 @@ namespace Shouter.Gameplay
             GUI.DrawTexture(new Rect(25f * scale, 24f * scale, dot, dot), recDot);
             GUI.color = previous;
             GUI.Label(new Rect(41f * scale, 17f * scale, 115f * scale, 24f * scale), "REC", label);
-            GUI.Label(new Rect(25f * scale, 42f * scale, 180f * scale, 20f * scale),
-                "BODYCAM  /  LIVE FEED", small);
-        }
-
-        private void DrawCameraInfo(float scale)
-        {
-            float right = Screen.width - 26f * scale;
-            GUI.Label(new Rect(right - 150f * scale, 18f * scale, 150f * scale, 22f * scale),
-                "CAM 01   •   1080P", small);
-            GUI.Label(new Rect(right - 150f * scale, 38f * scale, 150f * scale, 20f * scale),
-                FormatClock(Time.timeSinceLevelLoad) + "   |   BAT  " + BatteryLevel(), small);
-            DrawRect(new Rect(right - 28f * scale, 25f * scale, 21f * scale, 10f * scale),
-                new Color(0.78f, 0.86f, 0.88f, 0.8f));
-            DrawRect(new Rect(right - 25f * scale, 27f * scale, 15f * scale, 6f * scale),
-                new Color(0.22f, 0.82f, 0.55f, 0.95f));
-        }
-
-        private void DrawReticle(float scale)
-        {
-            float cx = Screen.width * 0.5f;
-            float cy = Screen.height * 0.5f;
-            Color color = explorer.HasFocus
-                ? new Color(0.35f, 0.92f, 1f, 0.95f)
-                : new Color(0.92f, 0.96f, 0.98f, 0.78f);
-            DrawRect(new Rect(cx - 8f * scale, cy - 0.7f * scale, 5f * scale, 1.4f * scale), color);
-            DrawRect(new Rect(cx + 3f * scale, cy - 0.7f * scale, 5f * scale, 1.4f * scale), color);
-            DrawRect(new Rect(cx - 0.7f * scale, cy - 8f * scale, 1.4f * scale, 5f * scale), color);
-            DrawRect(new Rect(cx - 0.7f * scale, cy + 3f * scale, 1.4f * scale, 5f * scale), color);
-            DrawRect(new Rect(cx - 1f * scale, cy - 1f * scale, 2f * scale, 2f * scale), color);
+            GUI.Label(new Rect(25f * scale, 42f * scale, 260f * scale, 20f * scale),
+                "UNIT 01  |  " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), small);
         }
 
         private void DrawObjective(float scale)
         {
-            float y = Application.isMobilePlatform ? 72f * scale : Screen.height - 65f * scale;
-            string targetState = !hostile ? "NO HOSTILE CONTACT" :
-                hostile.IsDefeated ? "TARGET NEUTRALIZED" : "HOSTILE CONTACT  /  ACTIVE";
+            float center = Screen.width * 0.5f;
+            int enemiesLeft = hostile && !hostile.IsDefeated ? 1 : 0;
+            string targetState = enemiesLeft == 0 ? "AREA CLEAR" : "HOSTILE CONTACT";
 
-            GUI.Label(new Rect(25f * scale, y, 340f * scale, 22f * scale),
-                "MISSION  /  NEUTRALIZE FIELD OPERATOR", small);
-            GUI.Label(new Rect(25f * scale, y + 20f * scale, 340f * scale, 25f * scale),
-                targetState, label);
-            GUI.Label(new Rect(25f * scale, y + 43f * scale, 300f * scale, 18f * scale),
-                "OPTIONAL SCAN   " + explorer.ScannedCount.ToString("00") + " / " +
-                explorer.TotalTargets.ToString("00"), small);
-        }
-
-        private void DrawMovementState(float scale)
-        {
-            string state = explorer.IsCrouching ? "LOW PROFILE" :
-                explorer.IsSprinting ? "MOVE  /  FAST" :
-                explorer.IsMoving ? "MOVE  /  WALK" : "STANDING BY";
-            float y = Application.isMobilePlatform ? 90f * scale : Screen.height - 54f * scale;
-            GUI.Label(new Rect(Screen.width - 205f * scale, y, 180f * scale, 24f * scale), state, small);
-        }
-
-        private void DrawWeaponStatus(float scale)
-        {
-            if (!weapon) return;
-            // Keep ammunition in the top-center information lane. On compact
-            // landscape screens the lower-center lane can intersect the thumb controls.
-            float x = Application.isMobilePlatform
-                ? Screen.width * 0.5f - 82.5f * scale
-                : Screen.width - 190f * scale;
-            float y = Application.isMobilePlatform ? 18f * scale : Screen.height - 56f * scale;
-            string state = weapon.IsReloading ? "RELOADING" : weapon.Magazine.ToString("00") + "  /  " + weapon.ReserveAmmo.ToString("000");
-            GUI.Label(new Rect(x, y, 165f * scale, 25f * scale), "5.56  |  " + state, label);
+            GUI.Label(new Rect(center - 220f * scale, 14f * scale, 440f * scale, 24f * scale),
+                "NEUTRALIZE FIELD OPERATOR", centered);
+            GUI.Label(new Rect(center - 220f * scale, 36f * scale, 440f * scale, 22f * scale),
+                targetState + "  |  ENEMIES " + enemiesLeft.ToString("00") +
+                "  |  " + FormatClock(Time.timeSinceLevelLoad), centered);
         }
 
         private void DrawPlayerHealth(float scale)
@@ -296,16 +243,9 @@ namespace Shouter.Gameplay
             float right = Screen.width - 26f * scale;
             float x = right - 150f * scale;
             float y = 62f * scale;
-            float ratio = vitals.MaximumHealth > 0f ? vitals.Health / vitals.MaximumHealth : 0f;
-            Color fill = ratio > 0.55f ? new Color(0.2f, 0.78f, 0.55f, 0.92f) :
-                ratio > 0.25f ? new Color(0.95f, 0.62f, 0.16f, 0.95f) :
-                new Color(0.92f, 0.16f, 0.12f, 0.96f);
 
-            GUI.Label(new Rect(x, y, 150f * scale, 18f * scale),
-                vitals.IsDown ? "OPERATOR DOWN" : "VITALS  " + Mathf.CeilToInt(vitals.Health) + "%", small);
-            DrawRect(new Rect(x, y + 18f * scale, 128f * scale, 5f * scale),
-                new Color(0f, 0f, 0f, 0.7f));
-            DrawRect(new Rect(x, y + 18f * scale, 128f * scale * ratio, 5f * scale), fill);
+            GUI.Label(new Rect(x, y, 150f * scale, 22f * scale),
+                vitals.IsDown ? "OPERATOR DOWN" : "HP  " + Mathf.CeilToInt(vitals.Health) + "%", small);
         }
 
         private void DrawTouchButtons(float scale)
@@ -387,10 +327,5 @@ namespace Shouter.Gameplay
             return (whole / 60).ToString("00") + ":" + (whole % 60).ToString("00");
         }
 
-        private static string BatteryLevel()
-        {
-            if (SystemInfo.batteryLevel < 0f) return "EXT";
-            return Mathf.RoundToInt(SystemInfo.batteryLevel * 100f) + "%";
-        }
     }
 }
