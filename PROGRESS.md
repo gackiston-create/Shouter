@@ -1,0 +1,135 @@
+# Progress — Bodycam Master Prompt v7
+
+Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger is intentionally granular. "Verified" always requires a concrete log, artifact, device observation, or test result. Code presence by itself is not runtime verification.
+
+## Phase 1 — Audit, repository, architecture and TestDriver
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 0.1–0.5 Autonomous rules, source control, no paid assets, preserve map/gun, forbidden HUD elements | verified | v7 rules are adopted in DECISIONS.md; source M4 is kept; current HUD reticle and ammunition readouts removed in commit e178032. |
+| 0.6 Keep the original map layout | blocked (B01) | Source map is not in the repository; generated 1 km² world is retained without deliberate path/cover relocation. |
+| 0.7 No reticle/crosshair/hit marker/ammo HUD | in progress | HUD source was edited in e178032; a post-edit screenshot and automated visual check are still required. |
+| 0.8 No Unity/editor or render-pipeline upgrade | verified | Unity 6000.3.31f1 and URP 17.3.0 are unchanged. |
+| 0.9 Licensing and no purchases | in progress | CC0/MIT human generation sources are recorded; final credit inventory and review still required. |
+| 0.10 Git commits per feature | verified | Source changes committed individually on main. |
+| 0.11–0.12 Progress and tunables | in progress | This ledger and DECISIONS/BLOCKERS are created. BodycamSettings exists; required weapon/ammo/surface/AI/mode tunables remain missing. |
+| 1.1 Unity and URP versions | verified | ProjectVersion.txt = 6000.3.31f1; Packages/manifest.json = URP 17.3.0. |
+| 1.2 URP asset/renderer, volume, camera, lighting settings | in progress | Settings are generated in ShouterBuild; latest generated asset has not yet passed a post-change Unity build. |
+| 1.3 Existing gun structure, meshes, UVs, textures, scale, moving parts | in progress | User model retained. Unity-native audit and render output implemented; latest full CI run is pending. Caliber is intentionally unverified. |
+| 1.4 Existing map mesh/material/UV/collider state | blocked (B01) | Original map asset absent. Generated outdoor map source is available but is not the supplied map. |
+| 1.5 Existing scripts inventory and keep/replace | verified | Gameplay, HUD, weapon, player, world builder, AI and editor build scripts were reviewed; details are recorded in PLAN.md/BLOCKERS.md. |
+| 1.6 "Before" screenshot and 8-angle/wireframe/UV renders | in progress | Unity editor audit writes artifacts; not yet confirmed by a successful CI build/upload. |
+| 2.1 Folder/assembly architecture | blocked (B07) | Required assembly definitions and complete prescribed folder split are absent. |
+| 2.2 Explicit player/weapon/AI state machines | blocked (B07) | Current systems are not v7 state machines. |
+| 2.3 IDamageable, ISurface, ISoundListener, events | blocked (B07) | Required interfaces/event-driven boundaries are absent. |
+| 2.4 WeaponData, AmmoData, SurfaceData, AIProfile, BodycamSettings, ModeData | blocked (B07) | Only BodycamSettings has been added; remaining data assets/interfaces are absent. |
+| 2.5 Boot scene/services/pools/shader warmup | blocked (B07) | The project still generates a single playable scene; dedicated Boot flow is absent. |
+| 29 TestDriver baseline | in progress | Existing development TCP bridge and prior emulator regression exist; current modifications require a new CI run and broader scenarios. |
+
+## Phase 2 — Player, controls, HUD, camera, movement
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 3.1 Linear, IL2CPP, ARM64 release, Vulkan then GLES3 | in progress | ShouterBuild configuration updated; a post-change Unity build is pending. Development automation retains x86_64 for CI. |
+| 3.2 Forward+, HDR, MSAA2, scale .85, shadows, additional lights, depth/opaque off, SRP Batcher | in progress | ShouterBuild config updated; compile/runtime verification pending. |
+| 3.3 Mobile 30/60 target profiles | in progress | 30 FPS default added; no device-specific High/60 profile benchmarked. |
+| 5.1 Chest-mounted body rig/camera hierarchy | blocked (B05) | Camera remains on the Player root; no body chest-bone mount. |
+| 5.2 Decoupled aim dead zones, spring follow, breathing, foot contacts, strafe/landing | blocked (B10) | Basic sway/bob exists but not the specified spring/foot-contact model. |
+| 5.3 ADS SightAlign/FOV, lean, crouch mount, wall collision | in progress | M4 AimPoint basic alignment and 60° ADS FOV/mobile button added; not yet tested and lean/wall-check are absent. |
+| 5.4 Death camera fall and REC STOPPED | blocked (B10) | Not implemented. |
+| 6.1 Full single character body, visible legs/feet/shadow | blocked (B05) | No player body. |
+| 6.2 Walk/sprint/crouch speeds and response curves | in progress | Speed constants/strafe/backward factors and sprint start/stop response adjusted; 30/60 parity not tested. |
+| 6.3 Weapon 6-DOF spring and inertia | in progress | Existing damped weapon motion remains; it is not verified against the specified spring/mass values. |
+| 6.4 Caliber recoil impulse propagation through arms to chest | blocked (B06, B11, B17) | No FP arm rig, no verified caliber, and no calibrated 30/60 slow-motion tests. |
+| 7.1 Input System, 5-touch ownership, joystick/fire-look controls, DPI scaling, gyro | blocked (B08) | Current input uses legacy touch APIs and only movement/look ownership. |
+| 7.2 Complete control set | in progress | Basic move/look/fire/reload/sprint/crouch/ADS only; left fire, lean, heal radial, interact and pause absent. |
+| 7.3 HUD layout editor, profiles, undo, snap, test range, JSON save | blocked (B09) | No layout editor or profile persistence. |
+| 8.1 Exact HUD elements | in progress | REC, timestamp/unit, objective/count/timer, health value and touch buttons exist; body silhouette/status icons and exact type sizes absent. Reticle and ammo readouts removed in e178032, awaiting screenshot verification. |
+| 8.2 Typography, colors, custom icons, safe area, touch-target accessibility | blocked (B09) | OnGUI styles are not the required professional TMP/SDF/SVG design system. |
+| 8.3 Splash/menu/mode/loading/HUD/pause/settings/results/tutorial screens | blocked (B09, B25) | Only the in-game prototype HUD exists. |
+| 8.4 16:9 and 20:9 screen review | blocked (B30) | No current screenshot matrix. |
+
+## Phase 3 — Lens shader and Volume
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 4.1 Color-only global Volume and Neutral/ACES comparison | in progress | Volume changed to Neutral, Contrast +14, Saturation -18, Exposure 0, Temp -4, Bloom 1.1/.5/.65; runtime comparison not tested. |
+| 4.2 Single custom full-screen lens pass after post-processing with color fetch | in progress | Shader, renderer feature, neutral blood texture, 256 noise and driver committed; Unity shader compile and Android render still pending. |
+| 4.3 Blue-noise settings, 30 Hz offset and rolling-shutter roll | in progress | Generated noise and driver committed; no successful render evidence yet. |
+| 4.4 BodycamSettings Low/Medium/High presets | in progress | ScriptableObject created; no runtime settings UI/save flow yet. |
+
+## Phase 4 — Vertical slice: weapon, arms, fire, reload, sound, map corner
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 9.1 Reference/dimension sheet and blockout/high-poly/low-poly process | blocked (B12) | M4 source audit is pending. Character source dimension sheet and complete modelling contact sheets absent. |
+| 9.2 Manifold/normal/overlap/UV and normal/AO bake gates | blocked (B12, B14) | No complete quality gate or bake review. |
+| 10.1 Preserve existing M4 shape and design | verified | User-supplied model remains the base asset and is not rebuilt. |
+| 10.2 M4 geometry, moving parts, sockets, UV and PBR upgrade | in progress | Current model has procedural part animation and helper nodes; Unity audit has been authored but CI/artifacts pending; no verified bake or quality score. |
+| 11.1 One CC0 Humanoid 1.80 m, clothing, rig, LODs, first-person arms | blocked (B05, B06, B14) | Enemy model pipeline exists, but player use/FP arms, detailed gear, LOD and deformation gate are absent. |
+| 12.1 Caliber-based live rounds/casings and ejection | blocked (B11, B20) | Caliber unverified; no full cartridge or casing system. |
+| 13.1 First-person clips | blocked (B13) | Limited procedural gun parts only. |
+| 13.2 Character locomotion, combat, hit/death and medical clips | blocked (B14) | Only a small locomotion set generated. |
+| 13.3 Animator layers, foot IK and support-hand IK | blocked (B06, B14) | Not implemented. |
+| 14.1 Motion chain, contact-gap, IK and foot-slide numerical gates | blocked (B06, B14) | No skinned FP arms or per-frame animation test harness. |
+
+## Phase 5 — Ballistics, effects, wounds, health, medicine
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 17 bodycam gunplay tuning for touch, damage, recoil, spread, ADS, aim friction | blocked (B11, B17) | Existing simple combat does not match v7 values and has no verified caliber. |
+| 18 stress model and modular reload mistakes | blocked (B18) | Absent. |
+| 19 muzzle-origin projectile ballistics, drag, gravity, penetration, ricochet | blocked (B19) | Player fire remains camera-origin hitscan. |
+| 20 flash/smoke/casings/decals/impact VFX | in progress | Collider-free pooled mesh impact fix committed in 660bacb; rest of system absent and fix awaits post-change emulator logcat. |
+| 21 wound events, blood VFX/decals/masks/pools, body reactions and settings | blocked (B21) | Entire system absent. |
+| 22 player speeds/stamina/stance/doors/vault | in progress | Speeds and crouch are partially tuned; stamina/doors/vault/sprint cancel rules absent. |
+| 23 body-part health, bleed, fracture, pain and medical inventory | blocked (B23) | Only scalar health exists. |
+
+## Phase 6 — Character and animation
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 11 character modelling/rig/texture/LOD gates | blocked (B14) | Generator pipeline exists, full character acceptance is not met. |
+| 13 all first-person and full-body animation clips | blocked (B13, B14) | Not authored/verified. |
+| 14 contact, timing, IK, foot-sliding and interruption review | blocked (B06, B14) | No complete animation review artifacts. |
+
+## Phase 7 — Map and lighting
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 15 preserve supplied map, PBR upgrade, detail, decals, LOD/occlusion/surface data | blocked (B01, B15) | Source map missing; only a basic procedural outdoor environment exists. PBR runtime generation is pending build validation. |
+| 16 baked light, APV/probes, reflections, exposure, fog, dust and shafts | blocked (B16) | Only simple dynamic lighting, fog and dust exist; no baked-light pipeline. |
+
+## Phase 8 — Enemies and AI
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 24 NavMesh, cover sampling/scoring, sight/hearing, state machine, team tactics, up to 6 active | blocked (B24) | One basic waypoint/chase/shoot enemy only. |
+| 17 difficulty calibration: 20 matches each / win rates | blocked (B24, B29) | Match simulation and calibration suite absent. |
+
+## Phase 9 — Modes, flow, settings and tutorial
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 25 Range mode with 8 static/4 moving targets | blocked (B25) | Absent. |
+| 25 Elimination mode with 6 enemies and one life | blocked (B25) | Current scene has only one prototype enemy. |
+| 25 Survival waves, breaks, restock | blocked (B25) | Absent. |
+| 25 menu, settings, save, result/restart, best result, tutorial and auto quality | blocked (B25, B09) | Absent. |
+
+## Phase 10 — Sound, optimization, packages, QA and final polish
+
+| v7 requirement | Status | Evidence / blocker |
+|---|---|---|
+| 26 multi-layer gun/footstep/impact audio and body-mic mixer | blocked (B26) | Only simple generated gunshot/reload clips exist. |
+| 27 performance budgets, pooling, culling, SRP batching and 15-minute stability | in progress | SRP Batcher configured and impact pooling added; all measured budgets still untested. |
+| 28 under-200MB AAB, optimized assets, top-20 Build Report, release stripping and Play Delivery if needed | blocked (B28) | Workflow currently builds development APK only; no AAB/Release artifact or full asset report. |
+| 29 emulator interactive TestDriver and full scenario suite | in progress | Limited bridge exists and old smoke passed; current changes need a new build/run and the full scenario API is incomplete. |
+| 30 EditMode/PlayMode tests, full match/restart, clipping/vision/touch/screen/animation review | blocked (B30) | No full QA suite. |
+| 31 all modes playable end-to-end, no errors, all budgets and deliverables | blocked (B31) | Too many critical systems and release artefacts remain unverified. |
+
+## Build/evidence history
+
+- Earlier baseline Android smoke workflow run: `51765816562` (success); the corresponding emulator capture was 34 frames over 15.467 seconds (~2.20 FPS) using SwiftShader software rendering. It is not a physical-device performance measurement.
+- That old run verified limited movement (4.133 m), camera pitch movement (2.94°), 5 fired rounds, enemy defeat, reload from 25 to 30 and reserve from 120 to 115. Horizontal yaw, ADS, hands/IK and the current source edits were not verified by that run.
+- Run `51771831274` failed before Unity because Blender 5.2.5 does not import the provided ASCII FBX. Audit now uses Unity's importer; a successful CI build/artifact is still required.
+- Current build after the Unity-native M4 audit and current source changes: pending at time of this ledger entry. Update this section with exact run, commit, job, APK, smoke, and screenshot evidence before final acceptance.
