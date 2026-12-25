@@ -444,6 +444,13 @@ namespace Shouter.Editor
             var cameraEffects = UnityEngine.Object.FindFirstObjectByType<BodycamCameraEffects>();
             var weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
             var vitals = UnityEngine.Object.FindFirstObjectByType<PlayerVitals>();
+            if (File.Exists("Assets/M4_Carbine/M4_Carbine.fbx"))
+            {
+                var userWeaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/M4_Carbine.prefab");
+                if (!userWeaponPrefab)
+                    throw new InvalidOperationException("User M4 Carbine FBX exists but the Resources prefab was not built.");
+                Debug.Log("SHOUTER_USER_M4_CARBINE_RESOURCE_VALIDATED");
+            }
             var volume = UnityEngine.Object.FindFirstObjectByType<Volume>();
             var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
 

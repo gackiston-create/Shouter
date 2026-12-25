@@ -23,6 +23,9 @@ namespace Shouter.Gameplay
         private Transform boltRelease;
         private Transform ejectPoint;
         private Transform muzzlePoint;
+        private Transform aimPoint;
+        private Transform rightHandIk;
+        private Transform leftHandIk;
         private GameObject magazineTemplate;
 
         private Vector3 magazineHomePosition;
@@ -48,6 +51,9 @@ namespace Shouter.Gameplay
 
         public Transform Muzzle => muzzlePoint;
         public Transform EjectPoint => ejectPoint;
+        public Transform AimPoint => aimPoint;
+        public Transform RightHandIK => rightHandIk;
+        public Transform LeftHandIK => leftHandIk;
         public bool IsReloading => reloadRunning;
 
         private void Awake()
@@ -59,7 +65,9 @@ namespace Shouter.Gameplay
         {
             magazine = FindPart("Magazine");
             magazineParent = magazine ? magazine.parent : transform;
-            magazineHomePosition = magazine ? magazine.localPosition : Vector3.zero;
+            var magazineSocket = FindPart("Magazine_Socket");
+            magazineHomePosition = magazineSocket ? magazineSocket.localPosition :
+                magazine ? magazine.localPosition : Vector3.zero;
             magazineHomeRotation = magazine ? magazine.localRotation : Quaternion.identity;
 
             boltCarrier = FindPart("BoltCarrier");
@@ -77,6 +85,9 @@ namespace Shouter.Gameplay
 
             ejectPoint = FindPart("Eject_Point");
             muzzlePoint = FindPart("SuppressorMuzzle_Point") ?? FindPart("Muzzle_Point");
+            aimPoint = FindPart("Aim_Point");
+            rightHandIk = FindPart("RightHand_IK");
+            leftHandIk = FindPart("LeftHand_IK");
 
             if (magazine && !magazineTemplate)
             {
@@ -120,6 +131,8 @@ namespace Shouter.Gameplay
             magazineRemoved = false;
             magazineInserted = false;
             fireElapsed = -1f;
+            if (trigger) trigger.localRotation = triggerHomeRotation;
+            if (boltCarrier) boltCarrier.localPosition = boltHomePosition;
         }
 
         private void UpdateFireAnimation()
@@ -155,7 +168,7 @@ namespace Shouter.Gameplay
             {
                 float press = WindowPulse(t, 0.015f, 0.105f);
                 magazineRelease.localPosition =
-                    magazineReleaseHomePosition + Vector3.left * (MagazineReleaseDistance * press);
+                    magazineReleaseHomePosition + Vector3.right * (MagazineReleaseDistance * press);
             }
 
             if (!magazineRemoved && t >= 0.19f)

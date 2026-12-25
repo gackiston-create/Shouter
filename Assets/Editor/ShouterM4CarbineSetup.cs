@@ -28,6 +28,35 @@ namespace Shouter.Editor
             if (rp != null && !rp.GetType().Name.Contains("Universal"))
                 throw new InvalidOperationException("The user M4 Carbine asset requires URP or Built-in rendering.");
 
+            var modelImporter = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+            if (modelImporter == null)
+                throw new InvalidOperationException("Unity could not create an FBX ModelImporter for the user rifle.");
+            bool importerChanged = false;
+            if (!modelImporter.useFileScale)
+            {
+                modelImporter.useFileScale = true;
+                importerChanged = true;
+            }
+            if (!modelImporter.preserveHierarchy)
+            {
+                modelImporter.preserveHierarchy = true;
+                importerChanged = true;
+            }
+            if (modelImporter.importAnimation)
+            {
+                modelImporter.importAnimation = false;
+                importerChanged = true;
+            }
+            if (importerChanged)
+            {
+                modelImporter.SaveAndReimport();
+                modelImporter = AssetImporter.GetAtPath(ModelPath) as ModelImporter;
+            }
+            if (modelImporter == null)
+                throw new InvalidOperationException("Unity lost the M4 Carbine importer after applying FBX scale settings.");
+            Debug.Log("SHOUTER_M4_FBX_SCALE fileScale=" + modelImporter.fileScale.ToString("F4") +
+                      " useFileScale=" + modelImporter.useFileScale);
+
             Directory.CreateDirectory(MaterialsPath);
             Directory.CreateDirectory("Assets/Resources");
 
@@ -66,16 +95,30 @@ namespace Shouter.Editor
                 }
 
                 ValidateNode(instance.transform, "Magazine");
+                ValidateNode(instance.transform, "Magazine_Socket");
+                ValidateNode(instance.transform, "MagRelease");
                 ValidateNode(instance.transform, "BoltCarrier");
+                ValidateNode(instance.transform, "BoltRelease");
                 ValidateNode(instance.transform, "ChargingHandle");
+                ValidateNode(instance.transform, "DustCover");
+                ValidateNode(instance.transform, "Trigger");
                 ValidateNode(instance.transform, "Muzzle_Point");
+                ValidateNode(instance.transform, "SuppressorMuzzle_Point");
                 ValidateNode(instance.transform, "Eject_Point");
+                ValidateNode(instance.transform, "Aim_Point");
                 ValidateNode(instance.transform, "RightHand_IK");
                 ValidateNode(instance.transform, "LeftHand_IK");
 
-                int meshes = instance.GetComponentsInChildren<MeshRenderer>(true).Length;
-                if (meshes < 15)
-                    throw new InvalidOperationException("M4 Carbine imported fewer than 15 visible mesh parts: " + meshes);
+                var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
+                if (renderers.Length < 15)
+                    throw new InvalidOperationException("M4 Carbine imported fewer than 15 visible mesh parts: " + renderers.Length);
+                var bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                    bounds.Encapsulate(renderers[i].bounds);
+                float rifleLength = Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z);
+                if (rifleLength < 0.25f || rifleLength > 1.5f)
+                    throw new InvalidOperationException("M4 Carbine has an implausible imported scale. Bounds=" +
+                                                        bounds.size + " longestDimension=" + rifleLength.ToString("F3") + "m");
 
                 var prefab = PrefabUtility.SaveAsPrefabAsset(instance, PrefabPath);
                 if (!prefab)
@@ -84,8 +127,9 @@ namespace Shouter.Editor
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 Debug.Log("SHOUTER_M4_CARBINE_IMPORTED source=" + ModelPath +
-                          " prefab=" + PrefabPath + " meshRenderers=" + meshes +
-                          " independentMagazine=true helperNodes=7");
+                          " prefab=" + PrefabPath + " meshRenderers=" + renderers.Length +
+                          " bounds=" + bounds.size + " length=" + rifleLength.ToString("F3") +
+                          "m independentMagazine=true helperNodes=7");
             }
             finally
             {
