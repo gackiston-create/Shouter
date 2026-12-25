@@ -42,7 +42,86 @@ if [ -z "$PID" ]; then
 fi
 
 adb shell dumpsys activity activities > artifacts/android-smoke/activities.txt
-adb exec-out screencap -p > artifacts/android-smoke/startup.png
+adb exec-out screencap -p > artifacts/android-smoke/startup-before-system-dialog.png
+
+dismiss_pixel_launcher_anr() {
+  local attempt=0
+  while [ "$attempt" -lt 2 ]; do
+    attempt=$((attempt + 1))
+    adb shell uiautomator dump --compressed /sdcard/shouter-window.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/shouter-window.xml artifacts/android-smoke/window-hierarchy.xml >/dev/null 2>&1 || {
+      echo "Unable to retrieve Android accessibility hierarchy; leaving the screenshot gate strict."
+      return 0
+    }
+
+    local result
+    result="$(python3 - artifacts/android-smoke/window-hierarchy.xml artifacts/android-smoke/activities.txt <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+hierarchy_path, activities_path = sys.argv[1:3]
+try:
+    root = ET.parse(hierarchy_path).getroot()
+except (OSError, ET.ParseError):
+    print("NO_VALID_HIERARCHY")
+    raise SystemExit(0)
+
+values = [(node.get("text") or "").strip() for node in root.iter("node")]
+if not any("pixel launcher isn't responding" in value.casefold() for value in values):
+    print("NO_PIXEL_LAUNCHER_ANR")
+    raise SystemExit(0)
+
+try:
+    with open(activities_path, encoding="utf-8", errors="replace") as stream:
+        activities = stream.read()
+except OSError:
+    print("GAME_ACTIVITY_STATUS_UNKNOWN")
+    raise SystemExit(0)
+
+if not re.search(r"topResumedActivity=.*com\.shouter\.exploration|mResumedActivity=.*com\.shouter\.exploration", activities):
+    print("GAME_NOT_TOP_RESUMED")
+    raise SystemExit(0)
+
+for node in root.iter("node"):
+    label = ((node.get("text") or "") + " " + (node.get("content-desc") or "")).strip().casefold()
+    if label == "wait" and node.get("bounds"):
+        numbers = [int(value) for value in re.findall(r"-?\d+", node.get("bounds"))]
+        if len(numbers) == 4:
+            print(f"WAIT_BUTTON {((numbers[0]+numbers[2])//2)} {((numbers[1]+numbers[3])//2)}")
+            raise SystemExit(0)
+
+print("PIXEL_LAUNCHER_ANR_WAIT_BUTTON_NOT_FOUND")
+PY
+)"
+    echo "SHOUTER_SYSTEM_DIALOG_CHECK attempt=$attempt result=$result"
+    case "$result" in
+      WAIT_BUTTON\ *)
+        read -r _ tap_x tap_y <<< "$result"
+        adb shell input tap "$tap_x" "$tap_y"
+        sleep 5
+        adb shell dumpsys activity activities > artifacts/android-smoke/activities-after-system-dialog.txt
+        adb exec-out screencap -p > artifacts/android-smoke/startup.png
+        ;;
+      NO_PIXEL_LAUNCHER_ANR)
+        adb exec-out screencap -p > artifacts/android-smoke/startup.png
+        return 0
+        ;;
+      *)
+        adb exec-out screencap -p > artifacts/android-smoke/startup.png
+        return 0
+        ;;
+    esac
+  done
+
+  if grep -Fqi "Pixel Launcher isn't responding" artifacts/android-smoke/window-hierarchy.xml; then
+    echo "Pixel Launcher ANR dialog remained after selecting Wait."
+    return 1
+  fi
+  return 0
+}
+
+dismiss_pixel_launcher_anr
 check_screenshot() {
   python3 - "$1" <<'PY'
 import sys
@@ -63,11 +142,19 @@ if ratio > 0.08:
 if deviation < 9.0:
     raise SystemExit("Android render is nearly uniform; scene may not have rendered.")
 if bright_overlay > 0.20:
-    raise SystemExit("Android immersive-mode onboarding overlay is still visible; gameplay input would be blocked.")
+    raise SystemExit("A bright system/UI overlay remains after targeted dialog handling; gameplay input cannot be accepted.")
 print("SHOUTER_SCREENSHOT_VALID")
 PY
 }
 check_screenshot artifacts/android-smoke/startup.png
+activity_file="artifacts/android-smoke/activities.txt"
+if [ -f artifacts/android-smoke/activities-after-system-dialog.txt ]; then
+  activity_file="artifacts/android-smoke/activities-after-system-dialog.txt"
+fi
+grep -Eq "topResumedActivity=.*com\.shouter\.exploration|mResumedActivity=.*com\.shouter\.exploration" "$activity_file" || {
+  echo "Shouter is not the top resumed Android activity after startup overlay handling."
+  exit 1
+}
 
 if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
   echo "SHOUTER_AUTOMATION_MODE=BRIDGE"

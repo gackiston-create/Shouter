@@ -4,9 +4,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Shouter.Editor
@@ -42,10 +45,12 @@ namespace Shouter.Editor
             Camera camera = null;
             RenderTexture target = null;
             Texture2D capture = null;
+            Scene previousActiveScene = SceneManager.GetActiveScene();
             var report = new StringBuilder(8192);
 
             try
             {
+                SceneManager.SetActiveScene(previewScene);
                 instance = PrefabUtility.InstantiatePrefab(model, previewScene) as GameObject;
                 if (!instance)
                 {
@@ -92,8 +97,9 @@ namespace Shouter.Editor
                     else
                         allUvMeshes.Add(mesh);
                     meshStats.Add(MeshLine(filter.name, mesh, meshTriangles, boundary, nonManifold));
-                    foreach (Material material in filter.GetComponent<Renderer>()?.sharedMaterials ?? Array.Empty<Material>())
-                        CollectMaterial(material, materials, textures);
+                    Renderer meshRenderer = filter.GetComponent<Renderer>();
+                    if (meshRenderer && meshRenderer.enabled)
+                        CollectMaterialArray(meshRenderer.sharedMaterials, materials, textures);
                 }
 
                 foreach (SkinnedMeshRenderer skin in instance.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -124,7 +130,10 @@ namespace Shouter.Editor
                 report.AppendLine("SOURCE=User-provided M4 Carbine FBX imported by Unity; model source not modified");
                 report.AppendLine("UNITY_VERSION=" + Application.unityVersion);
                 report.AppendLine("ROOT_PREFAB=" + model.name);
+                int suppressedRenderers = instance.GetComponentsInChildren<Renderer>(true)
+                    .Count(renderer => renderer && !renderer.enabled);
                 report.AppendLine("RENDERERS=" + renderers.Length);
+                report.AppendLine("SUPPRESSED_RENDERERS=" + suppressedRenderers);
                 report.AppendLine("MESH_OBJECTS=" + meshCount);
                 report.AppendLine("VERTICES=" + vertices);
                 report.AppendLine("TRIANGLES=" + triangles);
@@ -144,8 +153,13 @@ namespace Shouter.Editor
 
                 camera = new GameObject("M4 Audit Camera").AddComponent<Camera>();
                 SceneManager.MoveGameObjectToScene(camera.gameObject, previewScene);
-                camera.enabled = false;
-                camera.cameraType = CameraType.Preview;
+                camera.enabled = true;
+                camera.cameraType = CameraType.Game;
+                var cameraData = camera.GetComponent<UniversalAdditionalCameraData>();
+                if (!cameraData) cameraData = camera.gameObject.AddComponent<UniversalAdditionalCameraData>();
+                cameraData.renderType = CameraRenderType.Base;
+                cameraData.renderPostProcessing = false;
+                camera.useOcclusionCulling = false;
                 camera.clearFlags = CameraClearFlags.SolidColor;
                 camera.backgroundColor = new Color(0.018f, 0.024f, 0.03f, 1f);
                 camera.orthographic = true;
@@ -168,33 +182,41 @@ namespace Shouter.Editor
                 target.Create();
                 camera.targetTexture = target;
                 capture = new Texture2D(ImageSize, ImageSize, TextureFormat.RGBA32, false, false);
+                var request = new RenderPipeline.StandardRequest { destination = target };
+                if (!RenderPipeline.SupportsRenderRequest(camera, request))
+                    throw new InvalidOperationException("The active URP does not support StandardRequest for the M4 audit Base Camera.");
 
                 Vector3 center = bounds.center;
+                var viewHashes = new HashSet<string>(StringComparer.Ordinal);
+                var captureStats = new List<string>();
                 for (int index = 0; index < 8; index++)
                 {
                     float angle = index * Mathf.PI / 4f;
                     Vector3 direction = new Vector3(Mathf.Sin(angle), 0.28f, Mathf.Cos(angle)).normalized;
                     camera.transform.position = center + direction * largest * 3.2f;
                     camera.transform.LookAt(center);
-                    camera.Render();
-                    SaveCapture(target, capture, "artifacts/M4-Carbine-Turntable-" + (index + 1).ToString("00") + ".png");
+                    RenderPipeline.SubmitRenderRequest(camera, request);
+                    string path = "artifacts/M4-Carbine-Turntable-" + (index + 1).ToString("00") + ".png";
+                    string hash = SaveCapture(target, capture, path, out string stats);
+                    if (!viewHashes.Add(hash))
+                        throw new InvalidOperationException("M4 turntable view " + (index + 1) +
+                            " is pixel-identical to another angle. URP camera movement did not produce unique evidence.");
+                    captureStats.Add(path + " sha256=" + hash + " " + stats);
                 }
+                if (viewHashes.Count < 8)
+                    throw new InvalidOperationException("M4 audit did not produce eight unique turntable views.");
 
-                // Save a wireframe view by rendering the intact source copy through GL.wireframe.
                 camera.transform.position = center + new Vector3(1f, 1f, -1f).normalized * largest * 3.2f;
                 camera.transform.LookAt(center);
-                bool priorWireframe = GL.wireframe;
-                try
-                {
-                    GL.wireframe = true;
-                    camera.Render();
-                }
-                finally
-                {
-                    GL.wireframe = priorWireframe;
-                }
-                SaveCapture(target, capture, "artifacts/M4-Carbine-Wireframe.png");
+                int wireframePixels = WriteWireframe(instance, camera, "artifacts/M4-Carbine-Wireframe.png");
+                if (wireframePixels < 1000)
+                    throw new InvalidOperationException("M4 wireframe contains too few projected edge pixels: " + wireframePixels);
 
+                report.AppendLine("RENDER_API=URP StandardRequest (Base Camera)");
+                report.AppendLine("UNIQUE_TURNTABLE_VIEWS=" + viewHashes.Count);
+                report.AppendLine("WIRE_FRAME_PIXELS=" + wireframePixels);
+                report.AppendLine("CAPTURE_STATS");
+                foreach (string line in captureStats) report.AppendLine(line);
                 WriteUvLayout(allUvMeshes, "artifacts/M4-Carbine-UV-Layout.png");
                 File.WriteAllText("artifacts/M4-Carbine-Inspection-Report.txt", report.ToString(), Encoding.UTF8);
                 Debug.Log("SHOUTER_M4_AUDIT_OK meshes=" + meshCount + " vertices=" + vertices +
@@ -213,6 +235,8 @@ namespace Shouter.Editor
                 if (camera) UnityEngine.Object.DestroyImmediate(camera.gameObject);
                 if (instance) UnityEngine.Object.DestroyImmediate(instance);
                 EditorSceneManager.ClosePreviewScene(previewScene);
+                if (previousActiveScene.IsValid() && previousActiveScene.isLoaded)
+                    SceneManager.SetActiveScene(previousActiveScene);
             }
         }
 
@@ -228,7 +252,7 @@ namespace Shouter.Editor
             light.transform.rotation = Quaternion.LookRotation(-direction.normalized, Vector3.up);
         }
 
-        private static void SaveCapture(RenderTexture source, Texture2D destination, string path)
+        private static string SaveCapture(RenderTexture source, Texture2D destination, string path, out string statistics)
         {
             RenderTexture previous = RenderTexture.active;
             try
@@ -236,11 +260,133 @@ namespace Shouter.Editor
                 RenderTexture.active = source;
                 destination.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0, false);
                 destination.Apply(false, false);
-                File.WriteAllBytes(path, destination.EncodeToPNG());
+
+                Color32[] pixels = destination.GetPixels32();
+                double sum = 0d;
+                double sumSquares = 0d;
+                int foreground = 0;
+                for (int i = 0; i < pixels.Length; i++)
+                {
+                    Color32 pixel = pixels[i];
+                    double luminance = (pixel.r * 0.2126d + pixel.g * 0.7152d + pixel.b * 0.0722d) / 255d;
+                    sum += luminance;
+                    sumSquares += luminance * luminance;
+                    if (pixel.r > 28 || pixel.g > 31 || pixel.b > 36) foreground++;
+                }
+
+                double mean = sum / pixels.Length;
+                double variance = Math.Max(0d, sumSquares / pixels.Length - mean * mean);
+                double deviation = Math.Sqrt(variance);
+                double coverage = foreground / (double)pixels.Length;
+                statistics = "mean=" + mean.ToString("F4") +
+                    " stddev=" + deviation.ToString("F4") +
+                    " foreground=" + coverage.ToString("F4");
+                if (deviation < 0.012d || coverage < 0.003d)
+                    throw new InvalidOperationException("M4 render is blank or nearly blank for " + path + ": " + statistics);
+
+                byte[] png = destination.EncodeToPNG();
+                if (png == null || png.Length < 4096)
+                    throw new InvalidOperationException("M4 render PNG is unexpectedly small for " + path);
+                File.WriteAllBytes(path, png);
+                using (SHA256 sha = SHA256.Create())
+                    return BitConverter.ToString(sha.ComputeHash(png)).Replace("-", "").ToLowerInvariant();
             }
             finally
             {
                 RenderTexture.active = previous;
+            }
+        }
+
+        private static int WriteWireframe(GameObject root, Camera camera, string path)
+        {
+            const int size = ImageSize;
+            Color32 background = new Color32(10, 14, 18, 255);
+            Color32 line = new Color32(188, 208, 222, 255);
+            var pixels = new Color32[size * size];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = background;
+
+            int edgeCount = 0;
+            var edgePixels = new HashSet<int>();
+            foreach (MeshFilter filter in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                Mesh mesh = filter.sharedMesh;
+                Renderer renderer = filter.GetComponent<Renderer>();
+                if (!mesh || !renderer || !renderer.enabled) continue;
+                Vector3[] vertices = mesh.vertices;
+                var uniqueEdges = new HashSet<ulong>();
+                for (int submesh = 0; submesh < mesh.subMeshCount; submesh++)
+                {
+                    if (mesh.GetTopology(submesh) != MeshTopology.Triangles) continue;
+                    int[] indices = mesh.GetIndices(submesh);
+                    for (int i = 0; i + 2 < indices.Length; i += 3)
+                    {
+                        AddProjectedEdge(indices[i], indices[i + 1], vertices, filter.transform, camera,
+                            uniqueEdges, pixels, edgePixels, line, size, ref edgeCount);
+                        AddProjectedEdge(indices[i + 1], indices[i + 2], vertices, filter.transform, camera,
+                            uniqueEdges, pixels, edgePixels, line, size, ref edgeCount);
+                        AddProjectedEdge(indices[i + 2], indices[i], vertices, filter.transform, camera,
+                            uniqueEdges, pixels, line, size, ref edgeCount);
+                    }
+                }
+            }
+
+            var image = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
+            {
+                name = "M4 Carbine CPU Wireframe",
+                filterMode = FilterMode.Point
+            };
+            image.SetPixels32(pixels);
+            image.Apply(false, false);
+            File.WriteAllBytes(path, image.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(image);
+            Debug.Log("SHOUTER_M4_WIREFRAME edges=" + edgeCount + " litPixels=" + edgePixels.Count);
+            return edgePixels.Count;
+        }
+
+        private static void AddProjectedEdge(int first, int second, Vector3[] vertices,
+            Transform meshTransform, Camera camera, HashSet<ulong> uniqueEdges,
+            Color32[] pixels, HashSet<int> edgePixels, Color32 colour, int size, ref int edgeCount)
+        {
+            if (first < 0 || second < 0 || first >= vertices.Length || second >= vertices.Length || first == second)
+                return;
+            uint a = (uint)Mathf.Min(first, second);
+            uint b = (uint)Mathf.Max(first, second);
+            ulong key = ((ulong)a << 32) | b;
+            if (!uniqueEdges.Add(key)) return;
+
+            Vector3 worldA = meshTransform.TransformPoint(vertices[first]);
+            Vector3 worldB = meshTransform.TransformPoint(vertices[second]);
+            Vector3 screenA = camera.WorldToScreenPoint(worldA);
+            Vector3 screenB = camera.WorldToScreenPoint(worldB);
+            if (screenA.z <= camera.nearClipPlane || screenB.z <= camera.nearClipPlane)
+                return;
+            if (screenA.x < -size || screenA.x > size * 2f || screenA.y < -size ||
+                screenA.y > size * 2f || screenB.x < -size || screenB.x > size * 2f ||
+                screenB.y < -size || screenB.y > size * 2f)
+                return;
+
+            int x0 = Mathf.RoundToInt(screenA.x);
+            int y0 = Mathf.RoundToInt(screenA.y);
+            int x1 = Mathf.RoundToInt(screenB.x);
+            int y1 = Mathf.RoundToInt(screenB.y);
+            int dx = Mathf.Abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+            int dy = -Mathf.Abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+            int error = dx + dy;
+            int safety = size * 3;
+            edgeCount++;
+            while (safety-- > 0)
+            {
+                if (x0 >= 0 && x0 < size && y0 >= 0 && y0 < size)
+                {
+                    int pixelIndex = y0 * size + x0;
+                    pixels[pixelIndex] = colour;
+                    edgePixels.Add(pixelIndex);
+                }
+                if (x0 == x1 && y0 == y1) break;
+                int twice = 2 * error;
+                if (twice >= dy) { error += dy; x0 += sx; }
+                if (twice <= dx) { error += dx; y0 += sy; }
+                if (x0 < -size || x0 > size * 2 || y0 < -size || y0 > size * 2) break;
             }
         }
 

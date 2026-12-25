@@ -151,3 +151,15 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - B32 still fails visual review. The preview shows both dark glove accessories floating at the outer shoulder area while the character's hands remain visibly bare. Blender report anchors are `LeftHand=(0.7391,-0.0193,1.4283)` and `RightHand=(-0.7391,-0.0193,1.4283)`, confirming the current coordinates do not match the visible hand positions. The new accessory placement must be based on the skinned hand geometry/pose, not the current rest-bone point.
 - The balaclava exists and the checkerboard panel is gone, but the image reads as a large hard-looking round mask rather than fitted textile. Reduce its forward offset/depth and reshape it to wrap the lower face, then add subtle cloth surface detail. B32 remains in progress.
 - Workflow run `51776797197` generated the character artifact, but Unity/build and emulator acceptance have not yet been confirmed from a completed run status. Do not infer them from the artifact alone.
+
+
+## Latest CI execution — run 51776797197
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| Blender character render/export budget (B33) | verified | All eight turntable frames plus full-size preview and reports exist in artifact 17844253707; Blender step succeeded. |
+| Unity Android automation build | verified | Step 16 succeeded on Unity 6000.3.31f1 / URP 17.3.0 with 0 errors and 1 warning. Development APK `build/Shouter.apk`, 67,804,775 bytes; artifact 17845684752. Not a signed release APK/AAB. |
+| Android foreground startup and combat bridge | blocked (B35) | Smoke run 51776797197 failed at the startup screenshot gate. The screenshot showed “Pixel Launcher isn't responding”; activity dump kept Shouter `topResumedActivity`. The bridge never ran. Updated harness targets only that exact system dialog using its accessibility “Wait” button; next run must still pass the screenshot gate and then complete gameplay automation. |
+| M4 render quality and visual inspection | blocked (B34) | Artifact 17846208328 report measured 19 mesh objects, 32,946 triangles, UV on all meshes, 0 counted non-manifold index edges; the eight turntable images and wireframe were black/identical. Audit changed to URP StandardRequest, per-image pixel/coverage validation, unique view hashes, and CPU projected-edge wireframe. Await next Unity artifact. |
+| M4 standard sockets | in progress | Existing M4 nodes map to the six v7 socket aliases; prefab setup now generates and validates aliases. Await next Unity build report and runtime M4 check. |
+

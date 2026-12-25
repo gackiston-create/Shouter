@@ -17,9 +17,20 @@
 - State assertions from that run: player displacement 4.133 m; camera pitch changed 2.94°; 5 shots fired; one target defeated; magazine changed 25→30 on reload; reserve ammunition 120→115; player health ended at 52/100.
 - That run did not verify horizontal yaw, ADS alignment, first-person hands, IK, 16:9/20:9 UI matrix, thermal stability or physical touch.
 
-## New build
+## Latest v7 build and smoke attempt
 
-Pending a successful CI build and a new post-v7 smoke-test artifact. Update this file only with the exact workflow run, commit hash, emulator configuration, artifact paths, logs and measurements returned by the run.
+- Workflow run: `51776797197`; source commit: `80c815cf6092c4482da9678855be2e6305ae9a8b`.
+- Unity 6000.3.31f1 / URP 17.3.0 build: success, 0 errors and 1 warning.
+- Development APK: `build/Shouter.apk`, 67,804,775 bytes; CI artifact `Shouter-Android-APK` ID `17845684752`.
+- Emulator: Android API 35, Pixel 5 profile, x86_64, 1280×720, density 320, `swiftshader_indirect`.
+- Startup screenshot gate failed before combat bridge execution. The image had a Pixel Launcher “isn't responding” system dialog over the game. Android activity dump still showed Shouter as `topResumedActivity`; the game PID existed. This is a launcher/emulator issue, not evidence of a Shouter crash, but it blocks this smoke pass.
+- Smoke artifact ID: `17846746118`. M4 inspection artifact ID: `17846208328`. No gameplay video or bridge state assertions were produced in this run.
+- The next harness attempt locates the exact Pixel Launcher dialog and taps its accessibility “Wait” control only while Shouter remains foreground. It then recaptures and requires the normal screenshot validation before connecting the bridge.
+- Physical phone remains unavailable; device FPS, thermals, battery, multi-touch comfort and haptics remain untested.
+
+## Next run evidence
+
+Update this file with the exact new run/commit, smoke output, video, movement/yaw/fire/reload/ADS results and Android process/logcat status after the rerun. Do not copy the previous baseline values forward as current evidence.
 
 ## Physical-device acceptance checklist
 

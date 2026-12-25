@@ -125,6 +125,18 @@ namespace Shouter.Editor
                 ValidateNode(instance.transform, "RightHand_IK");
                 ValidateNode(instance.transform, "LeftHand_IK");
 
+                EnsureSocketAlias(instance.transform, "Muzzle", "Muzzle_Point");
+                EnsureSocketAlias(instance.transform, "EjectionPort", "Eject_Point");
+                EnsureSocketAlias(instance.transform, "SightAlign", "Aim_Point");
+                EnsureSocketAlias(instance.transform, "RightHandGrip", "RightHand_IK");
+                EnsureSocketAlias(instance.transform, "LeftHandGrip", "LeftHand_IK");
+                EnsureSocketAlias(instance.transform, "MagWell", "Magazine_Socket");
+                foreach (string socketName in new[] {
+                    "Muzzle", "EjectionPort", "SightAlign",
+                    "RightHandGrip", "LeftHandGrip", "MagWell"
+                })
+                    ValidateNode(instance.transform, socketName);
+
                 Debug.Log("SHOUTER_RETICLE_SUPPRESSED submeshes=" + suppressedReticleSubmeshes);
                 var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
                 if (renderers.Length < 15)
@@ -152,6 +164,22 @@ namespace Shouter.Editor
             {
                 UnityEngine.Object.DestroyImmediate(instance);
             }
+        }
+
+        private static void EnsureSocketAlias(Transform root, string aliasName, string sourceName)
+        {
+            if (FindNode(root, aliasName)) return;
+            Transform source = FindNode(root, sourceName);
+            if (!source)
+                throw new InvalidOperationException("Cannot create M4 socket alias " + aliasName +
+                    ": source node " + sourceName + " is missing.");
+
+            var alias = new GameObject(aliasName).transform;
+            alias.SetParent(root, false);
+            alias.SetPositionAndRotation(source.position, source.rotation);
+            alias.localScale = Vector3.one;
+            Debug.Log("SHOUTER_M4_SOCKET_ALIAS " + aliasName + " source=" + sourceName +
+                " worldPosition=" + alias.position.ToString("F4"));
         }
 
         private static void ValidateNode(Transform root, string name)
