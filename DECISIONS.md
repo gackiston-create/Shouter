@@ -36,6 +36,12 @@ This file records implementation choices made under the autonomous rule in the s
 - The existing touch implementation remains a legacy-input fallback. The Input System package is not currently installed; a migration will not be claimed as complete until its package, actions and device tests are present.
 - The existing CharacterController remains the movement primitive. Walk, sprint, crouch and basic acceleration values were moved toward v7 values, but measured 30/60 FPS parity is still required.
 
+## Visual review findings and next corrective choices
+
+- The field-operator preview (artifact `17843910771`) failed its visual gate. The source script selects every armature bone whose name contains `hand`; this includes each finger joint, not just the two palm bones. The next character pass must attach one glove to each exact palm/hand bone in bone-local space, never generate a sphere/accessory for each finger joint.
+- The current face treatment is a high-contrast checkerboard panel. Replace it with a fitted matte fabric balaclava and a restrained eye opening; no pixelated privacy mosaic will remain in the game asset.
+- The M4 diagnostic images are created during the Unity Editor build, but the existing character-review upload step runs before Unity. A separate post-Unity upload step is required before M4 diagnostic renders can be reviewed and accepted.
+
 ## Audit and verification policy
 
 - Unity's imported M4 prefab is the audit source because that is the asset actually consumed by the game. Audit copies and preview scenes are transient; the original FBX is never modified.
