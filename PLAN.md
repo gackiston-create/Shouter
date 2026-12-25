@@ -94,7 +94,7 @@ Nothing is "done" because code exists. Completion requires the v7 evidence, runt
 - Repo: `gackiston-create/Shouter`, active branch `main`.
 - Unity/URP: 6000.3.31f1 / 17.3.0.
 - Current partial implementation includes the 1 km² generated outdoor environment, one imported user M4, one generated enemy humanoid, a limited movement/fire/reload encounter and an Android CI smoke harness.
-- This is not yet a complete Bodycam-style game. The full remaining requirements and evidence-based blockers are enumerated in `PROGRESS.md` and `BLOCKERS.md`.
+- This is not yet a complete Bodycam-style game. The full remaining requirements and evidence-based blockers are enumerated in `PROGRESS.md` and `BLOCKERS.md`; the complete per-script keep/replace inventory is in `SCRIPT_AUDIT.md`.
 - Latest M4 audit approach: Unity native model importer rather than Blender, because Blender 5.2.5 reports that the supplied source FBX is ASCII and unsupported. The audit build is pending; do not mark it verified before the report and images appear.
 
 ## Final acceptance
