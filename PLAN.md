@@ -332,3 +332,23 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [x] Implement transform-driven scripted reload and weapon-part animation from the supplied guide; runtime timing, pivot direction, and visual fidelity remain unverified until tested with the imported prefab.
 - [ ] Verify first-person framing, the right-hand grip alignment, left-hand foregrip alignment, muzzle alignment, reticle, and a complete reload sequence in an Android gameplay capture.
 - [ ] Remove the previous external M4A1 download step only after the new user-supplied model is imported, builds, and passes visual/runtime checks.
+
+
+## Main consolidation and map architecture review (2026-12-25)
+- [x] Audited all 11 non-main branches against the default branch and selected `gameplay/bodycam-quality-slice` as the most complete continuous gameplay implementation; did not blindly merge superseded or incompatible M4 importer versions and stale Blender experiments.
+- [x] Merged the selected gameplay branch into `main` while preserving the user-uploaded root-level `M4_Carbine_Unity_Android_Optimized.zip`. Consolidation merge commit: `ac3e0c2b35e977b44a951220f41392ef47bbc000`.
+- [x] Updated the Android workflow to trigger from `main` and restore the custom rifle bundle from either the current root-level ZIP path or the legacy `tools/assets/` path. Workflow fix commit: `60952802f4351c3a17f71ee0e56bce156b94cdd9`.
+- [x] Closed the obsolete draft PR #5 for the alternative M4 importer; its expected `Assets/Art/Gun/M4_Carbine` source path does not match the current bundle/importer path and its compatibility wrapper targets the legacy weapon loader.
+- [x] Removed all superseded branch refs using the controlled repository cleanup workflow. GitHub branch listing confirmed `main` is the only remaining branch; cleanup workflow run `51766470966` succeeded.
+- [x] Confirmed the root-level custom M4 ZIP is present (24,273,541 bytes) and the main Android workflow successfully extracted it and validated the FBX and body BaseColor texture. The legacy fallback-model import step was skipped successfully because the custom model was present.
+- [x] Generated the CC0 field-operator asset and processed it with Blender in the current main build; its review artifact was uploaded.
+- [ ] Current main Android build: run `51765816562`, commit `60952802f4351c3a17f71ee0e56bce156b94cdd9`. Unity Build is still running at the last check; do not mark M3 complete until BuildPlayer, APK artifact, Android emulator launch, and scripted move/look/fire/reload tests finish successfully.
+- [ ] Confirm Unity logs show `SHOUTER_M4_CARBINE_IMPORTED` and `SHOUTER_USER_M4_CARBINE_RESOURCE_VALIDATED`, followed by runtime custom-M4 viewmodel/reload markers. The bundle restore step alone is not proof of a successful prefab or runtime model.
+- [ ] Inspect Android emulator screenshots/video and verify the automated gameplay bridge causes movement, camera-look change, ammo use plus enemy damage, and reload completion. This will be an automated emulator exercise, not a human/manual play session.
+- [ ] Review M4 first-person framing, actual PBR appearance, socket alignment, and moving-part animation. The imported asset includes no embedded skeletal animation or hand rig; transform-driven weapon-part animation is code-authored, and first-person arms/hand binding remain separate acceptance items.
+
+### Map structure assessment (source-code review only)
+- [x] Verified the procedural ground footprint: Unity's 10 m plane is scaled by 100 on X/Z, producing a nominal 1,000 m × 1,000 m area (1 km²).
+- [x] Confirmed the blockout contains a continuous 18 m central avenue, sidewalks, 12 low-rise buildings in a narrow urban strip, 92 forest-belt trees, 28 additional street trees, 84 shrubs, 70 grass clumps, plus roadside props and rubble.
+- [ ] The current map is a primitive-based blockout, not AAA-ready world architecture: flat plane, narrow city strip, sparse forest belts, no authored terrain height variation, no meaningful secondary road/path network, no world partition/streaming or LOD/culling strategy, and no verified navigation mesh/path graph for the whole map.
+- [ ] Keep all visual upgrades out of this consolidation pass. Structural world-system work should precede the later graphics polish and be validated separately.
