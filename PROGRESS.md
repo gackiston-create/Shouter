@@ -15,10 +15,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 0.11–0.12 Progress and tunables | in progress | This ledger and DECISIONS/BLOCKERS are created. BodycamSettings exists; required weapon/ammo/surface/AI/mode tunables remain missing. |
 | 1.1 Unity and URP versions | verified | ProjectVersion.txt = 6000.3.31f1; Packages/manifest.json = URP 17.3.0. |
 | 1.2 URP asset/renderer, volume, camera, lighting settings | in progress | Settings are generated in ShouterBuild; latest generated asset has not yet passed a post-change Unity build. |
-| 1.3 Existing gun structure, meshes, UVs, textures, scale, moving parts | in progress | User model retained. Unity-native audit and render output implemented; latest full CI run is pending. Caliber is intentionally unverified. |
+| 1.3 Existing gun structure, meshes, UVs, textures, scale, moving parts | in progress | User model retained. Unity-native audit and render output implemented; current workflow run 51772308386 is still building. Caliber is intentionally unverified. |
 | 1.4 Existing map mesh/material/UV/collider state | blocked (B01) | Original map asset absent. Generated outdoor map source is available but is not the supplied map. |
 | 1.5 Existing scripts inventory and keep/replace | verified | Gameplay, HUD, weapon, player, world builder, AI and editor build scripts were reviewed; details are recorded in PLAN.md/BLOCKERS.md. |
-| 1.6 "Before" screenshot and 8-angle/wireframe/UV renders | in progress | Unity editor audit writes artifacts; not yet confirmed by a successful CI build/upload. |
+| 1.6 "Before" screenshot and 8-angle/wireframe/UV renders | in progress | A current character review artifact (17843910771) has been inspected. The M4 Unity audit output still awaits run 51772308386. |
 | 2.1 Folder/assembly architecture | blocked (B07) | Required assembly definitions and complete prescribed folder split are absent. |
 | 2.2 Explicit player/weapon/AI state machines | blocked (B07) | Current systems are not v7 state machines. |
 | 2.3 IDamageable, ISurface, ISoundListener, events | blocked (B07) | Required interfaces/event-driven boundaries are absent. |
@@ -66,7 +66,7 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 9.2 Manifold/normal/overlap/UV and normal/AO bake gates | blocked (B12, B14) | No complete quality gate or bake review. |
 | 10.1 Preserve existing M4 shape and design | verified | User-supplied model remains the base asset and is not rebuilt. |
 | 10.2 M4 geometry, moving parts, sockets, UV and PBR upgrade | in progress | Current model has procedural part animation and helper nodes; Unity audit has been authored but CI/artifacts pending; no verified bake or quality score. |
-| 11.1 One CC0 Humanoid 1.80 m, clothing, rig, LODs, first-person arms | blocked (B05, B06, B14) | Enemy model pipeline exists, but player use/FP arms, detailed gear, LOD and deformation gate are absent. |
+| 11.1 One CC0 Humanoid 1.80 m, clothing, rig, LODs, first-person arms | blocked (B05, B06, B14, B32) | Current CI review: 40,612 triangles, 1.778 m, 65-bone game rig, 46 mesh objects and seven locomotion clips; however the glove props visibly float away from both hands and the checkerboard face panel is not a balaclava. It fails the visual gate. No player use/FP arms, LOD or deformation gate. Artifact 17843910771. |
 | 12.1 Caliber-based live rounds/casings and ejection | blocked (B11, B20) | Caliber unverified; no full cartridge or casing system. |
 | 13.1 First-person clips | blocked (B13) | Limited procedural gun parts only. |
 | 13.2 Character locomotion, combat, hit/death and medical clips | blocked (B14) | Only a small locomotion set generated. |
@@ -131,5 +131,5 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 - Earlier baseline Android smoke workflow run: `51765816562` (success); the corresponding emulator capture was 34 frames over 15.467 seconds (~2.20 FPS) using SwiftShader software rendering. It is not a physical-device performance measurement.
 - That old run verified limited movement (4.133 m), camera pitch movement (2.94°), 5 fired rounds, enemy defeat, reload from 25 to 30 and reserve from 120 to 115. Horizontal yaw, ADS, hands/IK and the current source edits were not verified by that run.
-- Run `51771831274` failed before Unity because Blender 5.2.5 does not import the provided ASCII FBX. Audit now uses Unity's importer; a successful CI build/artifact is still required.
+- Run `51771831274` failed before Unity because Blender 5.2.5 does not import the provided ASCII FBX. Audit now uses Unity's importer. Character review artifact 17843910771 passed its automated export but failed visual review due detached gloves and the checkerboard face panel (B32).
 - Current build after the Unity-native M4 audit and current source changes: pending at time of this ledger entry. Update this section with exact run, commit, job, APK, smoke, and screenshot evidence before final acceptance.
