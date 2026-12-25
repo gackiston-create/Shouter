@@ -28,7 +28,102 @@ namespace Shouter.Gameplay
             var m = new Material(shader) { name = name, color = color };
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+            ApplyProceduralPbr(m, name, metallic, smoothness);
             return m;
+        }
+
+        private static void ApplyProceduralPbr(Material material, string surfaceName, float metallic, float smoothness)
+        {
+            const int size = 512;
+            int seed = 23;
+            for (int i = 0; i < surfaceName.Length; i++)
+                seed = unchecked(seed * 31 + surfaceName[i]);
+
+            var albedoPixels = new Color[size * size];
+            var normalPixels = new Color[size * size];
+            var packedPixels = new Color[size * size];
+            var heights = new float[size * size];
+
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + seed * 0.017f) / size;
+                float v = (y + seed * 0.031f) / size;
+                float broad = Mathf.PerlinNoise(u * 5.5f, v * 5.5f);
+                float mid = Mathf.PerlinNoise(u * 21f + 13.7f, v * 21f + 8.3f);
+                float fine = Mathf.PerlinNoise(u * 83f + 2.1f, v * 83f + 19.4f);
+                float height = broad * 0.55f + mid * 0.32f + fine * 0.13f;
+                heights[y * size + x] = height;
+
+                float variation = 0.72f + broad * 0.18f + mid * 0.075f + fine * 0.045f;
+                albedoPixels[y * size + x] = new Color(variation, variation, variation, 1f);
+                float ao = Mathf.Clamp01(0.78f + broad * 0.17f - mid * 0.055f);
+                float roughVariation = Mathf.Clamp01(smoothness * (0.72f + mid * 0.56f));
+                packedPixels[y * size + x] = new Color(
+                    metallic, ao, 0f, roughVariation);
+            }
+
+            // Convert the shared height field into a tangent-space normal map.
+            const float normalStrength = 3.8f;
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int left = y * size + (x + size - 1) % size;
+                int right = y * size + (x + 1) % size;
+                int down = ((y + size - 1) % size) * size + x;
+                int up = ((y + 1) % size) * size + x;
+                float dx = (heights[right] - heights[left]) * normalStrength;
+                float dy = (heights[up] - heights[down]) * normalStrength;
+                Vector3 normal = new Vector3(-dx, -dy, 1f).normalized;
+                normalPixels[y * size + x] = new Color(
+                    normal.x * 0.5f + 0.5f,
+                    normal.y * 0.5f + 0.5f,
+                    normal.z * 0.5f + 0.5f, 1f);
+            }
+
+            var albedo = new Texture2D(size, size, TextureFormat.RGB24, true, false)
+            {
+                name = surfaceName + " PBR Albedo",
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Repeat,
+                anisoLevel = 4
+            };
+            albedo.SetPixels(albedoPixels);
+            albedo.Apply(true, false);
+
+            var normalMap = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = surfaceName + " PBR Normal",
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Repeat,
+                anisoLevel = 4
+            };
+            normalMap.SetPixels(normalPixels);
+            normalMap.Apply(true, false);
+
+            var mask = new Texture2D(size, size, TextureFormat.RGBA32, true, true)
+            {
+                name = surfaceName + " PBR Metallic AO Smoothness",
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Repeat,
+                anisoLevel = 4
+            };
+            mask.SetPixels(packedPixels);
+            mask.Apply(true, false);
+
+            material.SetTexture("_BaseMap", albedo);
+            material.SetTexture("_BumpMap", normalMap);
+            material.SetFloat("_BumpScale", 0.28f);
+            material.SetTexture("_MetallicGlossMap", mask);
+            material.SetTexture("_OcclusionMap", mask);
+            material.SetFloat("_OcclusionStrength", 0.55f);
+            material.SetFloat("_GlossMapScale", 1f);
+            material.EnableKeyword("_NORMALMAP");
+            material.EnableKeyword("_METALLICSPECGLOSSMAP");
+            material.SetTextureScale("_BaseMap", new Vector2(4f, 4f));
+            material.SetTextureScale("_BumpMap", new Vector2(4f, 4f));
+            material.SetTextureScale("_MetallicGlossMap", new Vector2(4f, 4f));
+            Debug.Log("SHOUTER_PBR_SURFACE_READY name=" + surfaceName + " resolution=512 maps=albedo,normal,metallic-ao-smoothness");
         }
 
         private static void CreateMaterials()
