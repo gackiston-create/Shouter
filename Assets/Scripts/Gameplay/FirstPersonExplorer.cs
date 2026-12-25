@@ -33,6 +33,8 @@ namespace Shouter.Gameplay
         private int scannedCount;
         private ScanTarget focusedTarget;
         private Vector3 planarVelocity;
+        private bool wasSprinting;
+        private bool sprintStopTransition;
 
         public int ScannedCount => scannedCount;
         public int TotalTargets { get; private set; }
@@ -119,13 +121,18 @@ namespace Shouter.Gameplay
             float targetSpeed = crouchInput ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
             desiredVelocity *= targetSpeed;
 
+            if (sprinting)
+                sprintStopTransition = false;
+            else if (wasSprinting && moveInput.sqrMagnitude <= 0.001f)
+                sprintStopTransition = true;
+            if (planarVelocity.sqrMagnitude <= 0.0001f)
+                sprintStopTransition = false;
+
             float response = moveInput.sqrMagnitude > 0.001f
                 ? (sprinting ? sprintSpeed / 0.6f : acceleration)
-                : deceleration;
-            if (moveInput.sqrMagnitude <= 0.001f && planarVelocity.sqrMagnitude > 0.0001f &&
-                sprintInput && !crouchInput)
-                response = sprintSpeed / 0.4f;
+                : sprintStopTransition ? sprintSpeed / 0.4f : deceleration;
             planarVelocity = Vector3.MoveTowards(planarVelocity, desiredVelocity, response * Time.deltaTime);
+            wasSprinting = sprinting;
 
             if (controller.isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -2.2f;
