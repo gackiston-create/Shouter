@@ -52,3 +52,4 @@ Unity Personal activation in the repository's tested GameCI v6 workflow succeede
 - `BLOCKERS.md` — unmet requirements and access/evidence blockers.
 - `PHONE_TEST.md` — physical device/performance test record.
 - `CREDITS.md` — external asset sources and licences.
+- `SCRIPT_AUDIT.md` — current script inventory and keep/replace decisions.
