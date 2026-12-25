@@ -312,3 +312,18 @@ Create a polished, Android-first tactical first-person shooter with a realistic 
 - [ ] Re-run the Android workflow for commit c5c57f2462a1dd36e099b84adebae80ce4333e88 and inspect the fresh Blender preview, FBX report, Unity import, and emulator evidence.
 - [ ] The GitHub Actions connector returned no workflow runs for the new commit (push, pull_request, or workflow_dispatch lookup); the source change is committed but runtime verification is still blocked.
 - [ ] Character LODs, dedicated first-person arms, and weapon moving-part animation remain unimplemented/unverified; the helmet and glove additions are basic attached geometry, not final photorealistic equipment.
+
+
+## User-provided M4 Carbine asset review (2026-12-25)
+- [x] Received and inspected `M4_Carbine_Unity_v4.zip`; package contains `M4_Carbine.fbx`, a Unity Editor setup script, a Persian README, and the complete texture set.
+- [x] Confirmed the FBX hierarchy contains 19 independent mesh geometries: Body, FlashHider, PistolGrip, Stock, ChargingHandle, BoltCarrier, DustCover, Trigger, FireSelector, MagRelease, BoltRelease, Magazine, Magazine_Rounds, Suppressor, Foregrip, Scope, Scope_LensFront, Scope_LensRear, and Scope_Reticle.
+- [x] Confirmed seven helper nodes are included: Muzzle_Point, SuppressorMuzzle_Point, Eject_Point, Aim_Point, RightHand_IK, LeftHand_IK, and Magazine_Socket.
+- [x] Confirmed three 4096x4096 PBR texture sets (BaseColor, Normal, MetallicSmoothness, AO) for body/parts/attachments, plus a 1024x1024 reticle texture and five named source materials.
+- [x] Read the supplied animation guide: separate local-transform motion instructions are provided for Magazine, Suppressor, Foregrip, Scope, ChargingHandle, BoltCarrier, DustCover, Trigger, FireSelector, MagRelease, BoltRelease, and Stock.
+- [x] Confirmed the FBX contains no embedded AnimationStack/AnimationCurve tracks, skin deformers, or skeletal rig. The moving parts are separate mesh transforms; gameplay animation must be authored in Unity using those transforms, with hand animation handled separately.
+- [x] Read the supplied `M4CarbineSetup.cs`; it generates a Built-in/URP prefab and creates material assets from the provided textures. It does not itself wire reload/fire/ADS behavior into Shouter.
+- [ ] Replace the previous procedurally-built/third-party M4A1 viewmodel with this user-provided model after its binary assets are present in the repository.
+- [ ] Adapt the prefab setup for Shouter's URP/Android texture-memory budget, verify the imported FBX scale/orientation, and connect helper points to muzzle flash, casing ejection, ADS, and hand IK.
+- [ ] Implement and runtime-test scripted reload and weapon-part animations using the supplied transform guide; do not treat the README's movement values as verified until checked against the imported model in Unity.
+- [ ] Verify first-person framing, the right-hand grip alignment, left-hand foregrip alignment, muzzle alignment, reticle, and a complete reload sequence in an Android gameplay capture.
+- [ ] Remove the previous external M4A1 download step only after the new user-supplied model is imported, builds, and passes visual/runtime checks.
