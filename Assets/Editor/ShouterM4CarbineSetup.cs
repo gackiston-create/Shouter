@@ -65,8 +65,8 @@ namespace Shouter.Editor
             Material parts = BuildLitMaterial("M_Parts", "M4_Carbine_Parts", urp);
             Material attachments = BuildLitMaterial("M_Attachments", "M4_Carbine_Attachments", urp);
             Material glass = BuildGlassMaterial(urp);
-            Material reticle = BuildReticleMaterial(urp);
-            Material[] materials = { body, parts, attachments, glass, reticle };
+            Material noReticle = BuildInvisibleReticleMaterial(urp);
+            Material[] materials = { body, parts, attachments, glass, noReticle };
 
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);
             if (!model)
@@ -75,8 +75,15 @@ namespace Shouter.Editor
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             try
             {
+                int suppressedReticleSubmeshes = 0;
                 foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
                 {
+                    if (renderer.gameObject.name.IndexOf("reticle", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        renderer.enabled = false;
+                        suppressedReticleSubmeshes += renderer.sharedMaterials.Length;
+                        continue;
+                    }
                     renderer.enabled = true;
                     renderer.forceRenderingOff = false;
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
@@ -86,10 +93,19 @@ namespace Shouter.Editor
                     for (int i = 0; i < sourceMaterials.Length; i++)
                     {
                         string sourceName = sourceMaterials[i] ? sourceMaterials[i].name : string.Empty;
-                        mapped[i] = materials.FirstOrDefault(m =>
-                            !string.IsNullOrEmpty(sourceName) &&
-                            sourceName.StartsWith(m.name, StringComparison.OrdinalIgnoreCase))
-                            ?? sourceMaterials[i];
+                        if (!string.IsNullOrEmpty(sourceName) &&
+                            sourceName.IndexOf("reticle", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            mapped[i] = noReticle;
+                            suppressedReticleSubmeshes++;
+                        }
+                        else
+                        {
+                            mapped[i] = materials.FirstOrDefault(m =>
+                                !string.IsNullOrEmpty(sourceName) &&
+                                sourceName.StartsWith(m.name, StringComparison.OrdinalIgnoreCase))
+                                ?? sourceMaterials[i];
+                        }
                     }
                     renderer.sharedMaterials = mapped;
                 }
@@ -109,6 +125,7 @@ namespace Shouter.Editor
                 ValidateNode(instance.transform, "RightHand_IK");
                 ValidateNode(instance.transform, "LeftHand_IK");
 
+                Debug.Log("SHOUTER_RETICLE_SUPPRESSED submeshes=" + suppressedReticleSubmeshes);
                 var renderers = instance.GetComponentsInChildren<MeshRenderer>(true);
                 if (renderers.Length < 15)
                     throw new InvalidOperationException("M4 Carbine imported fewer than 15 visible mesh parts: " + renderers.Length);
@@ -235,12 +252,11 @@ namespace Shouter.Editor
             return material;
         }
 
-        private static Material BuildReticleMaterial(bool urp)
+        private static Material BuildInvisibleReticleMaterial(bool urp)
         {
-            var material = CreateMaterial("M_Reticle",
+            var material = CreateMaterial("M_InvisibleReticle",
                 urp ? "Universal Render Pipeline/Unlit" : "Unlit/Transparent");
-            string baseProperty = urp ? "_BaseMap" : "_MainTex";
-            material.SetTexture(baseProperty, LoadTexture("M4_Carbine_Reticle", false, true, true));
+            material.SetColor(urp ? "_BaseColor" : "_Color", new Color(0f, 0f, 0f, 0f));
             material.SetOverrideTag("RenderType", "Transparent");
             material.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             material.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
@@ -251,6 +267,11 @@ namespace Shouter.Editor
                 material.SetFloat("_Surface", 1f);
                 material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
                 material.SetFloat("_Blend", 0f);
+            }
+            else
+            {
+                material.SetFloat("_Mode", 2f);
+                material.EnableKeyword("_ALPHABLEND_ON");
             }
             EditorUtility.SetDirty(material);
             return material;

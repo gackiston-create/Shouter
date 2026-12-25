@@ -135,7 +135,7 @@ jobs:
         with:
           blender-version: '5.2.5'
 
-      - name: Process humanoid, add pixelated mask and export FBX
+      - name: Process humanoid, fit textile balaclava and palm gloves and export FBX
         timeout-minutes: 10
         shell: bash
         run: |
@@ -168,6 +168,7 @@ jobs:
           name: Shouter-Field-Operator-Review
           path: |
             artifacts/FieldOperator-preview.png
+            artifacts/FieldOperator-turntable-*.png
             artifacts/FieldOperator-report.txt
             artifacts/FieldOperator-Blender-report.txt
             artifacts/M4-Carbine-Inspection-Report.txt
@@ -204,6 +205,19 @@ jobs:
         with:
           name: Shouter-Unity-Diagnostics
           path: unity-editor.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload M4 Carbine inspection evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shouter-M4-Carbine-Inspection
+          path: |
+            artifacts/M4-Carbine-Inspection-Report.txt
+            artifacts/M4-Carbine-Turntable-*.png
+            artifacts/M4-Carbine-Wireframe.png
+            artifacts/M4-Carbine-UV-Layout.png
           if-no-files-found: warn
           retention-days: 7
 

@@ -49,3 +49,12 @@ This file records implementation choices made under the autonomous rule in the s
 - A build success is not a playable-performance pass. SwiftShader emulator timing is not treated as physical Android performance.
 - Requirements with no implementation or insufficient evidence are recorded as blocked in `BLOCKERS.md`; they are not labelled complete because code was written.
 - The final AAB and APK are separate deliverables. The existing CI workflow currently builds a development APK only; release ARM64 APK and AAB still need explicit build targets and verification.
+
+## 2026-12-25 — Character and weapon visual corrections
+
+- The character preview in artifact 17843910771 failed the visual gate: glove props were visibly detached and the face used a checkerboard privacy panel.
+- Blender's previous `contains("hand")` selection was too broad and could also select finger joints. The replacement filters the exact left/right palm bones, places one small glove on each palm and takes the glove rotation from that bone's rest transform. The generated CC0 source remains a single shared character.
+- The checkerboard panel is removed. A curved, matte cloth balaclava with an open eye slit is generated on the head bone. Eight 45-degree turntable views are rendered for review.
+- The M4 remains the user-provided model. Reticle-named objects and material submeshes are suppressed, matching the specification's no-reticle requirement.
+- Unity-generated M4 diagnostic images are uploaded after Unity finishes, not in the earlier pre-Unity character upload step.
+- These source-level corrections remain in progress until a fresh CI build and artifact review pass.

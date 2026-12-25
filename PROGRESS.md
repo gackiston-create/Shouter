@@ -127,6 +127,14 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 30 EditMode/PlayMode tests, full match/restart, clipping/vision/touch/screen/animation review | blocked (B30) | No full QA suite. |
 | 31 all modes playable end-to-end, no errors, all budgets and deliverables | blocked (B31) | Too many critical systems and release artefacts remain unverified. |
 
+## Visual remediation — 2026-12-25
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| Character visual gate B32: face covering and glove placement | in progress | Artifact 17843910771 showed the checkerboard face panel and detached gloves. Blender source now generates a fitted matte balaclava with an eye slit, selects only the two palm bones rather than finger joints, aligns gloves to the palm bones and renders eight views. New CI output and visual review are still required. |
+| M4 optical reticle prohibition | in progress | Prefab setup now suppresses reticle-named mesh objects and material submeshes; Unity log records the suppressed count. Verify the count and inspect a current in-game screenshot. |
+| M4 audit evidence retention | in progress | Workflow now uploads the Unity audit report, turntable images, wireframe and UV layout after editor build. Verify artifact contents. |
+
 ## Build/evidence history
 
 - Earlier baseline Android smoke workflow run: `51765816562` (success); the corresponding emulator capture was 34 frames over 15.467 seconds (~2.20 FPS) using SwiftShader software rendering. It is not a physical-device performance measurement.

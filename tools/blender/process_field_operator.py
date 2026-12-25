@@ -1,6 +1,7 @@
 import bpy
 import addon_utils
 import os
+import math
 from mathutils import Vector, Matrix
 
 output_dir = os.path.abspath("artifacts")
@@ -72,79 +73,73 @@ head_local = (head_bone.head_local + head_bone.tail_local) * 0.5
 head_world = armature.matrix_world @ head_local
 face_center = head_world + forward * (0.105 * scale) - up * (0.018 * scale)
 
-# Build a thin, rounded checkerboard visor aligned to the rig's own right/up/forward axes.
-# The local Y axis points backward so the face of the visor points forward.
+# Build a fitted, curved textile balaclava from the character's head axes.
+# The eye slit remains open; the fabric covers the nose, cheeks and lower face.
 orientation_matrix = Matrix((right, -forward, up)).transposed()
 orientation = orientation_matrix.to_quaternion()
 
-def checker_material():
-    mat = bpy.data.materials.new("Shouter_Face_Privacy_Mosaic")
-    mat.diffuse_color = (0.22, 0.24, 0.26, 1.0)
-    mat.use_nodes = True
-    nodes = mat.node_tree.nodes
-    links = mat.node_tree.links
-    bsdf = nodes.get("Principled BSDF")
-    bsdf.inputs["Roughness"].default_value = 0.78
+fabric_mat = bpy.data.materials.new("FieldOperator_Balaclava_Matte_Fabric")
+fabric_mat.diffuse_color = (0.012, 0.016, 0.018, 1.0)
+fabric_mat.use_nodes = True
+fabric_bsdf = fabric_mat.node_tree.nodes.get("Principled BSDF")
+fabric_bsdf.inputs["Base Color"].default_value = (0.012, 0.016, 0.018, 1.0)
+fabric_bsdf.inputs["Metallic"].default_value = 0.0
+fabric_bsdf.inputs["Roughness"].default_value = 0.94
 
-    image = bpy.data.images.new("Shouter_Face_Mosaic_Texture", width=128, height=128, alpha=True)
-    pixels = []
-    cell = 16
-    for y in range(128):
-        for x in range(128):
-            light = ((x // cell) + (y // cell)) % 2 == 0
-            value = 0.66 if light else 0.025
-            pixels.extend((value, value * 1.03, value * 1.06, 1.0))
-    image.pixels = pixels
-    image.pack()
+def make_fitted_balaclava():
+    width = 0.198 * scale
+    height = 0.148 * scale
+    depth = 0.052 * scale
+    u_steps = 64
+    v_steps = 44
+    u_min, u_max = -1.28, 1.28
+    v_min, v_max = -1.30, 1.23
+    vertices = []
+    for row in range(v_steps + 1):
+        v = v_min + (v_max - v_min) * row / v_steps
+        for column in range(u_steps + 1):
+            u = u_min + (u_max - u_min) * column / u_steps
+            x = 0.5 * width * math.sin(u) * math.cos(v)
+            y = 0.5 * depth * math.cos(u) * math.cos(v) + 0.0015 * scale
+            z = 0.5 * height * math.sin(v)
+            point = face_center + right * x + forward * y + up * z
+            vertices.append(tuple(point))
 
-    texture = nodes.new("ShaderNodeTexImage")
-    texture.image = image
-    texture.interpolation = "Closest"
-    texture.extension = "REPEAT"
-    uv = nodes.new("ShaderNodeTexCoord")
-    links.new(uv.outputs["UV"], texture.inputs["Vector"])
-    links.new(texture.outputs["Color"], bsdf.inputs["Base Color"])
-    return mat
+    faces = []
+    stride = u_steps + 1
+    for row in range(v_steps):
+        v_center = v_min + (v_max - v_min) * (row + 0.5) / v_steps
+        for column in range(u_steps):
+            u_center = u_min + (u_max - u_min) * (column + 0.5) / u_steps
+            eye_opening = abs(u_center) < 0.82 and 0.16 < v_center < 0.40
+            if eye_opening:
+                continue
+            a = row * stride + column
+            b = (row + 1) * stride + column
+            c = b + 1
+            d = a + 1
+            faces.append((a, d, c, b))
 
-def make_mask_piece(name, dimensions_local, location, material, bevel_width):
-    bpy.ops.mesh.primitive_cube_add(size=1.0, location=location)
-    obj = bpy.context.object
-    obj.name = name
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = orientation
-    obj.scale = dimensions_local
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    obj.data.materials.append(material)
-    bevel = obj.modifiers.new("Soft rounded privacy edge", "BEVEL")
-    bevel.width = bevel_width
-    bevel.segments = 4
-    bevel.profile = 0.5
-    normal = obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
-    normal.keep_sharp = True
+    mesh = bpy.data.meshes.new("FieldOperator_Balaclava_Mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(fabric_mat)
+    mesh.update()
+    obj = bpy.data.objects.new("FieldOperator_Fitted_Balaclava", mesh)
+    bpy.context.collection.objects.link(obj)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = True
+    thickness = obj.modifiers.new("Fine textile thickness", "SOLIDIFY")
+    thickness.thickness = 0.0015 * scale
+    thickness.offset = -0.25
+    world = obj.matrix_world.copy()
+    obj.parent = armature
+    obj.parent_type = "BONE"
+    obj.parent_bone = head_bone.name
+    obj.matrix_world = world
+    meshes.append(obj)
     return obj
 
-backing_mat = bpy.data.materials.new("Shouter_Mask_Dark_Rim")
-backing_mat.diffuse_color = (0.012, 0.016, 0.02, 1.0)
-backing_mat.use_nodes = True
-backing_bsdf = backing_mat.node_tree.nodes.get("Principled BSDF")
-backing_bsdf.inputs["Base Color"].default_value = (0.012, 0.016, 0.02, 1.0)
-backing_bsdf.inputs["Metallic"].default_value = 0.18
-backing_bsdf.inputs["Roughness"].default_value = 0.42
-
-mask_backing = make_mask_piece(
-    "FieldOperator_FaceMask_Rim",
-    (0.205 * scale, 0.024 * scale, 0.137 * scale),
-    face_center - forward * (0.009 * scale),
-    backing_mat,
-    0.014 * scale,
-)
-mask_checker = make_mask_piece(
-    "FieldOperator_Pixelated_Face",
-    (0.185 * scale, 0.012 * scale, 0.117 * scale),
-    face_center + forward * (0.009 * scale),
-    checker_material(),
-    0.009 * scale,
-)
+face_balaclava = make_fitted_balaclava()
 
 # Add missing tactical head protection and gloves as real skinned-to-bone mesh
 # accessories. The source Soldier preset supplies the uniform and plate carrier,
@@ -163,12 +158,12 @@ glove_bsdf = glove_mat.node_tree.nodes.get("Principled BSDF")
 glove_bsdf.inputs["Base Color"].default_value = (0.025, 0.032, 0.029, 1.0)
 glove_bsdf.inputs["Roughness"].default_value = 0.9
 
-def make_bone_accessory(name, bone, location, dimensions, material, bevel=0.0):
+def make_bone_accessory(name, bone, location, dimensions, material, bevel=0.0, rotation=None):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, location=location)
     obj = bpy.context.object
     obj.name = name
     obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = orientation
+    obj.rotation_quaternion = rotation if rotation is not None else orientation
     obj.scale = dimensions
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     obj.data.materials.append(material)
@@ -216,18 +211,32 @@ meshes.append(helmet_rim)
 
 # Fit protective gloves to both hand bones. The accessories follow the hands
 # through the retained locomotion clips rather than floating as scene props.
-hand_bones = [b for b in armature.data.bones if "hand" in b.name.lower()]
+def normalized_bone_name(bone):
+    leaf = bone.name.split(":")[-1].lower()
+    return "".join(character for character in leaf if character.isalnum())
+
+# Select only the two palm bones. Finger bones contain the word "hand" too,
+# so a substring search creates detached glove props on individual digits.
+palm_names = {"handl", "handr", "lefthand", "righthand", "lhand", "rhand"}
+hand_bones = [bone for bone in armature.data.bones if normalized_bone_name(bone) in palm_names]
+hand_bone_records = []
 for hand_bone in hand_bones:
-    side = "Left" if any(token in hand_bone.name.lower() for token in (".l", "_l", "-l", "left")) else "Right"
-    hand_world = armature.matrix_world @ hand_bone.tail_local
+    normalized = normalized_bone_name(hand_bone)
+    side = "Left" if normalized in {"handl", "lefthand", "lhand"} else "Right"
+    hand_local = hand_bone.head_local + (hand_bone.tail_local - hand_bone.head_local) * 0.42
+    hand_world = armature.matrix_world @ hand_local
+    hand_rotation = (armature.matrix_world @ hand_bone.matrix_local).to_quaternion()
+    hand_bone_records.append((hand_bone.name, tuple(round(value, 4) for value in hand_world)))
     make_bone_accessory(
         "FieldOperator_" + side + "_Tactical_Glove",
         hand_bone,
         hand_world,
-        (0.052 * scale, 0.074 * scale, 0.043 * scale),
+        (0.036 * scale, 0.056 * scale, 0.025 * scale),
         glove_mat,
+        rotation=hand_rotation,
     )
-assert len(hand_bones) >= 2, "Both humanoid hand bones are required for tactical gloves"
+assert len(hand_bones) == 2, "Exactly two palm bones are required for left/right tactical gloves"
+assert {("Left" if normalized_bone_name(bone) in {"handl", "lefthand", "lhand"} else "Right") for bone in hand_bones} == {"Left", "Right"}, "Left/right palm bones were not both found"
 
 # Keep only non-combat locomotion and stance clips in the exported character.
 allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
@@ -244,13 +253,6 @@ for action in list(bpy.data.actions):
 assert kept_actions, "No safe locomotion/stance animations survived filtering"
 assert not any(any(token in n.lower() for token in ("shoot", "fire", "reload", "pistol", "rifle", "punch", "hit", "death", "attack", "grenade", "sword")) for n in kept_actions), "Combat animation leaked into the retained clip list"
 
-# Bind the visor to the head before posing so it follows the selected preview animation.
-for obj in (mask_backing, mask_checker):
-    world = obj.matrix_world.copy()
-    obj.parent = armature
-    obj.parent_type = "BONE"
-    obj.parent_bone = head_bone.name
-    obj.matrix_world = world
 
 # Never render the first imported clip blindly: the first clip can be Crouch idle.
 idle_action = next((a for a in bpy.data.actions if a.name.lower() == "idle"), None)
@@ -343,6 +345,18 @@ if luminance_stddev < 0.012:
     )
 print("SHOUTER_CHARACTER_PREVIEW_VALID stddev=" + f"{luminance_stddev:.5f}")
 
+# Capture eight evenly spaced angles for visual quality review.
+for angle_index in range(8):
+    angle = math.radians(angle_index * 45.0)
+    view_direction = (forward * math.cos(angle) + right * math.sin(angle)).normalized()
+    camera_right = up.cross(view_direction).normalized()
+    camera_up = view_direction.cross(camera_right).normalized()
+    camera.location = center + view_direction * (3.0 * scale) + up * (0.12 * scale)
+    camera.rotation_mode = "QUATERNION"
+    camera.rotation_quaternion = Matrix((camera_right, camera_up, view_direction)).transposed().to_quaternion()
+    scene.render.filepath = os.path.join(output_dir, "FieldOperator-turntable-" + str(angle_index).zfill(2) + ".png")
+    bpy.ops.render.render(write_still=True)
+
 # Keep the selected idle animation active for the exported FBX.
 armature.data.pose_position = "POSE"
 armature.animation_data.action = idle_action
@@ -354,7 +368,7 @@ for obj in (camera, key, fill):
     bpy.data.objects.remove(obj, do_unlink=True)
 
 bpy.ops.object.select_all(action="DESELECT")
-for obj in meshes + [armature, mask_backing, mask_checker]:
+for obj in meshes + [armature]:
     obj.select_set(True)
 bpy.context.view_layer.objects.active = armature
 
@@ -397,10 +411,11 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("VERTICES=" + str(vertex_count) + "\n")
     report.write("ARMATURE=" + armature.name + "\n")
     report.write("BONES=" + str(len(armature.data.bones)) + "\n")
+    report.write("HAND_BONES_AND_GLOVE_ANCHORS=" + repr(hand_bone_records) + "\n")
     report.write("HEAD_BONE=" + head_bone.name + "\n")
     report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
     report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
-    report.write("FACE_MASK=rounded checkerboard visor parented to head bone\n")
+    report.write("FACE_MASK=fitted matte textile balaclava with open eye slit, parented to head bone\n")
     report.write("PREVIEW_ACTION=" + idle_action.name + " FRAME=" + str(preview_frame) + " EXPORT_ACTION=" + idle_action.name + " FRAME=" + str(export_frame) + "\n")
     report.write("FBX_BYTES=" + str(os.path.getsize(fbx_path)) + "\n")
 

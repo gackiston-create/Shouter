@@ -97,6 +97,14 @@ Nothing is "done" because code exists. Completion requires the v7 evidence, runt
 - This is not yet a complete Bodycam-style game. The full remaining requirements and evidence-based blockers are enumerated in `PROGRESS.md` and `BLOCKERS.md`; the complete per-script keep/replace inventory is in `SCRIPT_AUDIT.md`.
 - Latest M4 audit approach: Unity native model importer rather than Blender, because Blender 5.2.5 reports that the supplied source FBX is ASCII and unsupported. The audit build is pending; do not mark it verified before the report and images appear.
 
+## Visual remediation underway — 2026-12-25
+
+The actual character review artifact `Shouter-Field-Operator-Review` failed the v7 visual gate: glove accessories were detached from both hands and the face used a checkerboard panel. The Blender pipeline has been revised to create a curved matte textile balaclava with an eye opening, select only the two left/right palm bones (not finger joints), align each glove to its palm bone, and render eight turntable angles. The same CC0 human source is retained.
+
+The M4 prefab setup suppresses reticle-named renderers and reticle material submeshes with a transparent material. The Android workflow now retains the Unity-generated M4 report, eight-angle turntable, wireframe and UV layout as a distinct post-Unity artifact.
+
+These are source changes only. They are **not verified** until the fresh Unity/Blender workflow completes and the output images, reports, APK and emulator test are inspected.
+
 ## Final acceptance
 
 Finish only when every v7 requirement is either independently verified with concrete evidence or explicitly blocked with a traceable reason and best fallback. Do not equate successful compilation with runtime, visual or device acceptance. The final Persian report must state what is complete, what is blocked, remaining defects, phone-test status and exact APK/AAB locations.

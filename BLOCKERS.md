@@ -35,7 +35,7 @@ A blocker means the requirement cannot honestly be marked verified with the sour
 | B29 | Interactive TestDriver coverage | An earlier development TestDriver and Android smoke workflow verified only a limited movement/look/fire/reload encounter. It does not expose all required touch actions, teleport/seed, stateful scenario suite, or 20-match difficulty calibration. Current code changes need a new run. | Keep the old smoke path as regression baseline; record the exact missing scenarios. |
 | B30 | QA and regression | No complete EditMode/PlayMode suite exists for chamber/reload interruption/body zones/bleeding/medical/penetration/settings; no ten-restart memory test, full match per difficulty, wall/clip/stuck/AI vision test, 16:9–21:9 screen matrix or 1×/0.25× animation review. | Use CI compile and the limited smoke test as partial checks only. |
 | B31 | End-to-end acceptance | The project does not yet satisfy all modes, UI flow, animation, full-body, tactical medical, performance, or release-package acceptance. | Keep partial work and report every unmet requirement above as blocked rather than declaring completion. |
-| B32 | Character visual quality gate | The current CI-generated review image (artifact 17843910771) shows both tactical glove props visibly detached from the hands, and the face is covered by a large checkerboard privacy panel rather than a realistic balaclava. The character is therefore not a v7-quality model and the accessory placement fails the visual gate. | Do not accept the character for gameplay/first-person use. Correct hand accessory transforms and replace the checkerboard panel with a fitted, matte balaclava; re-render and review before closing this blocker. |
+| B32 | Character visual quality gate | Artifact 17843910771 confirmed detached glove props and a checkerboard face panel. The Blender source now uses a fitted matte balaclava, restricts glove placement to the exact left/right palm bones (excluding finger joints), and creates eight turntable views. The new output is not yet verified. | Keep the character out of player/first-person use until the replacement turntable images pass visual review; if placement still fails, inspect the logged palm-bone coordinates. |
 
 ## Character visual review (current CI artifact 17843910771)
 
@@ -47,3 +47,9 @@ A blocker means the requirement cannot honestly be marked verified with the sour
 ## Historical measured issue
 
 The Android smoke workflow on the earlier main build (run 51765816562) logged a missing `SphereCollider` type when a per-shot impact sphere was constructed. That exact runtime path was replaced with a collider-free mesh pool. The fix is pending a successful new Android run before this defect can be closed.
+
+## Follow-up verification pending
+
+- B32 remains open until the new Blender render is uploaded and all eight character views are inspected. The previous defect image remains historical evidence only.
+- M4 reticle suppression is source-level only until a fresh Unity build logs the suppressed count and a current in-game screenshot shows no optic reticle.
+- M4 audit output is expected in the dedicated workflow artifact; verify the report, eight turntable views, wireframe and UV layout are present.
