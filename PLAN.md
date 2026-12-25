@@ -116,3 +116,8 @@ Finish only when every v7 requirement is either independently verified with conc
 - Keep the original 768×1024 front preview at full resolution. Render all eight turntable views at 50% resolution (384×512) for silhouette, fit and accessory inspection, then restore the scene's original render settings before FBX export.
 - Upload character review files with `if: always()` and warn-on-missing so partial images remain inspectable after a timeout. The M4 audit has its own post-Unity artifact and is removed from the pre-Unity character artifact.
 - This is a pipeline-efficiency change, not a visual pass. B32 stays open until the next complete artifact is reviewed.
+
+
+## Character review iteration 2 — 2026-12-25
+
+Artifact `17844253707` contains the complete 8-angle review set plus the 768×1024 preview and reports. The Blender performance gate (B33) is resolved for the render/export step: the 50% turntable at 8 Eevee samples completed and the FBX export is 8.32 MB. This does **not** close the character visual gate. The preview still shows floating glove props at shoulder height and an oversized hard-looking face mask; the next iteration derives glove placement from evaluated skinned hand vertices and refits the balaclava as cloth. Unity and emulator results remain pending until run `51776797197` completes.

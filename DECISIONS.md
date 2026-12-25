@@ -74,3 +74,10 @@ This file records implementation choices made under the autonomous rule in the s
 - Character-review artifact upload now runs even after a failed Blender step and warns about missing files, so partial review evidence is not discarded. M4 diagnostics remain in their separate post-Unity artifact.
 - This decision does not close B32 or verify the character. The next successful CI run and visual review are required.
 - The first half-resolution pass alone is still too slow on the available headless runner: run `51775159850` consumed over nine minutes for seven turntable images. Blender 5.2's documented `SceneEEVEE.taa_render_samples` property is now set to 24 for the hero preview and 8 for half-resolution turntable images, reducing temporal samples without changing source geometry. The balaclava surface winding was also reversed so its front-facing normals point outward along the character's forward axis.
+
+
+## 2026-12-25 — Second character visual review
+
+- Inspected all eight turntable outputs and the full-resolution front preview in artifact `17844253707`. All 8 angles and both reports exist; FBX export completed with 8,319,116 bytes. The sample-count reduction to 24 for the hero image and 8 for half-resolution review angles, plus the 50% turntable scale, resolved the previous Blender 10-minute timeout. Close B33 as verified for this Blender render/export gate only; Unity and device build gates remain separate.
+- The balaclava replaced the checkerboard and the preview shows a visible eye slit, but the result is still too bulky/round to read as cloth. Refit it closer to the lower face and add subtle textile roughness/structure rather than treating this as accepted.
+- The hand-bone filter correctly generates exactly two props, but their measured anchors are at x=±0.7391 m, z=1.4283 m, visibly near the shoulders; the model's actual hands remain bare in the image. The next iteration will place accessories from evaluated skinned mesh vertices weighted to each palm vertex group, then convert the result into the corresponding pose-bone local space. This is preferred over guessing bone endpoints or applying another arbitrary offset.

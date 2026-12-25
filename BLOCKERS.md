@@ -56,3 +56,6 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 
 
 | B33 | Blender visual-review render timeout | Workflow run `51775159850` timed out after seven turntable frames. The next iteration (run `51776797197`, commit `80c815cf`) completed the full-resolution 768×1024 hero preview and all eight 384×512 turntable renders in the same Blender step; the complete character-review artifact `17844253707` contains all nine images and both reports. | **Verified:** eight-view evidence is now generated within the CI budget. Character visual quality remains independently blocked under B32. |
+
+
+| B32 iteration 2 | Character accessory and balaclava visual gate | Artifact `17844253707` contains all eight turntable images and a full-resolution preview. The two glove props are still visibly floating by the shoulders while the hands remain bare; Blender reports hand anchors at x=±0.739 m and z=1.4283 m. The balaclava still looks like a large hard round mask rather than fitted fabric. | Recompute glove centers from the evaluated skinned hand vertices/vertex groups, parent each glove to its palm pose bone using bone-relative transforms, and reshape the face cover into a close-fitting cloth shell. Do not accept the model before a fresh preview and all eight views pass. |
