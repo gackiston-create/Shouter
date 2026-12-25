@@ -24,14 +24,14 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 2.3 IDamageable, ISurface, ISoundListener, events | blocked (B07) | Required interfaces/event-driven boundaries are absent. |
 | 2.4 WeaponData, AmmoData, SurfaceData, AIProfile, BodycamSettings, ModeData | blocked (B07) | Only BodycamSettings has been added; remaining data assets/interfaces are absent. |
 | 2.5 Boot scene/services/pools/shader warmup | blocked (B07) | The project still generates a single playable scene; dedicated Boot flow is absent. |
-| 29 TestDriver baseline | in progress | Existing development TCP bridge and prior emulator regression exist; current modifications require a new CI run and broader scenarios. |
+| 29 TestDriver baseline | verified (basic scenario) | Run 51795164915 passed movement, vertical pitch, five-shot damage/defeat and reload through the TCP bridge. Horizontal yaw, ADS FOV, Input System action routing and five-touch ownership are still not verified. |
 
 ## Phase 2 — Player, controls, HUD, camera, movement
 
 | v7 requirement | Status | Evidence / blocker |
 |---|---|---|
 | 3.1 Linear, IL2CPP, ARM64 release, Vulkan then GLES3 | in progress | ShouterBuild configuration updated; a post-change Unity build is pending. Development automation retains x86_64 for CI. |
-| 3.2 Forward+, HDR, MSAA2, scale .85, shadows, additional lights, depth/opaque off, SRP Batcher | in progress | ShouterBuild config updated; compile/runtime verification pending. |
+| 3.2 Forward mobile fallback, HDR, MSAA2, scale .85, shadows, additional lights, depth/opaque off, SRP Batcher | verified (renderer mode only) | Unity Android build and Android 15 GLES runtime succeeded using standard Forward; four per-pixel additional lights retained. Other renderer budgets and 30 FPS performance are tracked separately under B04/B16. |
 | 3.3 Mobile 30/60 target profiles | in progress | 30 FPS default added; no device-specific High/60 profile benchmarked. |
 | 5.1 Chest-mounted body rig/camera hierarchy | blocked (B05) | Camera remains on the Player root; no body chest-bone mount. |
 | 5.2 Decoupled aim dead zones, spring follow, breathing, foot contacts, strafe/landing | blocked (B10) | Basic sway/bob exists but not the specified spring/foot-contact model. |
@@ -123,7 +123,7 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | 26 multi-layer gun/footstep/impact audio and body-mic mixer | blocked (B26) | Only simple generated gunshot/reload clips exist. |
 | 27 performance budgets, pooling, culling, SRP batching and 15-minute stability | in progress | SRP Batcher configured and impact pooling added; all measured budgets still untested. |
 | 28 under-200MB AAB, optimized assets, top-20 Build Report, release stripping and Play Delivery if needed | blocked (B28) | Workflow currently builds development APK only; no AAB/Release artifact or full asset report. |
-| 29 emulator interactive TestDriver and full scenario suite | in progress | Limited bridge exists and old smoke passed; current changes need a new build/run and the full scenario API is incomplete. |
+| 29 emulator interactive TestDriver and full scenario suite | in progress | Android 15 TCP bridge now passes a real movement/look/fire/damage/reload scenario and captures gameplay video. Next run adds horizontal yaw and ADS/FOV assertions; the full v7 mode, medical and multi-touch scenarios are still missing. |
 | 30 EditMode/PlayMode tests, full match/restart, clipping/vision/touch/screen/animation review | blocked (B30) | No full QA suite. |
 | 31 all modes playable end-to-end, no errors, all budgets and deliverables | blocked (B31) | Too many critical systems and release artefacts remain unverified. |
 
@@ -198,4 +198,19 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | Android runtime first frame | blocked (B39/B40) | Android step 23 failed before bridge. Logcat: 96 URP/Lit GLES fragment link errors with 261 active fragment uniforms; startup screenshot black. Shouter remained resumed/alive, but a Pixel Launcher ANR and SwiftShader colour-buffer errors were also present. Try the v7 Forward fallback on the next run. |
 | Android combat bridge | not reached | No ADB TCP forward; no movement/look/fire/reload assertions or video from this run. |
 | Physical phone acceptance | blocked (B03) | No physical Android device is attached; no phone FPS/thermals/touch comfort/haptics data. |
+
+
+
+## Forward GLES runtime acceptance — run 51795164915
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| 3.2 Mobile URP renderer compatibility | verified | Unity 6000.3.31f1 / URP 17.3.0; generated Android renderer is standard Forward, four additional per-pixel lights retained. Build success, 0 errors / 1 warning. No URP/Lit fragment-uniform-overflow messages in logcat. |
+| 29 Android TestDriver smoke baseline | verified (limited scenario) | ADB TCP bridge connected. Player moved 5.867 m; vertical camera pitch changed 2.94°; 5 shots reduced enemy health 100→0; enemy defeated; reload magazine 25→30 and reserve 120→115; player remained alive at 52/100. Horizontal yaw and ADS FOV are not yet covered by this run and are added to the next test. |
+| Android first-frame rendering / Pixel Launcher | verified | Startup screenshot at 1280×720: channel stddev 64.17, magenta 0.0000, overlay 0.0028. No Pixel Launcher ANR found, no Shouter fatal exception, no GLES Lit uniform overflow. |
+| M4 audit rendering | verified (visual audit only) | Artifact 17852294934: eight unique nonblank views, wireframe and UV layout. 19 mesh parts, 32,946 triangles, 0 counted non-manifold index edges; reticle suppressed. Original user FBX unchanged. |
+| M4 RightHandGrip alignment | in progress (B37) | New report still shows RightHandGrip at model origin because it inherited source RightHand_IK. New prefab correction targets PistolGrip mesh bounds centre and adds a numerical audit gate. |
+| Android software-renderer performance | blocked (B04) | 43 captured frames in 18.0225 s (~2.38 FPS); bridge telemetry ~1.76–2.14 FPS under SwiftShader. This misses the 30 FPS Low target on the CI emulator, although software-renderer performance is not representative of a physical device. No physical phone is available. |
+| Full physical Android acceptance | blocked (B03) | No physical phone; FPS, GPU time, thermals, battery, touch comfort and haptics remain unmeasured. |
+| Full v7 TestDriver | in progress | Next test adds horizontal yaw, ADS state and actual camera FOV checks. Five-touch Input System routing and the full scenario suite remain outstanding. |
 

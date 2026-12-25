@@ -124,11 +124,12 @@ namespace Shouter.Editor
                 ValidateNode(instance.transform, "Aim_Point");
                 ValidateNode(instance.transform, "RightHand_IK");
                 ValidateNode(instance.transform, "LeftHand_IK");
+                ValidateNode(instance.transform, "PistolGrip");
 
                 EnsureSocketAlias(instance.transform, "Muzzle", "Muzzle_Point");
                 EnsureSocketAlias(instance.transform, "EjectionPort", "Eject_Point");
                 EnsureSocketAlias(instance.transform, "SightAlign", "Aim_Point");
-                EnsureSocketAlias(instance.transform, "RightHandGrip", "RightHand_IK");
+                EnsureSocketAliasAtMeshBoundsCenter(instance.transform, "RightHandGrip", "PistolGrip");
                 EnsureSocketAlias(instance.transform, "LeftHandGrip", "LeftHand_IK");
                 EnsureSocketAlias(instance.transform, "MagWell", "Magazine_Socket");
                 foreach (string socketName in new[] {
@@ -180,6 +181,42 @@ namespace Shouter.Editor
             alias.localScale = Vector3.one;
             Debug.Log("SHOUTER_M4_SOCKET_ALIAS " + aliasName + " source=" + sourceName +
                 " worldPosition=" + alias.position.ToString("F4"));
+        }
+
+        private static void EnsureSocketAliasAtMeshBoundsCenter(Transform root, string aliasName, string meshNodeName)
+        {
+            Transform meshNode = FindNode(root, meshNodeName);
+            if (!meshNode)
+                throw new InvalidOperationException("Cannot create M4 socket alias " + aliasName +
+                    ": grip mesh node " + meshNodeName + " is missing.");
+
+            MeshFilter filter = meshNode.GetComponent<MeshFilter>() ??
+                                meshNode.GetComponentInChildren<MeshFilter>(true);
+            if (!filter || !filter.sharedMesh)
+                throw new InvalidOperationException("Cannot create M4 socket alias " + aliasName +
+                    ": grip mesh " + meshNodeName + " has no readable MeshFilter.");
+
+            Vector3 boundsCenter = filter.transform.TransformPoint(filter.sharedMesh.bounds.center);
+            Quaternion boundsRotation = filter.transform.rotation;
+            Transform alias = FindNode(root, aliasName);
+            if (!alias)
+            {
+                alias = new GameObject(aliasName).transform;
+                alias.SetParent(root, false);
+            }
+
+            alias.SetPositionAndRotation(boundsCenter, boundsRotation);
+            alias.localScale = Vector3.one;
+            float placementError = Vector3.Distance(alias.position, boundsCenter);
+            if (placementError > 0.0005f)
+                throw new InvalidOperationException("M4 socket " + aliasName +
+                    " is not at the PistolGrip bounds centre. Error=" + placementError.ToString("F6") + "m");
+
+            Debug.Log("SHOUTER_M4_SOCKET_BOUNDS_ALIAS name=" + aliasName +
+                " mesh=" + meshNodeName +
+                " boundsCenterLocal=" + filter.sharedMesh.bounds.center.ToString("F4") +
+                " worldPosition=" + alias.position.ToString("F4") +
+                " errorMetres=" + placementError.ToString("F6"));
         }
 
         private static void ValidateNode(Transform root, string name)

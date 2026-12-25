@@ -87,7 +87,7 @@ namespace Shouter.Gameplay
             ejectPoint = FindPart("Eject_Point");
             muzzlePoint = FindPart("SuppressorMuzzle_Point") ?? FindPart("Muzzle_Point");
             aimPoint = FindPart("Aim_Point");
-            rightHandIk = FindPart("RightHand_IK");
+            rightHandIk = FindPart("RightHandGrip") ?? FindPart("RightHand_IK");
             leftHandIk = FindPart("LeftHand_IK");
 
             if (magazine && !magazineTemplate)

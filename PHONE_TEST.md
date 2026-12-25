@@ -56,3 +56,15 @@ No physical-device measurements should be entered as passing until the phone has
 - No ADB bridge forward, gameplay video, movement/yaw/fire/damage/reload assertions or runtime frame-rate result were produced.
 - Next test uses the same Unity/URP versions but switches mobile rendering mode from Forward+ to Forward. It must confirm no Lit shader link errors, a visible scene and full bridge assertions before this runtime gate can pass.
 - A physical Android phone remains unavailable; device FPS, thermals, battery, touch comfort and haptics are untested.
+
+
+## Latest Android 15 run — Forward GLES and combat smoke (2026-12-25)
+
+- Workflow run: `51795164915`; source commit: `27f43cb669e6a007cfd441c0773e8fee14510fd2`; overall job success.
+- Unity 6000.3.31f1 / URP 17.3.0 Android development build: success, 0 errors / 1 warning. Mobile renderer: standard Forward, four additional per-pixel lights. No URP/Lit uniform overflow or shader link errors appeared in the Android logcat.
+- Development APK: 67,281,895 bytes; CI artifact `Shouter-Android-APK` ID `17853870153`. This automation build includes x86_64 for CI and is not the final signed ARM64 APK/AAB.
+- M4 inspection artifact: ID `17852294934`; 8 unique, nonblank, visually distinct turntable views, visible wireframe and UV layout. The report lists 19 mesh objects, 38,932 vertices, 32,946 triangles, UV0 coverage on every mesh, and 0 counted non-manifold index edges. RightHandGrip still inherited the source origin helper and caliber remains unverified.
+- Smoke artifact: ID `17853710813`. Android API 35, Pixel 5 profile, x86_64, Google APIs, SwiftShader GLES, 1280×720 and density 320. Startup screenshot passed: channel standard deviation 64.17, magenta ratio 0, bright-overlay ratio 0.0028. Post-combat screenshot standard deviation 67.14. No Pixel Launcher ANR, no app fatal exception, no GLES Lit uniform overflow, no EGL colour-buffer error.
+- TestDriver: 5.867 m movement; 2.94° vertical pitch change; 5 shots consumed (magazine 30→25), enemy health 100→0 and defeated; reload returned magazine 25→30 and reserve 120→115; player survived at 52/100 health. Bridge result: `SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED`.
+- Gameplay MP4: 43 frames over 18.0225 s (~2.38 FPS). Bridge telemetry was 1.76–2.14 FPS. This is a poor software-emulator performance result and fails the 30 FPS target as measured here; it does not establish real-phone FPS because SwiftShader is a software renderer. B04 remains blocked.
+- This run does not yet verify horizontal yaw or ADS/FOV response. The next TestDriver iteration adds those assertions. A physical phone remains unavailable, so device GPU time, sustained FPS, thermals, battery, touch comfort and haptics are untested.

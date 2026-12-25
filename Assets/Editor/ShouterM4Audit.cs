@@ -25,7 +25,7 @@ namespace Shouter.Editor
             "Eject_Point", "SightAlign", "Aim_Point", "RightHandGrip",
             "RightHand_IK", "LeftHandGrip", "LeftHand_IK", "MagWell",
             "Magazine_Socket", "Magazine", "BoltCarrier", "ChargingHandle",
-            "Trigger", "MagRelease", "BoltRelease"
+            "Trigger", "MagRelease", "BoltRelease", "PistolGrip"
         };
 
         public static void Run()
@@ -156,6 +156,25 @@ namespace Shouter.Editor
                         Debug.LogWarning("SHOUTER_M4_SOCKET_AT_ORIGIN name=" + socketName +
                             " — source hand-grip helper has no useful placement and requires geometry review.");
                 }
+
+                Transform pistolGrip = allTransforms.FirstOrDefault(transform => transform.name == "PistolGrip");
+                Transform rightHandGrip = allTransforms.FirstOrDefault(transform => transform.name == "RightHandGrip");
+                MeshFilter pistolGripFilter = pistolGrip
+                    ? pistolGrip.GetComponent<MeshFilter>() ?? pistolGrip.GetComponentInChildren<MeshFilter>(true)
+                    : null;
+                if (!pistolGripFilter || !pistolGripFilter.sharedMesh || !rightHandGrip)
+                    throw new InvalidOperationException("M4 PistolGrip mesh or RightHandGrip alias is missing.");
+                Vector3 measuredGripCenter = pistolGripFilter.transform.TransformPoint(
+                    pistolGripFilter.sharedMesh.bounds.center);
+                float rightGripError = Vector3.Distance(rightHandGrip.position, measuredGripCenter);
+                report.AppendLine("RIGHT_HAND_GRIP_SOURCE=PistolGrip.meshBounds.center");
+                report.AppendLine("RIGHT_HAND_GRIP_MEASURED_CENTRE=" + measuredGripCenter.ToString("F4"));
+                report.AppendLine("RIGHT_HAND_GRIP_ALIAS_POSITION=" + rightHandGrip.position.ToString("F4"));
+                report.AppendLine("RIGHT_HAND_GRIP_CENTRE_ERROR_METRES=" + rightGripError.ToString("F6"));
+                if (rightGripError > 0.001f)
+                    throw new InvalidOperationException("RightHandGrip is not aligned to the PistolGrip mesh bounds centre: " +
+                        rightGripError.ToString("F6") + "m");
+
                 report.AppendLine("CALIBER=NOT_GEOMETRICALLY_VERIFIED; a bore and magazine width measurement is still required");
                 report.AppendLine();
                 report.AppendLine("PER_MESH");

@@ -20,6 +20,7 @@ namespace Shouter.Gameplay
         private FirstPersonExplorer player;
         private PlayerVitals vitals;
         private WeaponController weapon;
+        private Camera playerCamera;
         private CombatTarget enemy;
 
         [Serializable] private sealed class BridgeCommand
@@ -27,6 +28,7 @@ namespace Shouter.Gameplay
             public string cmd;
             public float x;
             public float y;
+            public bool enabled;
         }
 
         [Serializable] private sealed class BridgeState
@@ -34,6 +36,8 @@ namespace Shouter.Gameplay
             public bool ready;
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraPitch;
+            public float cameraFov;
+            public bool aiming;
             public float health, maxHealth;
             public int magazine, reserveAmmo;
             public bool reloading;
@@ -53,8 +57,8 @@ namespace Shouter.Gameplay
         {
             player = GetComponent<FirstPersonExplorer>();
             vitals = GetComponent<PlayerVitals>();
-            var camera = GetComponentInChildren<Camera>();
-            if (camera) weapon = camera.GetComponent<WeaponController>();
+            playerCamera = GetComponentInChildren<Camera>();
+            if (playerCamera) weapon = playerCamera.GetComponent<WeaponController>();
             enemy = FindFirstObjectByType<CombatTarget>();
             listener = new TcpListener(IPAddress.Loopback, Port);
             listener.Start(1);
@@ -123,6 +127,9 @@ namespace Shouter.Gameplay
                 case "look":
                     player.AddLookInput(new Vector2(command.x, command.y));
                     return "{\"ok\":true}";
+                case "ads":
+                    weapon.SetAimingInput(command.enabled);
+                    return "{\"ok\":true}";
                 case "fire":
                     weapon.RequestFire();
                     return "{\"ok\":true}";
@@ -143,12 +150,14 @@ namespace Shouter.Gameplay
             if (!enemy) enemy = FindFirstObjectByType<CombatTarget>();
             return new BridgeState
             {
-                ready = player && vitals && weapon && enemy,
+                ready = player && vitals && weapon && enemy && playerCamera,
                 playerX = player.transform.position.x,
                 playerY = player.transform.position.y,
                 playerZ = player.transform.position.z,
                 playerYaw = player.transform.eulerAngles.y,
                 cameraPitch = player.CameraPitch,
+                cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
+                aiming = weapon && weapon.IsAiming,
                 health = vitals.Health,
                 maxHealth = vitals.MaximumHealth,
                 magazine = weapon.Magazine,

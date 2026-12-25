@@ -22,7 +22,7 @@ This file records implementation choices made under the autonomous rule in the s
 
 - Android baseline target is 30 FPS; higher-quality devices may be set to 60 only after measurement.
 - Mobile build configuration uses Linear color space, IL2CPP, ARM64 release, Vulkan first and OpenGL ES 3 fallback. Development automation includes x86_64 to support the CI emulator.
-- URP is configured for HDR, 2× MSAA, 0.85 render scale, Forward+, SRP Batcher, 2048 main-light shadow map, two cascades, 30 m shadow distance, and up to four additional pixel lights per object.
+- URP is configured for HDR, 2× MSAA, 0.85 render scale, SRP Batcher, 2048 main-light shadow map, two cascades, 30 m shadow distance, and up to four additional pixel lights per object. The Android GLES profile currently uses standard Forward (not Forward+) after the Forward+ Lit shader exceeded the emulator's fragment-uniform limit; Forward passed the next Android smoke.
 - Depth and opaque textures stay disabled unless a tested feature needs them.
 - Bodycam colour grading lives in the global Volume; lens distortion, chromatic aberration, vignette and grain are implemented in a single custom Full Screen Pass after post-processing. This prevents duplicating the same effects in URP post-processing.
 - The custom lens pass uses a deterministic generated 256×256 repeating noise texture, with a 30 Hz offset and a yaw-derived rolling-shutter term. Low/Medium/High lens values are held in a BodycamSettings ScriptableObject.
@@ -119,3 +119,12 @@ This file records implementation choices made under the autonomous rule in the s
 - Change the mobile renderer data to `RenderingMode.Forward` as a measured compatibility fallback. This keeps the same Unity 6000.3 / URP 17.3 versions and retains per-pixel PBR/Lit materials. Keep the four additional-light cap in the first experiment to isolate the renderer-mode effect. Record explicit mode and additional-light diagnostics at build time.
 - Do not mark the Android runtime gate verified from the Editor build or M4 artifact. Require a fresh Android 15 smoke with no Lit shader link errors, a nonblack gameplay frame and successful combat bridge assertions. If Forward still exceeds the limit, reduce additional lights in a separate iteration.
 - The Pixel Launcher ANR persisted after two targeted Wait-button taps and SwiftShader also reported invalid colour-buffer binding. Treat it as a separate B40 follow-up, but first remove the game's GLES shader compile failure because it also makes the screen black.
+
+
+## 2026-12-25 — Forward renderer passes Android GLES and combat smoke
+
+- Run `51795164915` verified the Forward fallback on Android 15 / SwiftShader: no URP/Lit fragment-uniform-overflow errors, no Pixel Launcher ANR, valid visible 1280×720 gameplay frames and successful ADB bridge connection.
+- Basic gameplay TestDriver passed: movement 5.867 m; vertical pitch 2.94°; 5 rounds fired; target health 100→0; reload magazine 25→30 and reserve 120→115; player remained alive at 52/100. The current test does not yet verify horizontal yaw or ADS, which are added next.
+- This is a smoke/logic pass only, not a performance pass. Video capture recorded 43 frames over 18.0225 s (~2.38 FPS), with bridge values around 1.76–2.14 FPS. The CI emulator uses SwiftShader software rendering, so physical phone FPS remains unknown, but B04 stays open against the 30 FPS requirement.
+- Standard Forward retains per-pixel PBR and the four-light cap. Do not return to Forward+ for this GLES path without evidence that it can link successfully on the target device class.
+- The M4 visual audit again passed eight unique/nonblank images and wireframe; the original user FBX remains unchanged. Its right grip helper is still at the origin. Correct only the generated prefab alias to the measured PistolGrip mesh-bounds centre; preserve original source nodes.

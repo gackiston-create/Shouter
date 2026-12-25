@@ -42,6 +42,10 @@ def distance(a, b):
     return math.sqrt(sum((a[k] - b[k]) ** 2 for k in ("playerX", "playerY", "playerZ")))
 
 
+def angle_delta(a, b):
+    return abs((a - b + 180.0) % 360.0 - 180.0)
+
+
 def main():
     try:
         with connect_bridge() as sock:
@@ -63,16 +67,47 @@ def main():
             if moved < 0.5:
                 raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
 
-            command(sock, cmd="look", x=0, y=-28)
-            time.sleep(0.25)
-            after_look = command(sock, cmd="state")
-            pitch_delta = abs(after_look["cameraPitch"] - after_move["cameraPitch"])
-            yaw_delta = abs(after_look["playerYaw"] - after_move["playerYaw"])
-            print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f} yaw_delta={yaw_delta:.3f}")
-            if pitch_delta < 0.5 and yaw_delta < 0.5:
-                raise RuntimeError("Look input did not change the camera orientation")
+            command(sock, cmd="look", x=35, y=0)
+            time.sleep(0.35)
+            after_yaw = command(sock, cmd="state")
+            yaw_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
+            print(f"SHOUTER_BRIDGE_YAW horizontal_delta={yaw_delta:.3f}")
+            if yaw_delta < 1.0:
+                raise RuntimeError(f"Horizontal look did not rotate the player: {yaw_delta:.3f} degrees")
 
-            # Fire at the target after movement and a small downward aim correction.
+            command(sock, cmd="look", x=-35, y=0)
+            time.sleep(0.35)
+            after_yaw_restore = command(sock, cmd="state")
+            yaw_restore_error = angle_delta(after_yaw_restore["playerYaw"], after_move["playerYaw"])
+            if yaw_restore_error > 1.0:
+                raise RuntimeError(f"Horizontal look did not restore the aim direction: {yaw_restore_error:.3f} degrees")
+
+            command(sock, cmd="look", x=0, y=-28)
+            time.sleep(0.3)
+            after_look = command(sock, cmd="state")
+            pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
+            print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
+            if pitch_delta < 0.5:
+                raise RuntimeError("Vertical look did not change camera pitch")
+
+            if initial["cameraFov"] <= 0:
+                raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
+            command(sock, cmd="ads", enabled=True)
+            time.sleep(1.0)
+            after_ads = command(sock, cmd="state")
+            fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
+            print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
+            if not after_ads["aiming"] or fov_reduction < 6.0:
+                raise RuntimeError(
+                    f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
+                )
+            command(sock, cmd="ads", enabled=False)
+            time.sleep(0.5)
+            after_ads_release = command(sock, cmd="state")
+            if after_ads_release["aiming"]:
+                raise RuntimeError("ADS state remained active after release")
+
+            # Fire at the target after movement and verified ADS release.
             for _ in range(5):
                 command(sock, cmd="fire")
                 time.sleep(0.18)
