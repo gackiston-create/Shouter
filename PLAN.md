@@ -130,3 +130,11 @@ Artifact `17844253707` contains the complete 8-angle review set plus the 768×10
 - The M4 model itself imported and the structural report showed 19 mesh parts, 32,946 triangles, UVs on all meshes and 0 counted non-manifold index edges; however the eight turntable images and GL.wireframe image were all black/identical. The audit was falsely accepting invalid images. It now renders through Unity 6000.3 / URP 17.3's supported `RenderPipeline.StandardRequest` path and validates pixel variance, foreground coverage and unique hashes; wireframe evidence is generated from projected source mesh edges rather than relying on GL.wireframe in SRP.
 - The user M4 source remains unchanged. The prefab setup adds six standard socket aliases (Muzzle, EjectionPort, SightAlign, RightHandGrip, LeftHandGrip, MagWell) onto the corresponding existing model nodes; it does not rebuild or redesign the weapon.
 - These source corrections are unverified until a fresh CI build uploads a nonblank unique M4 turntable/wireframe, the standardized socket report is complete, and Android smoke reaches and passes the combat bridge.
+
+
+## M4 PreviewScene compatibility correction — 2026-12-25
+
+- Workflow run `51788714946` imported the user M4, created its prefab, suppressed one reticle submesh and generated six aliases, but the audit threw at `SceneManager.SetActiveScene(previewScene)`: Unity does not allow a PreviewScene to become the active SceneManager scene. Unity build therefore exited before the M4 render, APK and emulator steps.
+- The audit no longer tries to activate or restore a PreviewScene. It instantiates the model, camera and audit lights into the isolated PreviewScene and submits URP StandardRequests from its Base Camera.
+- The M4 audit report now logs exact local/world position and rotation for all found standardized/mechanism sockets. A hand-grip helper at the root origin is explicitly flagged for review rather than silently accepted as a correctly placed grip.
+- This remains unverified until the next Unity build runs the URP request path, uploads valid nonblank images and proceeds to Android smoke.

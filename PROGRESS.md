@@ -168,3 +168,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 ## Pre-CI source review correction — 2026-12-25
 
 - A manual review of the just-committed M4 CPU wireframe code found that the third triangle-edge call omitted the `edgePixels` set argument. This would be a C# compile-time error. It was corrected before the replacement validation run; B34/B35 remain open pending actual CI output.
+
+
+## M4 PreviewScene failure and retry — 2026-12-25
+
+| Requirement | Status | Evidence / next gate |
+|---|---|---|
+| M4 prefab import and reticle suppression | verified (import gate only) | Run 51788714946 logged 19 mesh renderers, 0.847m length, independent magazine and `SHOUTER_RETICLE_SUPPRESSED submeshes=1`; source FBX was not modified. |
+| M4 standardized socket aliases | in progress | Six aliases were created. Log positions: Muzzle=(0,0.092,0.497), EjectionPort=(0.020,0.096,0.118), SightAlign=(0,0.160,-0.050), LeftHandGrip=(0,0.007,0.3037), MagWell=(0,0.016,0.135), but RightHandGrip inherited source RightHand_IK at model origin (0,0,0). New audit report explicitly records/flags these placements. |
+| M4 URP image audit / Android build | blocked by B36 | Run 51788714946 failed at M4 audit line 53 because Unity forbids activating a PreviewScene via SceneManager.SetActiveScene. Unity did not reach render requests, APK or emulator. The invalid activation/restoration calls are removed; the next CI run must verify the request rendering path. |

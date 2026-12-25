@@ -95,3 +95,11 @@ This file records implementation choices made under the autonomous rule in the s
 ## 2026-12-25 — Wireframe helper preflight
 
 - Static review found and fixed an omitted `edgePixels` argument in the third projected triangle-edge call. The original source change is kept as a separate reversible commit; the next CI run will validate compilation and the rendering path.
+
+
+## 2026-12-25 — PreviewScene is isolated, not active
+
+- Run `51788714946` verified the M4 FBX import, prefab creation, reticle suppression (one reticle submesh removed), six aliases and scale checks, then failed exactly at `SceneManager.SetActiveScene(previewScene)`. Unity's PreviewScene API rejects activation through SceneManager.
+- The audit must not activate or restore a PreviewScene. It keeps the Shouter build scene active, instantiates all audit objects into the isolated preview scene and asks URP to render from the Base Camera with StandardRequest. This preserves the user's generated game scene and keeps audit content isolated.
+- The Unity log showed `RightHand_IK` at model origin while `LeftHand_IK` has a nonzero transform. The alias is not accepted as a correct hand grip based only on node existence. The report now records positions/rotations for all found socket nodes and warns when a hand-grip alias is at root origin. The next visual audit must guide any prefab-only placement correction.
+- No Unity build or M4 render is marked successful from run 51788714946; it failed before the render step.

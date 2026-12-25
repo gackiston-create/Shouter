@@ -45,12 +45,10 @@ namespace Shouter.Editor
             Camera camera = null;
             RenderTexture target = null;
             Texture2D capture = null;
-            Scene previousActiveScene = SceneManager.GetActiveScene();
             var report = new StringBuilder(8192);
 
             try
             {
-                SceneManager.SetActiveScene(previewScene);
                 instance = PrefabUtility.InstantiatePrefab(model, previewScene) as GameObject;
                 if (!instance)
                 {
@@ -146,6 +144,18 @@ namespace Shouter.Editor
                     texture.width + "x" + texture.height).OrderBy(name => name)));
                 report.AppendLine("FOUND_MECHANISM_AND_SOCKET_NODES=" + string.Join(", ", foundSockets));
                 report.AppendLine("MISSING_MECHANISM_AND_SOCKET_NODES=" + string.Join(", ", missingSockets));
+                foreach (string socketName in foundSockets)
+                {
+                    Transform socket = allTransforms.First(transform => transform.name == socketName);
+                    report.AppendLine("SOCKET_TRANSFORM " + socketName +
+                        " local=" + socket.localPosition.ToString("F4") +
+                        " world=" + socket.position.ToString("F4") +
+                        " localRotation=" + socket.localRotation.eulerAngles.ToString("F2"));
+                    if ((socketName == "RightHandGrip" || socketName == "LeftHandGrip") &&
+                        socket.localPosition.sqrMagnitude < 0.0001f)
+                        Debug.LogWarning("SHOUTER_M4_SOCKET_AT_ORIGIN name=" + socketName +
+                            " — source hand-grip helper has no useful placement and requires geometry review.");
+                }
                 report.AppendLine("CALIBER=NOT_GEOMETRICALLY_VERIFIED; a bore and magazine width measurement is still required");
                 report.AppendLine();
                 report.AppendLine("PER_MESH");
@@ -235,8 +245,6 @@ namespace Shouter.Editor
                 if (camera) UnityEngine.Object.DestroyImmediate(camera.gameObject);
                 if (instance) UnityEngine.Object.DestroyImmediate(instance);
                 EditorSceneManager.ClosePreviewScene(previewScene);
-                if (previousActiveScene.IsValid() && previousActiveScene.isLoaded)
-                    SceneManager.SetActiveScene(previousActiveScene);
             }
         }
 
