@@ -42,6 +42,11 @@ namespace Shouter.Gameplay
         private bool reloadRequested;
         private float shotNoise;
         private static Material sharedImpactMaterial;
+        private static Mesh sharedImpactMesh;
+        private const int ImpactPoolCapacity = 32;
+        private static GameObject[] impactPool;
+        private static float[] impactExpiry;
+        private static int nextImpact;
         private AudioSource weaponAudio;
         private static AudioClip gunshotClip;
         private static AudioClip reloadClip;
@@ -68,6 +73,7 @@ namespace Shouter.Gameplay
 
         private void Update()
         {
+            UpdateImpactPool();
             if (!Application.isMobilePlatform)
             {
                 if (Input.GetMouseButton(0)) fireRequested = true;
@@ -241,23 +247,76 @@ namespace Shouter.Gameplay
 
         private void SpawnImpact(Vector3 point, Vector3 normal)
         {
-            var impact = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            impact.name = "Transient impact spark";
-            impact.transform.position = point + normal * 0.012f;
-            impact.transform.localScale = Vector3.one * 0.035f;
-            var renderer = impact.GetComponent<Renderer>();
+            if (!sharedImpactMesh)
+            {
+                sharedImpactMesh = new Mesh { name = "Shouter Impact Quad" };
+                sharedImpactMesh.vertices = new[]
+                {
+                    new Vector3(-0.5f, -0.5f, 0f),
+                    new Vector3(0.5f, -0.5f, 0f),
+                    new Vector3(0.5f, 0.5f, 0f),
+                    new Vector3(-0.5f, 0.5f, 0f)
+                };
+                sharedImpactMesh.uv = new[]
+                {
+                    new Vector2(0f, 0f), new Vector2(1f, 0f),
+                    new Vector2(1f, 1f), new Vector2(0f, 1f)
+                };
+                sharedImpactMesh.triangles = new[] { 0, 1, 2, 0, 2, 3 };
+                sharedImpactMesh.RecalculateNormals();
+                sharedImpactMesh.UploadMeshData(true);
+            }
+
             if (!sharedImpactMaterial)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                if (shader)
+                if (!shader) return;
+                sharedImpactMaterial = new Material(shader)
                 {
-                    sharedImpactMaterial = new Material(shader);
-                    sharedImpactMaterial.color = new Color(1f, 0.62f, 0.24f, 1f);
-                }
+                    name = "Shouter Impact Amber",
+                    color = new Color(1f, 0.62f, 0.24f, 1f)
+                };
             }
-            if (sharedImpactMaterial) renderer.sharedMaterial = sharedImpactMaterial;
-            Destroy(impact.GetComponent<Collider>());
-            Destroy(impact, 0.16f);
+
+            if (impactPool == null || impactExpiry == null)
+            {
+                impactPool = new GameObject[ImpactPoolCapacity];
+                impactExpiry = new float[ImpactPoolCapacity];
+                nextImpact = 0;
+            }
+
+            int index = nextImpact++ % ImpactPoolCapacity;
+            GameObject impact = impactPool[index];
+            if (!impact)
+            {
+                impact = new GameObject("Pooled impact spark");
+                var filter = impact.AddComponent<MeshFilter>();
+                filter.sharedMesh = sharedImpactMesh;
+                var renderer = impact.AddComponent<MeshRenderer>();
+                renderer.sharedMaterial = sharedImpactMaterial;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                impactPool[index] = impact;
+            }
+
+            impact.transform.SetPositionAndRotation(
+                point + normal * 0.012f,
+                Quaternion.LookRotation(normal.sqrMagnitude > 0.001f ? normal : Vector3.up));
+            impact.transform.localScale = Vector3.one * 0.035f;
+            impactExpiry[index] = Time.time + 0.16f;
+            if (!impact.activeSelf) impact.SetActive(true);
+        }
+
+        private static void UpdateImpactPool()
+        {
+            if (impactPool == null || impactExpiry == null) return;
+            float now = Time.time;
+            for (int i = 0; i < impactPool.Length; i++)
+            {
+                GameObject impact = impactPool[i];
+                if (impact && impact.activeSelf && now >= impactExpiry[i])
+                    impact.SetActive(false);
+            }
         }
 
         private void BuildViewWeapon()
