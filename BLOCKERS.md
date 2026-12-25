@@ -35,6 +35,14 @@ A blocker means the requirement cannot honestly be marked verified with the sour
 | B29 | Interactive TestDriver coverage | An earlier development TestDriver and Android smoke workflow verified only a limited movement/look/fire/reload encounter. It does not expose all required touch actions, teleport/seed, stateful scenario suite, or 20-match difficulty calibration. Current code changes need a new run. | Keep the old smoke path as regression baseline; record the exact missing scenarios. |
 | B30 | QA and regression | No complete EditMode/PlayMode suite exists for chamber/reload interruption/body zones/bleeding/medical/penetration/settings; no ten-restart memory test, full match per difficulty, wall/clip/stuck/AI vision test, 16:9–21:9 screen matrix or 1×/0.25× animation review. | Use CI compile and the limited smoke test as partial checks only. |
 | B31 | End-to-end acceptance | The project does not yet satisfy all modes, UI flow, animation, full-body, tactical medical, performance, or release-package acceptance. | Keep partial work and report every unmet requirement above as blocked rather than declaring completion. |
+| B32 | Character visual quality gate | The current CI-generated review image (artifact 17843910771) shows both tactical glove props visibly detached from the hands, and the face is covered by a large checkerboard privacy panel rather than a realistic balaclava. The character is therefore not a v7-quality model and the accessory placement fails the visual gate. | Do not accept the character for gameplay/first-person use. Correct hand accessory transforms and replace the checkerboard panel with a fitted, matte balaclava; re-render and review before closing this blocker. |
+
+## Character visual review (current CI artifact 17843910771)
+
+- Source report: 40,612 triangles, 1.778 m measured height, 65-bone game rig, 46 mesh objects and seven locomotion clips. These are structural checks only, not a quality pass.
+- Preview shows a usable base uniform/vest/helmet silhouette but the two black glove accessories visibly float outside the hands. Unity postprocessor traces place their bounds centres at approximately x=±0.50 m from the model centre while the body width is about 0.51 m, confirming the placement defect.
+- The checkerboard rectangle used as a face privacy treatment is a temporary artificial panel, not the realistic balaclava required by v7.
+- Acceptance status: failed visual quality gate; see B32.
 
 ## Historical measured issue
 
