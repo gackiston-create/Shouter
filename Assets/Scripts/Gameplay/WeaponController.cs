@@ -22,6 +22,7 @@ namespace Shouter.Gameplay
 
         private Transform weaponRoot;
         private Transform muzzle;
+        private M4CarbinePartAnimator m4CarbineAnimator;
         private Light muzzleLight;
         private LineRenderer tracer;
         private Camera aimCamera;
@@ -134,6 +135,7 @@ namespace Shouter.Gameplay
             if (reloading || magazine >= magazineSize || reserveAmmo <= 0) return;
             reloading = true;
             reloadEndTime = Time.time + reloadDuration;
+            m4CarbineAnimator?.BeginReload(magazine == 0, reloadDuration);
             if (weaponAudio && reloadClip) weaponAudio.PlayOneShot(reloadClip, 0.72f);
         }
 
@@ -141,6 +143,7 @@ namespace Shouter.Gameplay
         {
             nextShotTime = Time.time + fireInterval;
             magazine--;
+            m4CarbineAnimator?.PlayFire();
             if (weaponAudio && gunshotClip) weaponAudio.PlayOneShot(gunshotClip, 0.9f);
 
             float movement = Mathf.Clamp01(GetComponentInParent<FirstPersonExplorer>()?.NormalizedSpeed ?? 0f);
@@ -261,12 +264,36 @@ namespace Shouter.Gameplay
         {
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
             weaponRoot.SetParent(transform, false);
+            var importedCarbine = Resources.Load<GameObject>("M4_Carbine");
             var importedM4A1 = Resources.Load<GameObject>("M4A1");
-            if (importedM4A1)
+            if (importedCarbine)
+            {
+                weaponRoot.localPosition = new Vector3(0.20f, -0.19f, 0.39f);
+                var model = Instantiate(importedCarbine, weaponRoot, false);
+                model.name = "User M4 Carbine modular PBR model";
+                model.transform.localPosition = Vector3.zero;
+                model.transform.localRotation = Quaternion.identity;
+                model.transform.localScale = Vector3.one;
+                m4CarbineAnimator = model.GetComponent<M4CarbinePartAnimator>() ??
+                                    model.AddComponent<M4CarbinePartAnimator>();
+                muzzle = m4CarbineAnimator.Muzzle;
+                foreach (var renderer in model.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.enabled = true;
+                    renderer.forceRenderingOff = false;
+                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                }
+                Debug.Log("SHOUTER_USER_M4_CARBINE_VIEWMODEL_READY renderers=" +
+                          model.GetComponentsInChildren<Renderer>(true).Length +
+                          " muzzle=" + (muzzle ? muzzle.name : "MISSING") +
+                          " eject=" + (m4CarbineAnimator.EjectPoint ? m4CarbineAnimator.EjectPoint.name : "MISSING"));
+            }
+            else if (importedM4A1)
             {
                 weaponRoot.localPosition = new Vector3(0.20f, -0.19f, 0.39f);
                 var model = Instantiate(importedM4A1, weaponRoot, false);
-                model.name = "CC0 M4A1 PBR model";
+                model.name = "Legacy M4A1 PBR fallback";
                 model.transform.localPosition = Vector3.zero;
                 model.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
                 model.transform.localScale = Vector3.one * 0.72f;
@@ -330,7 +357,7 @@ namespace Shouter.Gameplay
                 weaponRoot.localPosition = new Vector3(0.235f, -0.205f, 0.43f);
             }
 
-            if (!importedM4A1)
+            if (!importedCarbine && !importedM4A1)
             {
             var receiver = MakeMaterial("M4A1 hard anodized receiver", new Color(0.045f, 0.052f, 0.055f), 0.72f, 0.34f);
             var handguard = MakeMaterial("M4A1 textured polymer handguard", new Color(0.075f, 0.082f, 0.078f), 0.08f, 0.24f);
@@ -411,9 +438,13 @@ namespace Shouter.Gameplay
 
             }
 
-            muzzle = new GameObject("Muzzle - M4A1").transform;
-            muzzle.SetParent(weaponRoot, false);
-            muzzle.localPosition = new Vector3(0f, -0.004f, importedM4A1 ? 0.78f : 0.69f);
+            if (!muzzle)
+            {
+                muzzle = new GameObject("Muzzle - M4A1 fallback").transform;
+                muzzle.SetParent(weaponRoot, false);
+                muzzle.localPosition = new Vector3(0f, -0.004f,
+                    importedCarbine ? 0.68f : importedM4A1 ? 0.78f : 0.69f);
+            }
 
             var flash = new GameObject("Muzzle flash light");
             flash.transform.SetParent(muzzle, false);
