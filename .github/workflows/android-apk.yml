@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [gameplay/bodycam-quality-slice, gameplay/bodycam-model-quality]
+    branches: [main]
     paths:
       - 'Assets/**'
       - 'Packages/**'
@@ -20,6 +20,7 @@ on:
       - '.github/actions/setup-mobile-agent/**'
       - 'tools/blender/process_field_operator.py'
       - 'tools/blender/process_m4a1.py'
+      - 'M4_Carbine_Unity_Android_Optimized.zip'
       - 'tools/assets/M4_Carbine_Unity_Android_Optimized.zip'
       - '.github/actions/setup-blender/**'
       - '.github/workflows/android-apk.yml'
@@ -45,14 +46,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bundle="tools/assets/M4_Carbine_Unity_Android_Optimized.zip"
-          if [ -f "$bundle" ]; then
+          bundle=""
+          if [ -f "M4_Carbine_Unity_Android_Optimized.zip" ]; then
+            bundle="M4_Carbine_Unity_Android_Optimized.zip"
+          elif [ -f "tools/assets/M4_Carbine_Unity_Android_Optimized.zip" ]; then
+            bundle="tools/assets/M4_Carbine_Unity_Android_Optimized.zip"
+          fi
+          if [ -n "$bundle" ]; then
             unzip -q -o "$bundle" -d Assets
             test -s Assets/M4_Carbine/M4_Carbine.fbx
             test -s Assets/M4_Carbine/Textures/M4_Carbine_Body_BaseColor.png
-            echo "SHOUTER_USER_M4_CARBINE_BUNDLE_READY"
+            echo "SHOUTER_USER_M4_CARBINE_BUNDLE_READY source=$bundle"
           else
-            echo "User M4 Carbine bundle is not in this branch yet; retaining the existing fallback model."
+            echo "User M4 Carbine bundle is missing; retaining the existing fallback model."
           fi
 
       - name: Release stale Unity jobs competing for the Personal entitlement
