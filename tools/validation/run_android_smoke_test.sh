@@ -109,6 +109,15 @@ if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
     echo "Unity gameplay automation bridge did not start."
     exit 1
   }
+  if [ -s Assets/M4_Carbine/M4_Carbine.fbx ]; then
+    for marker in SHOUTER_USER_M4_CARBINE_VIEWMODEL_READY SHOUTER_M4_RELOAD_ANIMATION_COMPLETE; do
+      grep -q "$marker" artifacts/android-smoke/logcat.txt || {
+        echo "Custom M4 runtime validation marker is missing: $marker"
+        exit 1
+      }
+    done
+    echo "SHOUTER_USER_M4_CARBINE_RUNTIME_VALIDATED"
+  fi
 else
   for marker in SHOUTER_HOSTILE_ENGAGED SHOUTER_HOSTILE_FIRE SHOUTER_PLAYER_DAMAGED SHOUTER_TARGET_HIT SHOUTER_TARGET_NEUTRALIZED SHOUTER_RELOAD_COMPLETE; do
     if ! grep -q "$marker" artifacts/android-smoke/logcat.txt; then

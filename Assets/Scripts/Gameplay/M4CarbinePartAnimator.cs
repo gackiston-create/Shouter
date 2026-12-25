@@ -11,7 +11,7 @@ namespace Shouter.Gameplay
     public sealed class M4CarbinePartAnimator : MonoBehaviour
     {
         private const float MagazineReleaseDistance = 0.0015f;
-        private const float MagazineDropDistance = 0.16f;
+        private const float MagazineDropDistance = 0.06f;
         private const float BoltTravel = 0.06f;
 
         private Transform magazine;
@@ -47,6 +47,7 @@ namespace Shouter.Gameplay
         private bool emptyReload;
         private bool magazineRemoved;
         private bool magazineInserted;
+        private bool lockBoltOpenAfterShot;
         private static Material casingMaterial;
 
         public Transform Muzzle => muzzlePoint;
@@ -113,10 +114,11 @@ namespace Shouter.Gameplay
                 UpdateReloadAnimation();
         }
 
-        public void PlayFire()
+        public void PlayFire(bool lockBoltOpen)
         {
             if (reloadRunning) return;
             fireElapsed = 0f;
+            lockBoltOpenAfterShot = lockBoltOpen;
             EjectCasing();
         }
 
@@ -131,6 +133,8 @@ namespace Shouter.Gameplay
             magazineRemoved = false;
             magazineInserted = false;
             fireElapsed = -1f;
+            lockBoltOpenAfterShot = false;
+            lockBoltOpenAfterShot = false;
             if (trigger) trigger.localRotation = triggerHomeRotation;
             if (boltCarrier) boltCarrier.localPosition = boltHomePosition;
         }
@@ -146,15 +150,25 @@ namespace Shouter.Gameplay
 
             if (boltCarrier)
             {
-                float cycle = Mathf.Sin(Mathf.Clamp01(fireElapsed / 0.105f) * Mathf.PI);
-                boltCarrier.localPosition = boltHomePosition + Vector3.back * (0.018f * cycle);
+                if (lockBoltOpenAfterShot)
+                {
+                    float lockBack = Smooth01(Mathf.InverseLerp(0f, 0.10f, fireElapsed));
+                    boltCarrier.localPosition = Vector3.Lerp(
+                        boltHomePosition, boltHomePosition + Vector3.back * BoltTravel, lockBack);
+                }
+                else
+                {
+                    float cycle = Mathf.Sin(Mathf.Clamp01(fireElapsed / 0.105f) * Mathf.PI);
+                    boltCarrier.localPosition = boltHomePosition + Vector3.back * (0.018f * cycle);
+                }
                 boltCarrier.localRotation = boltHomeRotation;
             }
 
             if (fireElapsed >= 0.12f)
             {
                 if (trigger) trigger.localRotation = triggerHomeRotation;
-                if (boltCarrier) boltCarrier.localPosition = boltHomePosition;
+                if (boltCarrier && !lockBoltOpenAfterShot)
+                    boltCarrier.localPosition = boltHomePosition;
                 fireElapsed = -1f;
             }
         }
@@ -163,6 +177,15 @@ namespace Shouter.Gameplay
         {
             reloadElapsed += Time.deltaTime;
             float t = Mathf.Clamp01(reloadElapsed / reloadDuration);
+
+            // An empty M4 locks the carrier to the rear after its last round.
+            // If reload starts before the final-shot animation finishes, complete that lockback first.
+            if (emptyReload && boltCarrier && t < 0.10f)
+            {
+                float lockBack = Smooth01(Mathf.InverseLerp(0f, 0.10f, t));
+                boltCarrier.localPosition = Vector3.Lerp(
+                    boltHomePosition, boltHomePosition + Vector3.back * BoltTravel, lockBack);
+            }
 
             if (magazineRelease)
             {
@@ -251,11 +274,13 @@ namespace Shouter.Gameplay
                 boltRelease.localPosition = boltReleaseHomePosition + Vector3.left *
                     (MagazineReleaseDistance * press);
 
-            float boltMotion = Smooth01(Mathf.InverseLerp(0.75f, 0.80f, t)) *
-                               (1f - Smooth01(Mathf.InverseLerp(0.83f, 0.89f, t)));
+            // The carrier remains locked rearward until the release button is pressed,
+            // then returns forward once. It must not cycle back to the rear again.
+            float release = Smooth01(Mathf.InverseLerp(0.72f, 0.86f, t));
             if (boltCarrier)
             {
-                boltCarrier.localPosition = boltHomePosition + Vector3.back * (BoltTravel * boltMotion);
+                Vector3 lockedRear = boltHomePosition + Vector3.back * BoltTravel;
+                boltCarrier.localPosition = Vector3.Lerp(lockedRear, boltHomePosition, release);
                 boltCarrier.localRotation = boltHomeRotation;
             }
         }

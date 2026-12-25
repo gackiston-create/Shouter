@@ -143,7 +143,7 @@ namespace Shouter.Gameplay
         {
             nextShotTime = Time.time + fireInterval;
             magazine--;
-            m4CarbineAnimator?.PlayFire();
+            m4CarbineAnimator?.PlayFire(magazine == 0);
             if (weaponAudio && gunshotClip) weaponAudio.PlayOneShot(gunshotClip, 0.9f);
 
             float movement = Mathf.Clamp01(GetComponentInParent<FirstPersonExplorer>()?.NormalizedSpeed ?? 0f);
