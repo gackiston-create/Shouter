@@ -7,69 +7,115 @@ namespace Shouter.Gameplay
     {
         [SerializeField] private FirstPersonExplorer explorer;
         [SerializeField] private Camera bodyCamera;
-        [SerializeField] private float walkBobAmount = 0.012f;
-        [SerializeField] private float sprintBobAmount = 0.023f;
-        [SerializeField] private float movementRoll = 1.15f;
-        [SerializeField] private float microShake = 0.0014f;
+        [SerializeField] private float walkStepImpulse = 0.025f;
+        [SerializeField] private float sprintStepImpulse = 0.045f;
+        [SerializeField] private float breathingFrequency = 0.25f;
+        [SerializeField] private float breathingPitch = 0.25f;
+        [SerializeField] private float breathingVertical = 0.004f;
+        [SerializeField] private float springFrequency = 7f;
+        [SerializeField] private float springDamping = 0.85f;
 
-        private float gaitPhase;
-        private float fovVelocity;
-        private float rollVelocity;
-        private float currentRoll;
-        private Vector3 basePosition;
         private WeaponController weapon;
+        private Vector3 basePosition;
+        private float pitchVelocity;
+        private float yawVelocity;
+        private float rollVelocity;
+        private float fovVelocity;
+        private float springY;
+        private float springYVelocity;
+        private float springX;
+        private float springXVelocity;
+        private float springRoll;
+        private float springRollVelocity;
+        private float leanX;
+        private float leanXVelocity;
+        private float distanceSinceStep;
+        private Vector3 lastPosition;
+        private int stepSide = 1;
+        private float currentPitch;
+        private float currentYaw;
+        private float currentRoll;
+        private float noiseSeed;
 
         private void Awake()
         {
             if (!explorer) explorer = GetComponentInParent<FirstPersonExplorer>();
             if (!bodyCamera) bodyCamera = GetComponent<Camera>();
             weapon = GetComponent<WeaponController>();
-            if (bodyCamera)
-            {
-                basePosition = bodyCamera.transform.localPosition;
-            }
+            if (bodyCamera) basePosition = bodyCamera.transform.localPosition;
+            if (explorer) lastPosition = explorer.transform.position;
+            noiseSeed = Random.value * 100f;
         }
 
         private void LateUpdate()
         {
             if (!explorer || !bodyCamera) return;
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            if (dt <= 0f) return;
 
-            float speed = explorer.PlanarSpeed;
+            UpdateFootContacts(dt);
             float speed01 = explorer.NormalizedSpeed;
-            float dt = Time.deltaTime;
-            float cadence = explorer.IsCrouching ? 1.8f : (explorer.IsSprinting ? 1.2f : 2.25f);
-            gaitPhase += speed * cadence * dt;
+            float speed = explorer.PlanarSpeed;
+            float now = Time.time;
+            float breathing = Mathf.Sin(now * breathingFrequency * Mathf.PI * 2f);
+            float idleNoise = (Mathf.PerlinNoise(noiseSeed, now * 0.7f) - 0.5f) * 0.15f;
+            float breathingAngle = breathing * breathingPitch;
+            float targetRoll = -explorer.MoveInput.x * Mathf.Lerp(1.2f, 2f, speed01) + explorer.LeanAmount * 15f;
+            currentRoll = Mathf.SmoothDamp(currentRoll, targetRoll, ref rollVelocity, 0.12f);
 
-            float bobAmount = Mathf.Lerp(walkBobAmount, sprintBobAmount, speed01);
-            float bobY = Mathf.Sin(gaitPhase * 2f) * bobAmount * Mathf.Clamp01(speed / 0.7f);
-            float bobX = Mathf.Sin(gaitPhase) * bobAmount * 0.48f * Mathf.Clamp01(speed / 0.7f);
-
-            Vector2 input = explorer.MoveInput;
-            float targetRoll = -input.x * movementRoll * Mathf.Clamp01(speed / 1.2f);
-            currentRoll = Mathf.SmoothDamp(currentRoll, targetRoll, ref rollVelocity, 0.16f);
-
-            float noiseX = (Mathf.PerlinNoise(Time.time * 7.1f, 0.31f) - 0.5f) * microShake;
-            float noiseY = (Mathf.PerlinNoise(0.73f, Time.time * 8.3f) - 0.5f) * microShake;
+            Spring(ref springY, ref springYVelocity, 0f, springFrequency, springDamping, dt);
+            Spring(ref springX, ref springXVelocity, 0f, springFrequency, springDamping, dt);
+            Spring(ref springRoll, ref springRollVelocity, 0f, springFrequency, springDamping, dt);
+            Spring(ref leanX, ref leanXVelocity, explorer.LeanAmount * 0.25f, 5f, 0.9f, dt);
 
             Vector3 local = bodyCamera.transform.localPosition;
-            local.x = bobX + noiseX;
-            local.y = explorer.CameraHeight + bobY + noiseY;
+            local.x = basePosition.x + springX + leanX;
+            local.y = explorer.CameraHeight + breathing * breathingVertical + springY;
             local.z = basePosition.z;
             bodyCamera.transform.localPosition = local;
 
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
-            float inertialYaw = (Mathf.PerlinNoise(Time.time * 1.7f, 9.1f) - 0.5f) * 0.08f;
-            Quaternion target = Quaternion.Euler(
-                explorer.CameraPitch - Mathf.Clamp(speed01 * 0.65f, 0f, 0.65f) - kick.x,
-                kick.y + inertialYaw,
-                currentRoll + kick.z);
-            bodyCamera.transform.localRotation = Quaternion.Slerp(
-                bodyCamera.transform.localRotation, target, 1f - Mathf.Exp(-10f * dt));
+            float targetPitch = explorer.CameraPitch - breathingAngle - idleNoise - kick.x;
+            float targetYaw = kick.y;
+            currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.055f);
+            currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.07f);
+            Quaternion target = Quaternion.Euler(currentPitch, currentYaw, currentRoll + springRoll + kick.z);
+            bodyCamera.transform.localRotation = Quaternion.Slerp(bodyCamera.transform.localRotation,
+                target, 1f - Mathf.Exp(-18f * dt));
 
-            float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? 60f :
-                explorer.IsSprinting ? 72f : 70f;
-            bodyCamera.fieldOfView = Mathf.SmoothDamp(
-                bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.28f);
+            float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? 60f : 70f;
+            bodyCamera.fieldOfView = Mathf.SmoothDamp(bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.22f);
+        }
+
+        private void UpdateFootContacts(float dt)
+        {
+            Vector3 position = explorer.transform.position;
+            float moved = Vector3.Distance(position, lastPosition);
+            lastPosition = position;
+            if (!explorer.IsGrounded || speedIsTiny(moved, dt)) return;
+            distanceSinceStep += moved;
+            float stepLength = explorer.IsCrouching ? 0.48f : explorer.IsSprinting ? 0.62f : 0.55f;
+            while (distanceSinceStep >= stepLength)
+            {
+                distanceSinceStep -= stepLength;
+                float impulse = explorer.IsSprinting ? sprintStepImpulse : walkStepImpulse;
+                springYVelocity += impulse * stepSide;
+                springXVelocity += impulse * 0.6f * stepSide;
+                springRollVelocity += stepSide * (explorer.IsSprinting ? 1.5f : 0.6f);
+                stepSide *= -1;
+            }
+        }
+
+        private static bool speedIsTiny(float distance, float dt) => distance < Mathf.Max(0.0005f, dt * 0.02f);
+
+        private static void Spring(ref float x, ref float velocity, float target, float frequency, float damping, float dt)
+        {
+            float w = 2f * Mathf.PI * frequency;
+            float det = 1f + 2f * dt * damping * w + dt * dt * w * w;
+            float next = (x * (1f + 2f * dt * damping * w) + dt * velocity +
+                          dt * dt * w * w * target) / det;
+            velocity = (velocity + dt * w * w * (target - x)) / det;
+            x = next;
         }
     }
 }
