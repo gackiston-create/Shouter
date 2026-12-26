@@ -136,3 +136,10 @@ This file records implementation choices made under the autonomous rule in the s
 - The release APK is 34,766,570 bytes and contains 462 entries. The audit found only `arm64-v8a`, required IL2CPP/Unity native libraries, and no x86 or TestBridge-named entry. The interactive smoke used the separate development APK, not this release package.
 - The extended smoke verifies ADS FOV narrowing (70°→60.014°), horizontal yaw (3.675°), 5.867 m movement, 2.94° pitch, enemy defeat and reload. SwiftShader telemetry remains near 2 FPS and is not representative of physical Android performance.
 - The latest character render showed both glove props still detached. Inspection of the script identified the flawed assumption: the armature rest-bone head coordinates do not match the evaluated skinned mesh space for this imported GLB. The replacement computes a weighted centroid from evaluated mesh vertices assigned to each exact palm vertex group and hard-fails if reliable vertices are unavailable. This is pending fresh CI and visual confirmation; no character visual pass is claimed.
+
+
+## 2026-12-26 — Use skinned hand polygons for glove surface
+
+- The preview from run `51894298366` confirmed that two iterations of separately parented glove spheres remained visibly detached. The accessory-transform approach is abandoned.
+- New commit `db265af8bee614ff9c6ff429d5a28857741a44bd` creates gloves by assigning the charcoal material directly to hand polygons whose vertices are weighted at least 0.20 to the corresponding palm vertex group. This keeps the gloves on the original skinned/deforming hand surface. Strict assertions require both left and right groups and at least four assigned faces per hand.
+- Run `51895780194` must pass Blender processing, Unity build and fresh visual review before B32 can be closed. No success is assumed in advance.
