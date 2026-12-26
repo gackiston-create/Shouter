@@ -91,7 +91,12 @@ namespace Shouter.Gameplay
             DrawPlayerHealth(scale);
 
             if (Application.isMobilePlatform)
+            {
                 DrawTouchButtons(scale);
+                Rect layoutButton = new Rect(Screen.width - 112f * scale, 18f * scale, 94f * scale, 34f * scale);
+                if (GUI.Button(layoutButton, "LAYOUT", button)) TouchHudLayout.ToggleEditor();
+                TouchHudLayout.DrawEditor();
+            }
             else
                 DrawPrompt(new Rect(Screen.width * 0.5f - 150f * scale,
                     Screen.height * 0.5f + 36f * scale, 300f * scale, 28f * scale),
@@ -256,71 +261,64 @@ namespace Shouter.Gameplay
 
         private void DrawTouchButtons(float scale)
         {
-            Rect safe = Screen.safeArea;
-            float margin = 22f * scale;
-            float stickSize = 142f * scale;
-            float stickX = safe.xMin + margin;
-            float stickY = Screen.height - safe.yMin - margin - stickSize;
-            Rect stick = new Rect(stickX, stickY, stickSize, stickSize);
-
+            TouchHudLayout.Ensure();
             Color previous = GUI.color;
-            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.22f);
+            Rect stick = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Joystick);
+            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * TouchHudLayout.GlobalOpacity);
             GUI.DrawTexture(stick, joystickRing);
-            Vector2 stickOffset = explorer.MoveInput * (38f * scale);
-            float knobSize = 38f * scale;
+            Vector2 stickOffset = explorer.MoveInput * (stick.width * 0.27f);
+            float knobSize = stick.width * 0.27f;
             Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
                 stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
-            GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f);
+            GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f * TouchHudLayout.GlobalOpacity);
             GUI.DrawTexture(knob, recDot);
-            GUI.color = previous;
-
-            // FPS thumb layout: large fire target in the lower-right, reload directly
-            // above it, and two clearly separated secondary actions to its left.
-            // All controls stay inside the OS safe area.
-            float secondaryW = 104f * scale;
-            float secondaryH = 66f * scale;
-            float gap = 14f * scale;
-            float fireSize = 142f * scale;
-            float reloadSize = 86f * scale;
-            float groupW = secondaryW + gap + fireSize;
-            float groupH = reloadSize + gap + fireSize;
-            float left = safe.xMax - margin - groupW;
-            float top = Screen.height - safe.yMin - margin - groupH;
-            float secondaryStackH = secondaryH * 3f + gap * 2f;
-            float secondaryTop = top + (groupH - secondaryStackH) * 0.5f;
 
             Color oldBackground = GUI.backgroundColor;
-            GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 0.96f);
-            bool sprintHeld = GUI.RepeatButton(
-                new Rect(left, secondaryTop, secondaryW, secondaryH), "SPRINT", button);
-            explorer.SetSprintInput(sprintHeld);
-
-            if (GUI.Button(new Rect(left, secondaryTop + secondaryH + gap, secondaryW, secondaryH),
-                    crouchToggle ? "STAND" : "CROUCH", button))
-                crouchToggle = !crouchToggle;
-            explorer.SetCrouchInput(crouchToggle);
-
-            bool aimHeld = GUI.RepeatButton(
-                new Rect(left, secondaryTop + (secondaryH + gap) * 2f, secondaryW, secondaryH),
-                "ADS", button);
+            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Sprint))
+            {
+                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Sprint);
+                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Sprint));
+                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
+                explorer.SetSprintInput(GUI.RepeatButton(r, "SPRINT", button));
+            }
+            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Crouch))
+            {
+                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Crouch);
+                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Crouch));
+                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
+                if (GUI.Button(r, crouchToggle ? "STAND" : "CROUCH", button)) crouchToggle = !crouchToggle;
+                explorer.SetCrouchInput(crouchToggle);
+            }
+            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Ads))
+            {
+                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Ads);
+                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Ads));
+                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
+                bool aimHeld = GUI.RepeatButton(r, "ADS", button);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (weapon && (!automationBridge || !automationBridge.HasAutomationAimOverride))
-                weapon.SetAimingInput(aimHeld);
+                if (weapon && (!automationBridge || !automationBridge.HasAutomationAimOverride)) weapon.SetAimingInput(aimHeld);
 #else
-            if (weapon) weapon.SetAimingInput(aimHeld);
+                if (weapon) weapon.SetAimingInput(aimHeld);
 #endif
-
-            GUI.backgroundColor = new Color(0.12f, 0.34f, 0.43f, 0.98f);
-            if (GUI.Button(new Rect(left + secondaryW + gap, top, reloadSize, reloadSize),
-                    "RELOAD", reloadButton) && weapon)
-                weapon.RequestReload();
-
-            GUI.backgroundColor = new Color(0.64f, 0.13f, 0.10f, 0.99f);
-            bool fireHeld = GUI.RepeatButton(
-                new Rect(left + secondaryW + gap, top + reloadSize + gap, fireSize, fireSize),
-                "FIRE", fireButton);
-            if (fireHeld && weapon) weapon.RequestFire();
+            }
+            DrawLayoutButton(TouchHudLayout.ControlId.Reload, "RELOAD", new Color(0.12f, 0.34f, 0.43f, 1f), false);
+            DrawLayoutButton(TouchHudLayout.ControlId.Fire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
+            DrawLayoutButton(TouchHudLayout.ControlId.LeftFire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
             GUI.backgroundColor = oldBackground;
+            GUI.color = previous;
+        }
+
+        private void DrawLayoutButton(TouchHudLayout.ControlId id, string caption, Color tint, bool repeat)
+        {
+            if (!TouchHudLayout.IsVisible(id)) return;
+            Rect rect = TouchHudLayout.GetRect(id);
+            GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(id));
+            GUI.backgroundColor = tint;
+            bool pressed = repeat ? GUI.RepeatButton(rect, caption, id == TouchHudLayout.ControlId.Fire || id == TouchHudLayout.ControlId.LeftFire ? fireButton : button)
+                                  : GUI.Button(rect, caption, reloadButton);
+            if (!pressed) return;
+            if (id == TouchHudLayout.ControlId.Reload && weapon) weapon.RequestReload();
+            if ((id == TouchHudLayout.ControlId.Fire || id == TouchHudLayout.ControlId.LeftFire) && weapon) weapon.RequestFire();
         }
 
         private void DrawPrompt(Rect rect, string text, float scale)
