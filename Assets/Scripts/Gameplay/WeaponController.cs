@@ -21,6 +21,7 @@ namespace Shouter.Gameplay
         [SerializeField] private float range = 120f;
 
         private Transform weaponRoot;
+        private Transform weaponPivot;
         private Transform muzzle;
         private M4CarbinePartAnimator m4CarbineAnimator;
         private Light muzzleLight;
@@ -333,8 +334,15 @@ namespace Shouter.Gameplay
 
         private void BuildViewWeapon()
         {
+            Transform rigParent = transform.parent ? transform.parent : transform;
+            if (rigParent != transform && rigParent.name == "CameraMotion")
+            {
+                weaponPivot = new GameObject("WeaponPivot").transform;
+                weaponPivot.SetParent(rigParent, false);
+            }
+            else weaponPivot = transform;
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
-            weaponRoot.SetParent(transform, false);
+            weaponRoot.SetParent(weaponPivot, false);
             var importedCarbine = Resources.Load<GameObject>("M4_Carbine");
             var importedM4A1 = Resources.Load<GameObject>("M4A1");
             if (importedCarbine)
