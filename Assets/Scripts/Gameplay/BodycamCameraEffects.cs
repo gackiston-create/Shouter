@@ -26,6 +26,7 @@ namespace Shouter.Gameplay
         private Animator bodyAnimator;
         private Transform leftFoot;
         private Transform rightFoot;
+        private readonly RaycastHit[] footGroundHits = new RaycastHit[8];
         private bool leftFootGrounded;
         private bool rightFootGrounded;
         private float leftFootPreviousY;
@@ -235,9 +236,24 @@ namespace Shouter.Gameplay
         {
             float verticalSpeed = (foot.position.y - previousY) / Mathf.Max(dt, 0.001f);
             previousY = foot.position.y;
-            bool grounded = Physics.Raycast(foot.position + Vector3.up * 0.07f, Vector3.down,
-                out RaycastHit hit, 0.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                hit.distance <= 0.28f;
+            // The player capsule/body must never count as the floor. A single
+            // Physics.Raycast can return that self-hit first and keep the foot
+            // permanently grounded, preventing every subsequent contact edge.
+            // NonAlloc lets us inspect the remaining hits without per-frame GC.
+            Transform root = playerRoot ? playerRoot : explorer.transform;
+            Vector3 origin = foot.position + Vector3.up * 0.12f;
+            int hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, footGroundHits,
+                0.48f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            float groundDistance = float.PositiveInfinity;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Transform hitTransform = footGroundHits[i].transform;
+                if (!hitTransform || hitTransform == root || hitTransform.IsChildOf(root))
+                    continue;
+                if (footGroundHits[i].distance < groundDistance)
+                    groundDistance = footGroundHits[i].distance;
+            }
+            bool grounded = groundDistance <= 0.33f;
             if (grounded && !wasGrounded && verticalSpeed < -0.15f)
             {
                 FootContactCount++;
