@@ -155,7 +155,10 @@ namespace Shouter.Gameplay
             if (!EditorOpen) return;
             Rect rawSafe = Screen.safeArea;
             Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
-            Rect panel = new Rect(safe.xMin + 12, safe.yMin + 12, Mathf.Min(470, safe.width - 24), Mathf.Min(560, safe.height - 24));
+            float panelWidth = Mathf.Min(470, safe.width - 24);
+            float panelX = Mathf.Clamp((Screen.width - panelWidth) * 0.5f,
+                safe.xMin + 12, safe.xMax - panelWidth - 12);
+            Rect panel = new Rect(panelX, safe.yMin + 12, panelWidth, Mathf.Min(560, safe.height - 24));
             Color old = GUI.color;
             GUI.color = new Color(0.035f, 0.045f, 0.052f, 0.96f);
             GUI.Box(panel, GUIContent.none);
