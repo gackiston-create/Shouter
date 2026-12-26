@@ -16,6 +16,9 @@ namespace Shouter.Gameplay
         [SerializeField] private float springDamping = 0.85f;
 
         private WeaponController weapon;
+        private Transform bodyMount;
+        private float mountY;
+        private float mountYVelocity;
         private Vector3 basePosition;
         private float pitchVelocity;
         private float yawVelocity;
@@ -42,6 +45,9 @@ namespace Shouter.Gameplay
             if (!explorer) explorer = GetComponentInParent<FirstPersonExplorer>();
             if (!bodyCamera) bodyCamera = GetComponent<Camera>();
             weapon = GetComponent<WeaponController>();
+            if (transform.parent && transform.parent.parent && transform.parent.parent.name == "BodyMount")
+                bodyMount = transform.parent.parent;
+            if (bodyMount) mountY = bodyMount.localPosition.y;
             if (bodyCamera) basePosition = bodyCamera.transform.localPosition;
             if (explorer) lastPosition = explorer.transform.position;
             noiseSeed = Random.value * 100f;
@@ -54,6 +60,11 @@ namespace Shouter.Gameplay
             if (dt <= 0f) return;
 
             UpdateFootContacts(dt);
+            if (bodyMount)
+            {
+                Spring(ref mountY, ref mountYVelocity, explorer.CameraHeight, 12f, 1f, dt);
+                bodyMount.localPosition = new Vector3(0f, mountY, 0.1f);
+            }
             float speed01 = explorer.NormalizedSpeed;
             float speed = explorer.PlanarSpeed;
             float now = Time.time;
@@ -70,7 +81,7 @@ namespace Shouter.Gameplay
 
             Vector3 local = bodyCamera.transform.localPosition;
             local.x = basePosition.x + springX + leanX;
-            local.y = explorer.CameraHeight + breathing * breathingVertical + springY;
+            local.y = (bodyMount ? basePosition.y : explorer.CameraHeight) + breathing * breathingVertical + springY;
             local.z = basePosition.z;
             bodyCamera.transform.localPosition = local;
 
