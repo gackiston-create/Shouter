@@ -89,3 +89,10 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - The Android 15 SwiftShader test passed the extended ADS and yaw checks plus movement, look, fire/damage and reload. ADS changed FOV from 70° to 60.014°; yaw delta was 3.675°. Do not use its approximately 2 FPS as a physical-device benchmark; keep B04/B03 open.
 - M4 report `17868174775` now records RightHandGrip at the PistolGrip mesh-bounds centre with 0.000000 m centre error. Reticle submesh suppression and eight unique nonblank inspection views are present. Calibre remains unmeasured.
 - Character review `17866969469` disproves the previous assumption that the glove placement was fixed: both glove props still float. The source of error was use of `bone.head_local` transformed through the armature rather than the evaluated skinned hand geometry. New code derives weighted centres from evaluated vertices assigned to the exact palm vertex group and fails instead of guessing if fewer than eight vertices are found. Commit `7bf2624977b2d877546cfbf9bf2288558eb55776` is pending CI and image review. B32 remains open.
+
+
+## 2026-12-26 — B32 glove iteration failed visual review; replacement in CI
+
+- Review artifact `17890814313` from run `51894298366` still showed both glove props floating beside the hands. Do not mark the glove requirement complete.
+- Root cause is not yet proven at the transform level. To avoid another guessed transform, commit `db265af8bee614ff9c6ff429d5a28857741a44bd` removes separate glove primitives and colors only polygons whose vertices are strongly weighted to each palm vertex group. This reuses the character's actual deforming hand surface.
+- Run `51895780194` is validating the replacement. If the review shows bare hands, missing material assignment or glove coverage extending into the forearms, adjust group/face selection from measured mesh data rather than reintroducing detached props.
