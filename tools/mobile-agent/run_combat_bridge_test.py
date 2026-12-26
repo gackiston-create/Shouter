@@ -121,9 +121,18 @@ def main():
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
             time.sleep(0.3)
+            # Move the left joystick and drag the fire finger; both owners must remain stable.
+            move_x, move_y = controls[0]
+            fire_x, fire_y = controls[1]
+            command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
+            command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
+            time.sleep(0.2)
             five = command(sock, cmd="state")
             print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
-            if five.get("touchOwners", 0) < 5 or five.get("activeAdsTouches", 0) < 1:
+            if (five.get("touchOwners", 0) < 5 or
+                    five.get("activeAdsTouches", 0) < 1 or
+                    five.get("activeFireTouches", 0) < 1 or
+                    not five.get("aiming")):
                 raise RuntimeError(f"Five simultaneous touch owners were not retained: {five}")
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)

@@ -22,7 +22,7 @@ namespace Shouter.Gameplay
         private Transform cameraMotion;
         [SerializeField] private Transform chestBone;
         [SerializeField] private Transform playerRoot;
-        private float chestHeightOffset;
+        [SerializeField] private float chestHeightOffset;
         private Animator bodyAnimator;
         private Transform leftFoot;
         private Transform rightFoot;
@@ -223,8 +223,8 @@ namespace Shouter.Gameplay
             float verticalSpeed = (foot.position.y - previousY) / Mathf.Max(dt, 0.001f);
             previousY = foot.position.y;
             bool grounded = Physics.Raycast(foot.position + Vector3.up * 0.07f, Vector3.down,
-                out RaycastHit hit, 0.24f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
-                hit.distance <= 0.16f;
+                out RaycastHit hit, 0.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                hit.distance <= 0.28f;
             if (grounded && !wasGrounded && verticalSpeed < -0.15f)
             {
                 float walkImpulse = bodycamSettings ? bodycamSettings.camera.walkStepImpulse : walkStepImpulse;

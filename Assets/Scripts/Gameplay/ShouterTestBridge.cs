@@ -208,14 +208,14 @@ namespace Shouter.Gameplay
                 throw new ArgumentOutOfRangeException(nameof(command.slot), "Virtual touch slot is outside the touchscreen range.");
             if (string.IsNullOrWhiteSpace(command.phase))
                 throw new ArgumentException("A virtual touch phase is required.");
-            TouchPhase phase = (TouchPhase)Enum.Parse(typeof(TouchPhase), command.phase, true);
+            UnityEngine.InputSystem.TouchPhase phase = (UnityEngine.InputSystem.TouchPhase)Enum.Parse(typeof(UnityEngine.InputSystem.TouchPhase), command.phase, true);
             var control = virtualTouchscreen.touches[command.slot];
             InputSystem.QueueDeltaStateEvent(control.touchId, command.touchId);
             InputSystem.QueueDeltaStateEvent(control.position, new Vector2(command.x, command.y));
             InputSystem.QueueDeltaStateEvent(control.delta, new Vector2(command.dx, command.dy));
             InputSystem.QueueDeltaStateEvent(control.phase, phase);
             InputSystem.QueueDeltaStateEvent(control.press,
-                phase == TouchPhase.Ended || phase == TouchPhase.Canceled ? 0f : 1f);
+                phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled ? 0f : 1f);
         }
 
         private BridgeState CaptureState()
