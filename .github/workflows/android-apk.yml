@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in $(seq 1 12); do
-            stale_runs=$(gh run list --repo "$GITHUB_REPOSITORY" --status in_progress --limit 100 --json databaseId,workflowName --jq '.[] | select(.databaseId != (env.GITHUB_RUN_ID | tonumber)) | select(.workflowName == "Android APK" or .workflowName == "Unity Compile and Scene Validation" or .workflowName == "Build") | .databaseId')
+            stale_runs=$(gh run list --repo "$GITHUB_REPOSITORY" --status in_progress --limit 100 --json databaseId,workflowName --jq '.[] | select(.databaseId != (env.GITHUB_RUN_ID | tonumber)) | select(.workflowName == "Android APK" or .workflowName == "Shouter Camera HUD Build" or .workflowName == "Unity Compile and Scene Validation" or .workflowName == "Build") | .databaseId')
             if [ -z "$stale_runs" ]; then
               echo "No competing Unity build runs remain."
               break
