@@ -218,3 +218,15 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Added a touch HUD layout data model with normalized screen anchors, safe-area clamping, per-control size (60–160%), per-control opacity (10–100%), global opacity, drag placement, 8 px snap, overlap warnings, hide/show, per-button/all reset, undo, two/three/four-finger presets, three editable profiles and profile copy. Layout is persisted as JSON in PlayerPrefs and the joystick hit region follows its edited position.
 - These are implementation changes, not yet accepted. Fresh Unity compile, emulator visual/touch interaction, ADS/lean/crouch and release APK checks are required.
 - Known v7 gaps remain: the player has no full-body Humanoid mesh/chest bone, so BodyMount currently follows the Player root rather than a chest bone; death-camera fall/REC STOPPED, wall-proximity low-ready, Input System five-touch ownership, the dedicated shooting-range Test flow and the complete tactical HUD/screens are not implemented. Do not mark the camera or layout requirements fully verified until those gaps are closed or explicitly blocked.
+
+
+## 2026-12-26 camera and touch continuation status
+
+- Feature branch: `feat/v7-camera-touch-finalization`; current implementation is not yet accepted or complete.
+- Player and hostile now share the FieldOperator Humanoid source. The player's camera chest-bone reference and player-root calibration are serialized into the generated scene; BodyMount is calibrated to 1.40 m above the root with a 0.10 m forward offset and follows at 12 Hz.
+- Footstep camera impulses now use left/right Humanoid foot-bone ground-contact transitions rather than distance-driven periodic bob. WeaponPivot is a sibling of CameraMotion under BodyMount; it follows camera motion through transform synchronization, while WeaponMotion retains independent spring offsets. Hitscan starts at the muzzle.
+- Input System 1.20.2 and EnhancedTouch are added. The project enables both input backends; the touch bridge assigns independent ownership per finger, supports five simultaneous contacts, fire-drag aim, DPI-scaled look, floating joystick, sprint lock and optional gyro.
+- Layout editing retains normalized JSON profiles, size/opacity/position controls, safe-area dragging, undo/reset/copy/snap/overlap handling and the new shooting-range round-trip (8 static + 4 moving targets).
+- TestDriver now includes a virtual Input System touchscreen scenario for five simultaneous contacts and telemetry for chest-follow error, touch owners, range targets, wall blend and death-camera recording stop.
+- The first main CI run `51917360140` completed Blender asset preparation but failed at C# compilation because `Gyroscope` was ambiguous between UnityEngine and Input System. The feature branch fixes this with an explicit `InputGyroscope` alias. No APK, Unity scene build, emulator install or gameplay test was produced by that failed run.
+- Full Screen Space Overlay uGUI/SDF migration remains open; the current layout editor still uses OnGUI. Emulator and physical-device verification are still required before any feature is marked complete.
