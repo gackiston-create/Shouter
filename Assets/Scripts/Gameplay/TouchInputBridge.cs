@@ -34,6 +34,9 @@ namespace Shouter.Gameplay
         public bool HasMoveTouch => moveFinger >= 0;
         public Vector2 MoveOrigin => moveOrigin;
         public bool CrouchToggled => crouchToggled;
+        public int OwnedTouchCount => owners.Count;
+        public int ActiveFireTouchCount => fire.Count;
+        public int ActiveAdsTouchCount => ads.Count;
 
         private void Awake()
         {

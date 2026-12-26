@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Shouter.Gameplay
 {
+    [DefaultExecutionOrder(200)]
     [DisallowMultipleComponent]
     public sealed class WeaponController : MonoBehaviour
     {
@@ -22,6 +23,7 @@ namespace Shouter.Gameplay
 
         private Transform weaponRoot;
         private Transform weaponPivot;
+        private Transform cameraMotion;
         private Transform weaponMotion;
         private Transform muzzle;
         private readonly RaycastHit[] wallProbeHits = new RaycastHit[8];
@@ -63,6 +65,7 @@ namespace Shouter.Gameplay
         public bool IsAiming => aiming;
         public Vector3 CameraKick => cameraKick;
         public float WeaponMass => weaponMass;
+        public float WallProximityBlend => wallBlend;
 
         private void Awake()
         {
@@ -117,6 +120,11 @@ namespace Shouter.Gameplay
         private void LateUpdate()
         {
             if (!weaponRoot) return;
+            if (weaponPivot && cameraMotion && cameraMotion.parent == weaponPivot.parent)
+            {
+                weaponPivot.localPosition = cameraMotion.localPosition;
+                weaponPivot.localRotation = cameraMotion.localRotation;
+            }
             float dt = Mathf.Min(Time.deltaTime, 0.033f);
             Vector3 targetPosition = new Vector3(-aimDelta.x * 0.0008f, -aimDelta.y * 0.00055f, 0f);
             positionVelocity += (targetPosition - positionOffset) * (positionStiffness / weaponMass) * dt;
@@ -194,7 +202,7 @@ namespace Shouter.Gameplay
                 Random.Range(-spread, spread),
                 Random.Range(-spread, spread), 0f) * direction;
 
-            Vector3 origin = aimCamera.transform.position;
+            Vector3 origin = muzzle ? muzzle.position : aimCamera.transform.position;
             Vector3 end = origin + direction * range;
             RaycastHit[] hits = Physics.RaycastAll(origin, direction, range, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Collide);
@@ -357,17 +365,21 @@ namespace Shouter.Gameplay
         private void BuildViewWeapon()
         {
             Transform rigParent = transform.parent ? transform.parent : transform;
-            if (rigParent != transform && rigParent.name == "CameraMotion")
+            if (rigParent != transform && rigParent.name == "CameraMotion" &&
+                rigParent.parent && rigParent.parent.name == "BodyMount")
             {
+                cameraMotion = rigParent;
                 weaponPivot = new GameObject("WeaponPivot").transform;
-                weaponPivot.SetParent(rigParent, false);
+                weaponPivot.SetParent(rigParent.parent, false);
+                weaponPivot.localPosition = cameraMotion.localPosition;
+                weaponPivot.localRotation = cameraMotion.localRotation;
             }
             else weaponPivot = transform;
             weaponMotion = new GameObject("WeaponMotion").transform;
             weaponMotion.SetParent(weaponPivot, false);
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
             weaponRoot.SetParent(weaponMotion, false);
-            Debug.Log("SHOUTER_WEAPON_RIG_READY hierarchy=WeaponPivot/WeaponMotion/Gun independentOfCamera=" + (weaponPivot != transform));
+            Debug.Log("SHOUTER_WEAPON_RIG_READY hierarchy=BodyMount/(CameraMotion,WeaponPivot/WeaponMotion/Gun) siblingOfCameraMotion=" + (cameraMotion && weaponPivot.parent == cameraMotion.parent));
             var importedCarbine = Resources.Load<GameObject>("M4_Carbine");
             var importedM4A1 = Resources.Load<GameObject>("M4A1");
             if (importedCarbine)

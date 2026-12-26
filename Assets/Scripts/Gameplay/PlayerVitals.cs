@@ -10,6 +10,10 @@ namespace Shouter.Gameplay
 
         private float health;
         private float nextDamageTime;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private bool automationInvulnerable;
+        public void SetAutomationInvulnerable(bool value) => automationInvulnerable = value;
+#endif
 
         public float Health => health;
         public float MaximumHealth => maximumHealth;
@@ -22,6 +26,9 @@ namespace Shouter.Gameplay
 
         public bool ApplyDamage(float amount)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (automationInvulnerable) return false;
+#endif
             if (IsDown || Time.time < nextDamageTime || amount <= 0f)
                 return false;
 

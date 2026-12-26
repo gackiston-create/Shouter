@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Shouter.Gameplay
 {
@@ -21,6 +22,10 @@ namespace Shouter.Gameplay
         private PlayerVitals vitals;
         private WeaponController weapon;
         private Camera playerCamera;
+        private BodycamCameraEffects cameraEffects;
+        private TouchInputBridge touchInput;
+        private ShootingRangeSession rangeSession;
+        private Touchscreen virtualTouchscreen;
         private CombatTarget enemy;
         private bool hasAutomationAimOverride;
         private bool automationAimOverride;
@@ -32,6 +37,13 @@ namespace Shouter.Gameplay
             public string cmd;
             public float x;
             public float y;
+            public float z;
+            public float yaw;
+            public int touchId;
+            public int slot;
+            public string phase;
+            public float dx;
+            public float dy;
             public bool enabled;
         }
 
@@ -41,6 +53,18 @@ namespace Shouter.Gameplay
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
             public float cameraFov;
+            public bool cameraChestMounted;
+            public float chestFollowError;
+            public float wallBlend;
+            public bool recordingStopped;
+            public int touchOwners;
+            public int activeFireTouches;
+            public int activeAdsTouches;
+            public bool rangeActive;
+            public int rangeTargetCount;
+            public bool layoutEditorOpen;
+            public int screenWidth;
+            public int screenHeight;
             public bool aiming;
             public float health, maxHealth;
             public int magazine, reserveAmmo;
@@ -63,6 +87,10 @@ namespace Shouter.Gameplay
             vitals = GetComponent<PlayerVitals>();
             playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera) weapon = playerCamera.GetComponent<WeaponController>();
+            cameraEffects = playerCamera ? playerCamera.GetComponent<BodycamCameraEffects>() : null;
+            touchInput = GetComponent<TouchInputBridge>();
+            rangeSession = GetComponent<ShootingRangeSession>();
+            if (vitals) vitals.SetAutomationInvulnerable(true);
             enemy = FindFirstObjectByType<CombatTarget>();
             listener = new TcpListener(IPAddress.Loopback, Port);
             listener.Start(1);
@@ -133,7 +161,7 @@ namespace Shouter.Gameplay
                     return "{\"ok\":true}";
                 case "ads":
                     automationAimOverride = command.enabled;
-                    hasAutomationAimOverride = true;
+                    hasAutomationAimOverride = command.enabled;
                     weapon.SetAimingInput(automationAimOverride);
                     return "{\"ok\":true}";
                 case "fire":
@@ -142,6 +170,27 @@ namespace Shouter.Gameplay
                 case "reload":
                     weapon.RequestReload();
                     return "{\"ok\":true}";
+                case "teleport":
+                    player.transform.SetPositionAndRotation(new Vector3(command.x, command.y, command.z),
+                        Quaternion.Euler(0f, command.yaw, 0f));
+                    player.SetMoveInput(Vector2.zero);
+                    return "{\\"ok\\":true}";
+                case "kill_player":
+                    vitals.SetAutomationInvulnerable(false);
+                    vitals.ApplyDamage(vitals.MaximumHealth);
+                    return "{\\"ok\\":true}";
+                case "layout_toggle":
+                    TouchHudLayout.ToggleEditor();
+                    return "{\\"ok\\":true}";
+                case "range_begin":
+                    rangeSession.Begin();
+                    return "{\\"ok\\":true}";
+                case "range_return":
+                    rangeSession.ReturnToEditor();
+                    return "{\\"ok\\":true}";
+                case "touch":
+                    QueueVirtualTouch(command);
+                    return "{\\"ok\\":true}";
                 case "stop":
                     player.SetMoveInput(Vector2.zero);
                     player.SetSprintInput(false);
@@ -149,6 +198,24 @@ namespace Shouter.Gameplay
                 default:
                     return "{\"ok\":false,\"error\":\"unknown-command\"}";
             }
+        }
+
+        private void QueueVirtualTouch(BridgeCommand command)
+        {
+            if (!virtualTouchscreen || !virtualTouchscreen.added)
+                virtualTouchscreen = InputSystem.AddDevice<Touchscreen>("ShouterTestVirtualTouchscreen");
+            if (command.slot < 0 || command.slot >= virtualTouchscreen.touches.Count)
+                throw new ArgumentOutOfRangeException(nameof(command.slot), "Virtual touch slot is outside the touchscreen range.");
+            if (string.IsNullOrWhiteSpace(command.phase))
+                throw new ArgumentException("A virtual touch phase is required.");
+            TouchPhase phase = (TouchPhase)Enum.Parse(typeof(TouchPhase), command.phase, true);
+            var control = virtualTouchscreen.touches[command.slot];
+            InputSystem.QueueDeltaStateEvent(control.touchId, command.touchId);
+            InputSystem.QueueDeltaStateEvent(control.position, new Vector2(command.x, command.y));
+            InputSystem.QueueDeltaStateEvent(control.delta, new Vector2(command.dx, command.dy));
+            InputSystem.QueueDeltaStateEvent(control.phase, phase);
+            InputSystem.QueueDeltaStateEvent(control.press,
+                phase == TouchPhase.Ended || phase == TouchPhase.Canceled ? 0f : 1f);
         }
 
         private BridgeState CaptureState()
@@ -165,6 +232,18 @@ namespace Shouter.Gameplay
                 cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
+                cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
+                chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
+                wallBlend = weapon ? weapon.WallProximityBlend : 0f,
+                recordingStopped = cameraEffects && cameraEffects.RecordingStopped,
+                touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
+                activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
+                activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
+                rangeActive = rangeSession && rangeSession.IsActive,
+                rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
+                layoutEditorOpen = TouchHudLayout.EditorOpen,
+                screenWidth = Screen.width,
+                screenHeight = Screen.height,
                 aiming = weapon && weapon.IsAiming,
                 health = vitals.Health,
                 maxHealth = vitals.MaximumHealth,
@@ -188,6 +267,7 @@ namespace Shouter.Gameplay
             stopping = true;
             if (listener != null) listener.Stop();
             if (serverThread != null && serverThread.IsAlive) serverThread.Join(500);
+            if (virtualTouchscreen && virtualTouchscreen.added) InputSystem.RemoveDevice(virtualTouchscreen);
             Debug.Log("SHOUTER_AUTOMATION_BRIDGE_STOPPED");
         }
     }
