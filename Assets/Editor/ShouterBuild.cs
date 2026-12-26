@@ -720,6 +720,12 @@ namespace Shouter.Editor
                 throw new InvalidOperationException("Generated humanoid opponent has no combat target component.");
             if (opponent)
             {
+                var teamIdentity = opponent.GetComponent<TeamVisualIdentity>();
+                if (!teamIdentity || teamIdentity.Faction != CombatFaction.Hostile)
+                    throw new InvalidOperationException("Generated humanoid opponent has no hostile team identity.");
+                var teamMarkers = opponent.GetComponentsInChildren<MeshRenderer>(true);
+                if (teamMarkers.Count(renderer => renderer && renderer.name.Contains("Team ID Armband")) != 2)
+                    throw new InvalidOperationException("Generated hostile must have two visible faction armbands.");
                 if (!opponent.GetComponent<FieldOperatorPatrol>())
                     throw new InvalidOperationException("Generated humanoid opponent has no combat AI.");
                 var hitbox = opponent.transform.Find("Field Operator Combat Hitbox");
