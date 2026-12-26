@@ -31,7 +31,19 @@ namespace Shouter.Gameplay
         private bool rightFootGrounded;
         private float leftFootPreviousY;
         private float rightFootPreviousY;
+        private float leftFootVerticalSpeed;
+        private float rightFootVerticalSpeed;
         public int FootContactCount { get; private set; }
+        public bool FootBonesReady => leftFoot && rightFoot;
+        public bool AnimatorIsHuman => bodyAnimator && bodyAnimator.isHuman;
+        public float AnimatorMoveSpeed => bodyAnimator ? bodyAnimator.GetFloat("Speed") : -1f;
+        public int AnimatorCullingModeValue => bodyAnimator ? (int)bodyAnimator.cullingMode : -1;
+        public float LeftFootHeight => leftFoot ? leftFoot.position.y : -1f;
+        public float RightFootHeight => rightFoot ? rightFoot.position.y : -1f;
+        public float LeftFootVerticalSpeed => leftFootVerticalSpeed;
+        public float RightFootVerticalSpeed => rightFootVerticalSpeed;
+        public bool LeftFootGrounded => leftFootGrounded;
+        public bool RightFootGrounded => rightFootGrounded;
         private Vector3 mountPositionVelocity;
         private Vector3 baseMotionPosition;
         private float mountY;
@@ -227,14 +239,17 @@ namespace Shouter.Gameplay
         private void UpdateFootContacts(float dt)
         {
             if (!explorer || !leftFoot || !rightFoot) return;
-            UpdateFootContact(leftFoot, ref leftFootGrounded, ref leftFootPreviousY, -1f, dt);
-            UpdateFootContact(rightFoot, ref rightFootGrounded, ref rightFootPreviousY, 1f, dt);
+            UpdateFootContact(leftFoot, ref leftFootGrounded, ref leftFootPreviousY,
+                ref leftFootVerticalSpeed, -1f, dt);
+            UpdateFootContact(rightFoot, ref rightFootGrounded, ref rightFootPreviousY,
+                ref rightFootVerticalSpeed, 1f, dt);
         }
 
         private void UpdateFootContact(Transform foot, ref bool wasGrounded, ref float previousY,
-            float side, float dt)
+            ref float lastVerticalSpeed, float side, float dt)
         {
             float verticalSpeed = (foot.position.y - previousY) / Mathf.Max(dt, 0.001f);
+            lastVerticalSpeed = verticalSpeed;
             previousY = foot.position.y;
             // The player capsule/body must never count as the floor. A single
             // Physics.Raycast can return that self-hit first and keep the foot

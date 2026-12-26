@@ -58,6 +58,13 @@ namespace Shouter.Gameplay
             public bool cameraChestMounted;
             public float chestFollowError;
             public int footContactCount;
+            public bool footBonesReady;
+            public bool animatorIsHuman;
+            public float animatorMoveSpeed;
+            public int animatorCullingMode;
+            public float leftFootHeight, rightFootHeight;
+            public float leftFootVerticalSpeed, rightFootVerticalSpeed;
+            public bool leftFootGrounded, rightFootGrounded;
             public bool weaponPivotSibling;
             public float wallBlend;
             public bool recordingStopped;
@@ -249,6 +256,16 @@ namespace Shouter.Gameplay
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
                 chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
                 footContactCount = cameraEffects ? cameraEffects.FootContactCount : 0,
+                footBonesReady = cameraEffects && cameraEffects.FootBonesReady,
+                animatorIsHuman = cameraEffects && cameraEffects.AnimatorIsHuman,
+                animatorMoveSpeed = cameraEffects ? cameraEffects.AnimatorMoveSpeed : -1f,
+                animatorCullingMode = cameraEffects ? cameraEffects.AnimatorCullingModeValue : -1,
+                leftFootHeight = cameraEffects ? cameraEffects.LeftFootHeight : -1f,
+                rightFootHeight = cameraEffects ? cameraEffects.RightFootHeight : -1f,
+                leftFootVerticalSpeed = cameraEffects ? cameraEffects.LeftFootVerticalSpeed : 0f,
+                rightFootVerticalSpeed = cameraEffects ? cameraEffects.RightFootVerticalSpeed : 0f,
+                leftFootGrounded = cameraEffects && cameraEffects.LeftFootGrounded,
+                rightFootGrounded = cameraEffects && cameraEffects.RightFootGrounded,
                 weaponPivotSibling = weapon && weapon.HasSiblingWeaponPivot,
                 wallBlend = weapon ? weapon.WallProximityBlend : 0f,
                 recordingStopped = cameraEffects && cameraEffects.RecordingStopped,

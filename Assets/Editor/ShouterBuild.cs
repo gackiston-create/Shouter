@@ -664,6 +664,11 @@ namespace Shouter.Editor
                 throw new InvalidOperationException("Player field operator did not import with a Humanoid Avatar.");
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
+            // The first-person camera is attached to the chest, so most of the
+            // player's skinned renderers are outside its view. BasedOnRenderers
+            // can cull the Animator and freeze the foot bones used by bodycam steps.
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Debug.Log("SHOUTER_PLAYER_ANIMATOR_ALWAYS_ANIMATE enabled=true");
             var identity = playerRoot.AddComponent<TeamVisualIdentity>();
             identity.Configure(animator, CombatFaction.Friendly);
             var renderers = model.GetComponentsInChildren<Renderer>(true);
