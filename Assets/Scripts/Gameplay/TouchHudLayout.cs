@@ -113,6 +113,12 @@ namespace Shouter.Gameplay
         }
         public static float GetAlpha(ControlId id) { return Get(id).opacity * Active.globalOpacity; }
         public static bool IsVisible(ControlId id) { return Get(id).visible; }
+        public static bool IsPointOnJoystick(Vector2 bottomLeftPoint)
+        {
+            Vector2 guiPoint = new Vector2(bottomLeftPoint.x, Screen.height - bottomLeftPoint.y);
+            return GetRect(ControlId.Joystick).Contains(guiPoint);
+        }
+
         public static bool IsPointOnControl(Vector2 bottomLeftPoint)
         {
             Vector2 guiPoint = new Vector2(bottomLeftPoint.x, Screen.height - bottomLeftPoint.y);
