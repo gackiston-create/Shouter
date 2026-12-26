@@ -25,6 +25,11 @@ namespace Shouter.Gameplay
         private void Update()
         {
             if (!Application.isMobilePlatform || !explorer) return;
+            if (TouchHudLayout.EditorOpen)
+            {
+                foreach (Touch editorTouch in Input.touches) TouchHudLayout.HandleTouch(editorTouch);
+                return;
+            }
             foreach (Touch touch in Input.touches)
             {
                 if (touch.phase == TouchPhase.Began)
