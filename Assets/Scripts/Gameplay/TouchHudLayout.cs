@@ -236,6 +236,39 @@ namespace Shouter.Gameplay
             }
             else if (e.type == EventType.MouseUp) { dragging = false; Save(); }
         }
+        public static void HandleTouch(Touch touch)
+        {
+            if (!EditorOpen) return;
+            Rect rawSafe = Screen.safeArea;
+            Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
+            Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
+            if (touch.phase == TouchPhase.Began && safe.Contains(point))
+            {
+                foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
+                {
+                    if (!GetRect(id).Contains(point)) continue;
+                    PushUndo();
+                    selected = id;
+                    dragging = true;
+                    dragOffset = GetRect(id).center - point;
+                    break;
+                }
+            }
+            else if (touch.phase == TouchPhase.Moved && dragging)
+            {
+                Rect r = GetRect(selected);
+                Vector2 center = point + dragOffset;
+                center.x = Mathf.Clamp(center.x, safe.xMin + r.width * 0.5f, safe.xMax - r.width * 0.5f);
+                center.y = Mathf.Clamp(center.y, safe.yMin + r.height * 0.5f, safe.yMax - r.height * 0.5f);
+                Get(selected).anchor = new Vector2(center.x / Screen.width, 1f - center.y / Screen.height);
+            }
+            else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+            {
+                dragging = false;
+                Save();
+            }
+        }
+
         private static void Undo()
         {
             if (undo.Count == 0) { SetNotice("Nothing to undo"); return; }
