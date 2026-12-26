@@ -22,7 +22,6 @@ namespace Shouter.Gameplay
         private Vector3 baseMotionPosition;
         private float mountY;
         private float mountYVelocity;
-        private Vector3 basePosition;
         private float pitchVelocity;
         private float yawVelocity;
         private float rollVelocity;
@@ -55,7 +54,6 @@ namespace Shouter.Gameplay
             if (cameraMotion) baseMotionPosition = cameraMotion.localPosition;
             else baseMotionPosition = bodyCamera ? bodyCamera.transform.localPosition : Vector3.zero;
             if (bodyMount) mountY = bodyMount.localPosition.y;
-            if (bodyCamera) basePosition = bodyCamera.transform.localPosition;
             if (explorer) lastPosition = explorer.transform.position;
             noiseSeed = Random.value * 100f;
         }
@@ -75,14 +73,12 @@ namespace Shouter.Gameplay
                 bodyMount.localPosition = new Vector3(0f, mountY, mountForward);
             }
             float speed01 = explorer.NormalizedSpeed;
-            float speed = explorer.PlanarSpeed;
             float now = Time.time;
             float breathHz = bodycamSettings ? bodycamSettings.camera.breathingFrequency : breathingFrequency;
             float breathPitch = bodycamSettings ? bodycamSettings.camera.breathingPitch : breathingPitch;
             float breathVertical = bodycamSettings ? bodycamSettings.camera.breathingVertical : breathingVertical;
             float breathing = Mathf.Sin(now * breathHz * Mathf.PI * 2f);
             float idleNoise = (Mathf.PerlinNoise(noiseSeed, now * 0.7f) - 0.5f) * 0.15f;
-            float breathingAngle = breathing * breathingPitch;
             float maxLean = bodycamSettings ? bodycamSettings.camera.maximumLeanDegrees : 15f;
             float leanOffset = bodycamSettings ? bodycamSettings.camera.leanOffset : 0.25f;
             float targetRoll = -explorer.MoveInput.x * Mathf.Lerp(1.2f, 2f, speed01) + explorer.LeanAmount * maxLean;
