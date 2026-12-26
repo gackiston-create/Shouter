@@ -178,6 +178,22 @@ jobs:
       - name: Prepare optional Appium MCP mobile agent
         uses: ./.github/actions/setup-mobile-agent
 
+      - name: Configure Input System backend in a separate Unity process
+        timeout-minutes: 10
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          GAME_CI_UNITY_SETTINGS: |
+            EditorUserSettings.desiredImportWorkerCount = 2
+            EditorUserSettings.standbyImportWorkerCount = 1
+        with:
+          targetPlatform: Android
+          buildMethod: Shouter.Editor.ShouterBuild.ConfigureInputSystem
+          manualExit: false
+          allowDirtyBuild: true
+          customParameters: -logFile input-system-config.log -job-worker-count 2
+
       - name: Build with Unity
         timeout-minutes: 30
         uses: game-ci/unity-builder@v6
@@ -201,7 +217,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Shouter-Unity-Diagnostics
-          path: unity-editor.log
+          path: |
+            unity-editor.log
+            input-system-config.log
           if-no-files-found: warn
           retention-days: 7
 
