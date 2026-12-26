@@ -623,6 +623,11 @@ namespace Shouter.Editor
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
 
+            // Keep the generated humanoid's body scale intact while correcting the
+            // oversized head silhouette and adding restrained faction-readable armbands.
+            var teamIdentity = root.AddComponent<TeamVisualIdentity>();
+            teamIdentity.Configure(animator, CombatFaction.Hostile);
+
             var modelRenderers = model.GetComponentsInChildren<Renderer>(true);
             if (modelRenderers.Length == 0)
                 throw new InvalidOperationException("Field operator FBX imported without any renderers.");
