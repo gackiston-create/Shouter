@@ -8,6 +8,8 @@ namespace Shouter.Gameplay
         [SerializeField] private FirstPersonExplorer explorer;
         private WeaponController weapon;
         private BodycamCameraEffects cameraEffects;
+        private TouchInputBridge touchInput;
+        private ShootingRangeSession rangeSession;
         private CombatTarget hostile;
         private Texture2D pixel;
         private Texture2D recDot;
@@ -30,6 +32,8 @@ namespace Shouter.Gameplay
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
             weapon = GetComponentInChildren<WeaponController>();
             cameraEffects = GetComponentInChildren<BodycamCameraEffects>();
+            touchInput = GetComponent<TouchInputBridge>();
+            rangeSession = GetComponent<ShootingRangeSession>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             automationBridge = GetComponent<ShouterTestBridge>();
 #endif
@@ -95,9 +99,23 @@ namespace Shouter.Gameplay
             if (Application.isMobilePlatform)
             {
                 DrawTouchButtons(scale);
-                Rect layoutButton = new Rect(Screen.width - 112f * scale, 18f * scale, 94f * scale, 34f * scale);
-                if (GUI.Button(layoutButton, "LAYOUT", button)) TouchHudLayout.ToggleEditor();
-                TouchHudLayout.DrawEditor();
+                if (rangeSession && rangeSession.IsActive)
+                {
+                    Rect returnButton = new Rect(Screen.width * 0.5f - 160f * scale, 18f * scale, 320f * scale, 40f * scale);
+                    Color previousBackground = GUI.backgroundColor;
+                    GUI.backgroundColor = new Color(0.08f, 0.13f, 0.17f, 1f);
+                    GUI.Box(returnButton, "RETURN TO LAYOUT", button);
+                    GUI.backgroundColor = previousBackground;
+                }
+                else
+                {
+                    Rect layoutButton = new Rect(Screen.width - 112f * scale, 18f * scale, 94f * scale, 34f * scale);
+                    Color previousBackground = GUI.backgroundColor;
+                    GUI.backgroundColor = new Color(0.08f, 0.13f, 0.17f, 1f);
+                    GUI.Box(layoutButton, "LAYOUT", button);
+                    GUI.backgroundColor = previousBackground;
+                    TouchHudLayout.DrawEditor();
+                }
             }
             else
                 DrawPrompt(new Rect(Screen.width * 0.5f - 150f * scale,
@@ -268,6 +286,11 @@ namespace Shouter.Gameplay
             if (TouchHudLayout.EditorOpen) return;
             Color previous = GUI.color;
             Rect stick = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Joystick);
+            if (touchInput && touchInput.HasMoveTouch)
+            {
+                Vector2 origin = touchInput.MoveOrigin;
+                stick.center = new Vector2(origin.x, Screen.height - origin.y);
+            }
             GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * TouchHudLayout.GlobalOpacity);
             GUI.DrawTexture(stick, joystickRing);
             Vector2 stickOffset = explorer.MoveInput * (stick.width * 0.27f);
@@ -276,65 +299,34 @@ namespace Shouter.Gameplay
                 stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
             GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f * TouchHudLayout.GlobalOpacity);
             GUI.DrawTexture(knob, recDot);
-
-            Color oldBackground = GUI.backgroundColor;
-            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Sprint))
-            {
-                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Sprint);
-                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Sprint));
-                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
-                explorer.SetSprintInput(GUI.RepeatButton(r, "SPRINT", button));
-            }
-            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Crouch))
-            {
-                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Crouch);
-                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Crouch));
-                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
-                if (GUI.Button(r, crouchToggle ? "STAND" : "CROUCH", button)) crouchToggle = !crouchToggle;
-                explorer.SetCrouchInput(crouchToggle);
-            }
-            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Ads))
-            {
-                Rect r = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Ads);
-                GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Ads));
-                GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
-                bool aimHeld = GUI.RepeatButton(r, "ADS", button);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-                if (weapon && (!automationBridge || !automationBridge.HasAutomationAimOverride)) weapon.SetAimingInput(aimHeld);
-#else
-                if (weapon) weapon.SetAimingInput(aimHeld);
-#endif
-            }
+            DrawLayoutButton(TouchHudLayout.ControlId.Sprint, "SPRINT", new Color(0.10f, 0.16f, 0.21f, 1f), false);
+            DrawLayoutButton(TouchHudLayout.ControlId.Crouch, touchInput && touchInput.CrouchToggled ? "STAND" : "CROUCH", new Color(0.10f, 0.16f, 0.21f, 1f), false);
+            DrawLayoutButton(TouchHudLayout.ControlId.Ads, "ADS", new Color(0.10f, 0.16f, 0.21f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Reload, "RELOAD", new Color(0.12f, 0.34f, 0.43f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Fire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
             DrawLayoutButton(TouchHudLayout.ControlId.LeftFire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
-            bool leanLeft = DrawHoldLayoutButton(TouchHudLayout.ControlId.LeanLeft, "LEAN L");
-            bool leanRight = DrawHoldLayoutButton(TouchHudLayout.ControlId.LeanRight, "LEAN R");
-            explorer.SetLeanInput(leanRight ? 1f : leanLeft ? -1f : 0f);
-            GUI.backgroundColor = oldBackground;
+            DrawLayoutButton(TouchHudLayout.ControlId.LeanLeft, "LEAN L", new Color(0.10f, 0.16f, 0.21f, 1f), false);
+            DrawLayoutButton(TouchHudLayout.ControlId.LeanRight, "LEAN R", new Color(0.10f, 0.16f, 0.21f, 1f), false);
             GUI.color = previous;
         }
 
-        private void DrawLayoutButton(TouchHudLayout.ControlId id, string caption, Color tint, bool repeat)
+        private void DrawLayoutButton(TouchHudLayout.ControlId id, string caption, Color tint, bool circular)
         {
             if (!TouchHudLayout.IsVisible(id)) return;
-            Rect rect = TouchHudLayout.GetRect(id);
+            Rect original = TouchHudLayout.GetRect(id);
+            Rect rect = original;
+            bool pressed = touchInput && touchInput.IsControlHeld(id);
+            float pressScale = pressed ? 0.94f : 1f;
+            rect.width *= pressScale;
+            rect.height *= pressScale;
+            rect.center = original.center;
+            Color previousColor = GUI.color;
+            Color previousBackground = GUI.backgroundColor;
             GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(id));
-            GUI.backgroundColor = tint;
-            bool pressed = repeat ? GUI.RepeatButton(rect, caption, id == TouchHudLayout.ControlId.Fire || id == TouchHudLayout.ControlId.LeftFire ? fireButton : button)
-                                  : GUI.Button(rect, caption, reloadButton);
-            if (!pressed) return;
-            if (id == TouchHudLayout.ControlId.Reload && weapon) weapon.RequestReload();
-            if ((id == TouchHudLayout.ControlId.Fire || id == TouchHudLayout.ControlId.LeftFire) && weapon) weapon.RequestFire();
-        }
-
-        private bool DrawHoldLayoutButton(TouchHudLayout.ControlId id, string caption)
-        {
-            if (!TouchHudLayout.IsVisible(id)) return false;
-            Rect rect = TouchHudLayout.GetRect(id);
-            GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(id));
-            GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
-            return GUI.RepeatButton(rect, caption, button);
+            GUI.backgroundColor = pressed ? Color.Lerp(tint, Color.white, 0.12f) : tint;
+            GUI.Box(rect, caption, circular ? fireButton : (id == TouchHudLayout.ControlId.Reload ? reloadButton : button));
+            GUI.backgroundColor = previousBackground;
+            GUI.color = previousColor;
         }
 
         private void DrawPrompt(Rect rect, string text, float scale)

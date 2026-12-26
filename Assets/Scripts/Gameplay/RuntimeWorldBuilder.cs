@@ -295,6 +295,7 @@ namespace Shouter.Gameplay
             player.AddComponent<PlayerVitals>();
             player.AddComponent<TouchInputBridge>();
             player.AddComponent<BodycamHUD>();
+            player.AddComponent<ShootingRangeSession>();
         }
 
         private static void CreateWall(Vector3 position, Vector3 scale)

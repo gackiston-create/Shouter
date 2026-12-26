@@ -21,6 +21,10 @@ namespace Shouter.Gameplay
         [SerializeField] private Camera playerCamera;
 
         private CharacterController controller;
+        private Animator bodyAnimator;
+        private bool hasSpeedParameter;
+        private bool hasCrouchParameter;
+        private float aimPitch;
         private float pitch;
         private float aimYawOffset;
         private float verticalVelocity;
@@ -61,6 +65,15 @@ namespace Shouter.Gameplay
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            bodyAnimator = GetComponentInChildren<Animator>();
+            if (bodyAnimator)
+            {
+                foreach (AnimatorControllerParameter parameter in bodyAnimator.parameters)
+                {
+                    if (parameter.name == "Speed" && parameter.type == AnimatorControllerParameterType.Float) hasSpeedParameter = true;
+                    if (parameter.name == "Crouch" && parameter.type == AnimatorControllerParameterType.Bool) hasCrouchParameter = true;
+                }
+            }
             bodycamSettings = Resources.Load<BodycamSettings>("BodycamSettings");
             if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.parent &&
@@ -84,6 +97,11 @@ namespace Shouter.Gameplay
             ReadDesktopInput();
             UpdateLook();
             UpdateMovement();
+            if (bodyAnimator)
+            {
+                if (hasSpeedParameter) bodyAnimator.SetFloat("Speed", Mathf.Clamp01(PlanarSpeed / sprintSpeed), 0.12f, Time.deltaTime);
+                if (hasCrouchParameter) bodyAnimator.SetBool("Crouch", IsCrouching);
+            }
             UpdateTargetFocus();
 
             if (scanPressed || (!Application.isMobilePlatform && Input.GetKeyDown(KeyCode.Space)))
@@ -110,12 +128,18 @@ namespace Shouter.Gameplay
             float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
             float bodyTurn = Mathf.Abs(aimYawOffset) > yawDeadZone
                 ? aimYawOffset - Mathf.Sign(aimYawOffset) * yawDeadZone : 0f;
-            if (Mathf.Abs(bodyTurn) > 0.0001f)
+            float turnRate = IsSprinting ? 180f : 360f;
+            float appliedBodyTurn = Mathf.Clamp(bodyTurn, -turnRate * Time.deltaTime, turnRate * Time.deltaTime);
+            if (Mathf.Abs(appliedBodyTurn) > 0.0001f)
             {
-                transform.Rotate(Vector3.up, bodyTurn, Space.World);
-                aimYawOffset -= bodyTurn;
+                transform.Rotate(Vector3.up, appliedBodyTurn, Space.World);
+                aimYawOffset -= appliedBodyTurn;
             }
-            pitch = Mathf.Clamp(pitch - lookInput.y * lookSensitivity, -82f, 82f);
+            aimPitch = Mathf.Clamp(aimPitch - lookInput.y * lookSensitivity, -80f, 80f);
+            float pitchDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 3f;
+            pitch = Mathf.Abs(aimPitch) > pitchDeadZone
+                ? aimPitch - Mathf.Sign(aimPitch) * pitchDeadZone
+                : 0f;
             if (playerCamera)
             {
                 if (!playerCamera.transform.parent || playerCamera.transform.parent.name != "CameraMotion")
@@ -212,6 +236,10 @@ namespace Shouter.Gameplay
         public void SetCrouchInput(bool value) => crouchInput = value;
         public void SetLeanInput(float value) => leanInput = Mathf.Clamp(value, -1f, 1f);
         public void AddLookInput(Vector2 delta) => lookInput += delta;
+        public void AddTouchLookDegrees(Vector2 degrees)
+        {
+            if (lookSensitivity > 0.0001f) lookInput += degrees / lookSensitivity;
+        }
         public void RequestScan() => scanPressed = true;
     }
 }

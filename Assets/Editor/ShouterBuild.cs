@@ -23,6 +23,7 @@ namespace Shouter.Editor
             Directory.CreateDirectory("Assets/Scenes");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EnsureInputSystemBackends();
             EnsureUniversalRenderPipeline();
             CleanupGeneratedAssets();
             ShouterM4CarbineSetup.BuildPrefab();
@@ -33,9 +34,12 @@ namespace Shouter.Editor
             if (File.Exists(operatorModel))
             {
                 var operatorController = CreateFieldOperatorAnimatorController();
+                var playerObject = GameObject.Find("Player");
+                if (!playerObject) throw new InvalidOperationException("The generated Player root is missing.");
+                AddPlayerFieldOperator(playerObject, operatorController);
                 var opponent = AddFieldOperator(operatorController);
                 opponent.AddComponent<CombatTarget>();
-                Debug.Log("SHOUTER_COMBATANT_READY humanoid=FieldOperator");
+                Debug.Log("SHOUTER_COMBATANT_READY humanoid=FieldOperator playerAndHostile=sharedSource");
             }
             else
             {
@@ -604,6 +608,52 @@ namespace Shouter.Editor
             transition.AddCondition(mode, threshold, parameter);
         }
 
+        private static void EnsureInputSystemBackends()
+        {
+            var playerSettings = Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
+            if (!playerSettings) throw new InvalidOperationException("Unity PlayerSettings could not be resolved for Input System setup.");
+            var serialized = new SerializedObject(playerSettings);
+            var activeInputHandler = serialized.FindProperty("activeInputHandler");
+            if (activeInputHandler == null) throw new InvalidOperationException("PlayerSettings.activeInputHandler is unavailable.");
+            activeInputHandler.intValue = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("SHOUTER_INPUT_BACKENDS=Both");
+        }
+
+        private static Animator AddPlayerFieldOperator(GameObject playerRoot, AnimatorController controller)
+        {
+            const string modelPath = "Assets/Characters/FieldOperator.fbx";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (!prefab) throw new InvalidOperationException("Field operator model did not import as a prefab.");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            model.name = "Player Field Operator Model";
+            model.transform.SetParent(playerRoot.transform, false);
+            var animator = model.GetComponent<Animator>() ?? model.GetComponentInChildren<Animator>();
+            if (!animator || !animator.avatar || !animator.avatar.isHuman)
+                throw new InvalidOperationException("Player field operator did not import with a Humanoid Avatar.");
+            animator.runtimeAnimatorController = controller;
+            animator.applyRootMotion = false;
+            var identity = playerRoot.AddComponent<TeamVisualIdentity>();
+            identity.Configure(animator, CombatFaction.Friendly);
+            var renderers = model.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) throw new InvalidOperationException("Player field operator has no renderers.");
+            foreach (var renderer in renderers)
+            {
+                renderer.enabled = true;
+                renderer.forceRenderingOff = false;
+                renderer.gameObject.layer = 0;
+            }
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest) ??
+                              animator.GetBoneTransform(HumanBodyBones.UpperChest) ??
+                              animator.GetBoneTransform(HumanBodyBones.Spine);
+            if (!chest) throw new InvalidOperationException("Player Humanoid Avatar has no chest/spine bone.");
+            var effects = playerRoot.GetComponentInChildren<BodycamCameraEffects>();
+            if (!effects) throw new InvalidOperationException("BodycamCameraEffects is missing from the player camera rig.");
+            effects.BindChest(chest);
+            Debug.Log("SHOUTER_PLAYER_CHEST_CAMERA_READY bone=" + chest.name + " rendererCount=" + renderers.Length);
+            return animator;
+        }
+
         private static GameObject AddFieldOperator(AnimatorController controller)
         {
             const string modelPath = "Assets/Characters/FieldOperator.fbx";
@@ -699,6 +749,9 @@ namespace Shouter.Editor
             var cameraEffects = UnityEngine.Object.FindFirstObjectByType<BodycamCameraEffects>();
             var weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
             var vitals = UnityEngine.Object.FindFirstObjectByType<PlayerVitals>();
+            if (!cameraEffects || !cameraEffects.HasChestMount)
+                throw new InvalidOperationException("Camera rig is not bound to the player Humanoid chest bone.");
+            Debug.Log("SHOUTER_CAMERA_CHEST_MOUNT_VALIDATED error=" + cameraEffects.ChestFollowError.ToString("F3") + "m");
             if (File.Exists("Assets/M4_Carbine/M4_Carbine.fbx"))
             {
                 var userWeaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/M4_Carbine.prefab");

@@ -35,6 +35,7 @@ namespace Shouter.Gameplay
         private static ControlId selected = ControlId.Fire;
         private static bool initialized;
         private static bool dragging;
+        private static int dragFingerId = -1;
         private static Vector2 dragOffset;
         private static string notice;
         private static float noticeUntil;
@@ -143,8 +144,8 @@ namespace Shouter.Gameplay
             return false;
         }
 
-        public static void ToggleEditor() { EditorOpen = !EditorOpen; dragging = false; }
-        public static void CloseEditor() { EditorOpen = false; dragging = false; Save(); }
+        public static void ToggleEditor() { EditorOpen = !EditorOpen; dragging = false; dragFingerId = -1; }
+        public static void CloseEditor() { EditorOpen = false; dragging = false; dragFingerId = -1; Save(); }
         private static void PushUndo() { undo.Push(JsonUtility.ToJson(data)); if (undo.Count > 20) { var keep = undo.ToArray(); undo.Clear(); for (int i = keep.Length - 1; i >= 0; i--) undo.Push(keep[i]); } }
         private static void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data)); PlayerPrefs.Save(); }
         private static void SetNotice(string value) { notice = value; noticeUntil = Time.unscaledTime + 2.2f; }
@@ -184,8 +185,10 @@ namespace Shouter.Gameplay
             GUILayout.Label("Selected: " + selected + (IsOverlapping(selected) ? "  ⚠ OVERLAP" : ""));
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("− SIZE")) ChangeSize(-0.1f);
+            GUILayout.Label(Mathf.RoundToInt(Get(selected).size * 100f) + "%", GUILayout.Width(38));
             if (GUILayout.Button("+ SIZE")) ChangeSize(0.1f);
             if (GUILayout.Button("− OPACITY")) ChangeOpacity(-0.1f);
+            GUILayout.Label(Mathf.RoundToInt(Get(selected).opacity * 100f) + "%", GUILayout.Width(38));
             if (GUILayout.Button("+ OPACITY")) ChangeOpacity(0.1f);
             GUILayout.EndHorizontal();
             GUILayout.Label("Global opacity");
@@ -199,6 +202,7 @@ namespace Shouter.Gameplay
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("SNAP 8 PX")) SnapSelected();
             if (GUILayout.Button("SAVE PROFILE")) Save();
+            if (GUILayout.Button("TEST RANGE")) ShootingRangeSession.BeginForPlayer();
             GUILayout.EndHorizontal();
             GUILayout.Label("Drag controls on the screen. Grid: 8 px. Keep controls inside the safe area.");
             if (Time.unscaledTime < noticeUntil) GUILayout.Label(notice);
@@ -248,25 +252,25 @@ namespace Shouter.Gameplay
             }
             else if (e.type == EventType.MouseUp) { dragging = false; Save(); }
         }
-        public static void HandleTouch(Touch touch)
+        public static void HandleTouch(int fingerId, Vector2 screenPosition, bool began, bool moved, bool ended)
         {
             if (!EditorOpen) return;
             Rect rawSafe = Screen.safeArea;
             Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
-            Vector2 point = new Vector2(touch.position.x, Screen.height - touch.position.y);
-            if (touch.phase == TouchPhase.Began && safe.Contains(point))
+            Vector2 point = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            if (began && safe.Contains(point) && dragFingerId < 0)
             {
                 foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
                 {
                     if (!GetRect(id).Contains(point)) continue;
-                    PushUndo();
-                    selected = id;
-                    dragging = true;
+                    PushUndo(); selected = id; dragging = true; dragFingerId = fingerId;
                     dragOffset = GetRect(id).center - point;
                     break;
                 }
+                return;
             }
-            else if (touch.phase == TouchPhase.Moved && dragging)
+            if (fingerId != dragFingerId) return;
+            if (moved && dragging)
             {
                 Rect r = GetRect(selected);
                 Vector2 center = point + dragOffset;
@@ -274,11 +278,15 @@ namespace Shouter.Gameplay
                 center.y = Mathf.Clamp(center.y, safe.yMin + r.height * 0.5f, safe.yMax - r.height * 0.5f);
                 Get(selected).anchor = new Vector2(center.x / Screen.width, 1f - center.y / Screen.height);
             }
-            else if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
-            {
-                dragging = false;
-                Save();
-            }
+            if (ended) { dragging = false; dragFingerId = -1; Save(); }
+        }
+
+        public static ControlId? GetControlAtScreenPoint(Vector2 bottomLeftPoint)
+        {
+            Vector2 guiPoint = new Vector2(bottomLeftPoint.x, Screen.height - bottomLeftPoint.y);
+            foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
+                if (IsVisible(id) && GetRect(id).Contains(guiPoint)) return id;
+            return null;
         }
 
         private static void Undo()

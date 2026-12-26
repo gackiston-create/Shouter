@@ -19,6 +19,8 @@ namespace Shouter.Gameplay
         private BodycamSettings bodycamSettings;
         private Transform bodyMount;
         private Transform cameraMotion;
+        private Transform chestBone;
+        private Vector3 mountPositionVelocity;
         private Vector3 baseMotionPosition;
         private float mountY;
         private float mountYVelocity;
@@ -46,6 +48,24 @@ namespace Shouter.Gameplay
         private float deathStopTime;
         private Rigidbody deathBody;
         public bool RecordingStopped { get; private set; }
+        public bool HasChestMount => chestBone;
+        public float ChestFollowError
+        {
+            get
+            {
+                if (!chestBone || !bodyMount || !explorer) return -1f;
+                float forward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
+                Vector3 target = chestBone.position + chestBone.forward * forward +
+                                 chestBone.up * (explorer.CameraHeight - 1.57f);
+                return Vector3.Distance(bodyMount.position, target);
+            }
+        }
+        public void BindChest(Transform bone)
+        {
+            if (!bone) throw new System.ArgumentNullException(nameof(bone));
+            chestBone = bone;
+            Debug.Log("SHOUTER_CAMERA_CHEST_BONE_BOUND=" + bone.name);
+        }
 
         private void Awake()
         {
@@ -89,8 +109,21 @@ namespace Shouter.Gameplay
             {
                 float mountHz = bodycamSettings ? bodycamSettings.camera.bodyMountSpringHz : 12f;
                 float mountForward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
-                Spring(ref mountY, ref mountYVelocity, explorer.CameraHeight, mountHz, 1f, dt);
-                bodyMount.localPosition = new Vector3(0f, mountY, mountForward);
+                if (chestBone)
+                {
+                    Vector3 targetMount = chestBone.position + chestBone.forward * mountForward +
+                                          chestBone.up * (explorer.CameraHeight - 1.57f);
+                    Vector3 mountPosition = bodyMount.position;
+                    Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
+                    bodyMount.position = mountPosition;
+                    float follow = 1f - Mathf.Exp(-2f * Mathf.PI * mountHz * dt);
+                    bodyMount.rotation = Quaternion.Slerp(bodyMount.rotation, chestBone.rotation, follow);
+                }
+                else
+                {
+                    Spring(ref mountY, ref mountYVelocity, explorer.CameraHeight, mountHz, 1f, dt);
+                    bodyMount.localPosition = new Vector3(0f, mountY, mountForward);
+                }
             }
             float speed01 = explorer.NormalizedSpeed;
             float now = Time.time;
@@ -179,6 +212,19 @@ namespace Shouter.Gameplay
         }
 
         private static bool speedIsTiny(float distance, float dt) => distance < Mathf.Max(0.0005f, dt * 0.02f);
+
+        private static void Spring(ref Vector3 value, ref Vector3 velocity, Vector3 target,
+            float frequency, float damping, float dt)
+        {
+            float x = value.x, vx = velocity.x;
+            float y = value.y, vy = velocity.y;
+            float z = value.z, vz = velocity.z;
+            Spring(ref x, ref vx, target.x, frequency, damping, dt);
+            Spring(ref y, ref vy, target.y, frequency, damping, dt);
+            Spring(ref z, ref vz, target.z, frequency, damping, dt);
+            value = new Vector3(x, y, z);
+            velocity = new Vector3(vx, vy, vz);
+        }
 
         private static void Spring(ref float x, ref float velocity, float target, float frequency, float damping, float dt)
         {
