@@ -17,6 +17,27 @@ namespace Shouter.Gameplay
             [Range(0f, 1f)] public float sharpen = 0.4f;
         }
 
+        [Serializable]
+        public sealed class CameraProfile
+        {
+            [Range(0.8f, 1.8f)] public float bodyMountHeight = 1.4f;
+            [Range(-0.2f, 0.3f)] public float bodyMountForward = 0.1f;
+            [Range(8f, 20f)] public float bodyMountSpringHz = 12f;
+            [Range(50f, 90f)] public float hipFov = 70f;
+            [Range(45f, 70f)] public float adsFov = 60f;
+            [Range(0.1f, 0.5f)] public float breathingFrequency = 0.25f;
+            [Range(0f, 1f)] public float breathingPitch = 0.25f;
+            [Range(0f, 0.02f)] public float breathingVertical = 0.004f;
+            [Range(0.005f, 0.06f)] public float walkStepImpulse = 0.025f;
+            [Range(0.01f, 0.08f)] public float sprintStepImpulse = 0.045f;
+            [Range(3f, 12f)] public float cameraSpringFrequency = 7f;
+            [Range(0.5f, 1.2f)] public float cameraSpringDamping = 0.85f;
+            [Range(5f, 20f)] public float maximumLeanDegrees = 15f;
+            [Range(0.1f, 0.35f)] public float leanOffset = 0.25f;
+        }
+
+        public CameraProfile camera = new CameraProfile();
+
         public LensPreset low = new LensPreset
         {
             distortionK1 = 0.12f,
