@@ -494,6 +494,7 @@ with open(report_path, "w", encoding="utf-8") as report:
     report.write("ARMATURE=" + armature.name + "\n")
     report.write("BONES=" + str(len(armature.data.bones)) + "\n")
     report.write("HAND_BONES_AND_GLOVE_ANCHORS=" + repr(hand_bone_records) + "\n")
+    report.write("HAND_SURFACE_GLOVE_ASSIGNMENTS=" + repr(hand_surface_records) + "\n")
     report.write("HEAD_BONE=" + head_bone.name + "\n")
     report.write("KEPT_ANIMATIONS=" + repr(kept_actions) + "\n")
     report.write("REMOVED_NON_LOCOMOTION_ANIMATIONS=" + str(len(removed_actions)) + "\n")
