@@ -24,6 +24,9 @@ namespace Shouter.Gameplay
         private Transform weaponPivot;
         private Transform weaponMotion;
         private Transform muzzle;
+        private readonly RaycastHit[] wallProbeHits = new RaycastHit[8];
+        private float wallBlend;
+        private float wallBlendVelocity;
         private M4CarbinePartAnimator m4CarbineAnimator;
         private Light muzzleLight;
         private LineRenderer tracer;
@@ -128,7 +131,25 @@ namespace Shouter.Gameplay
             cameraKickVelocity *= Mathf.Exp(-8.5f * dt);
             cameraKick += cameraKickVelocity * dt;
 
-            Vector3 basePosition = new Vector3(0.235f, -0.205f, 0.43f);
+            float wallTarget = 0f;
+            int wallHitCount = Physics.SphereCastNonAlloc(aimCamera.transform.position, 0.07f,
+                aimCamera.transform.forward, wallProbeHits, 0.78f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+            var player = GetComponentInParent<FirstPersonExplorer>();
+            for (int i = 0; i < wallHitCount; i++)
+            {
+                Collider hitCollider = wallProbeHits[i].collider;
+                if (!hitCollider) continue;
+                if (player && (hitCollider.transform == player.transform || hitCollider.transform.IsChildOf(player.transform)))
+                    continue;
+                wallTarget = 1f;
+                break;
+            }
+            wallBlend = Mathf.SmoothDamp(wallBlend, wallTarget, ref wallBlendVelocity, 0.15f);
+
+            Vector3 basePosition = new Vector3(0.235f,
+                Mathf.Lerp(-0.205f, -0.34f, wallBlend),
+                Mathf.Lerp(0.43f, 0.16f, wallBlend));
             if (aiming && m4CarbineAnimator && m4CarbineAnimator.AimPoint &&
                 !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false))
             {
