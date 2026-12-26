@@ -102,3 +102,12 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 
 - Latest run `51897056676`, artifact `17892103106`, reports 3,244 material-assigned faces per hand across the palm and descendant finger/thumb groups. The close-up preview visibly shows fitted charcoal gloves on both hands with no detached props.
 - Blender-side visual fit is accepted. Do not close B32 until Unity FBX import, runtime locomotion animation, Android build and smoke are verified.
+
+
+## 2026-12-26 — Camera and HUD editor remaining blockers
+
+| ID | Blocker | Evidence / impact | Next action |
+|---|---|---|---|
+| B41 | Player chest-bone camera mount unavailable | The generated Player has a CharacterController but no full-body Humanoid mesh, Animator or chest bone. BodyMount currently follows Player root; this is not the v7 chest-mounted camera. | Add the single shared Humanoid player body/rig and bind BodyMount to its chest bone with the specified 12 Hz damped follow; validate visible legs/feet and shadow. |
+| B42 | Death camera and wall low-ready are missing | No camera rigidbody fall/2-second hold/REC STOPPED state, and no weapon-length spherecast with 0.15 s low-ready transition. | Implement after player death state and independent weapon pivot are integrated; test wall distances and death sequence in emulator video. |
+| B43 | HUD editor lacks v7 shooting-range round trip and Input System ownership | Editor supports draggable layout, size/opacity, presets, profiles, undo/reset/snap/overlap and JSON save, but uses legacy touch APIs; no Range mode exists for Test → return. | Implement Input System actions with 5-touch ownership and a shooting-range flow, then test on both 16:9 and 20:9. |
