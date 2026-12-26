@@ -27,7 +27,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 concurrency:
-  group: shouter-unity-personal-license-v2
+  group: shouter-unity-personal-license-v3-camera-hud
   cancel-in-progress: true
 
 permissions:
