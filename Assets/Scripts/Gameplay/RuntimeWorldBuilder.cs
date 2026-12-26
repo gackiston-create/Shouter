@@ -263,9 +263,16 @@ namespace Shouter.Gameplay
             controller.skinWidth = 0.035f;
             controller.minMoveDistance = 0f;
 
+            var bodyMount = new GameObject("BodyMount");
+            bodyMount.transform.SetParent(player.transform, false);
+            bodyMount.transform.localPosition = new Vector3(0f, 1.4f, 0.1f);
+
+            var cameraMotion = new GameObject("CameraMotion");
+            cameraMotion.transform.SetParent(bodyMount.transform, false);
+
             var cameraObject = new GameObject("Bodycam Camera");
-            cameraObject.transform.SetParent(player.transform, false);
-            cameraObject.transform.localPosition = new Vector3(0f, 1.57f, 0f);
+            cameraObject.transform.SetParent(cameraMotion.transform, false);
+            cameraObject.transform.localPosition = new Vector3(0f, 0.17f, 0f);
             var camera = cameraObject.AddComponent<Camera>();
             camera.fieldOfView = 70f;
             camera.clearFlags = CameraClearFlags.Skybox;
