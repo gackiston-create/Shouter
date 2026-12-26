@@ -265,7 +265,10 @@ namespace Shouter.Gameplay
 
             var bodyMount = new GameObject("BodyMount");
             bodyMount.transform.SetParent(player.transform, false);
-            bodyMount.transform.localPosition = new Vector3(0f, 1.4f, 0.1f);
+            var cameraSettings = Resources.Load<BodycamSettings>("BodycamSettings");
+            float mountHeight = cameraSettings ? cameraSettings.camera.bodyMountHeight : 1.4f;
+            float mountForward = cameraSettings ? cameraSettings.camera.bodyMountForward : 0.1f;
+            bodyMount.transform.localPosition = new Vector3(0f, mountHeight, mountForward);
 
             var cameraMotion = new GameObject("CameraMotion");
             cameraMotion.transform.SetParent(bodyMount.transform, false);
