@@ -75,6 +75,10 @@ namespace Shouter.Gameplay
             Add(profile, ControlId.Interact, 1650, 170, 120);
             Add(profile, ControlId.FireMode, 1780, 350, 110);
             Add(profile, ControlId.Pause, 2320, 1010, 90);
+            profile.items.Find(x => x.id == ControlId.Heal).visible = false;
+            profile.items.Find(x => x.id == ControlId.Interact).visible = false;
+            profile.items.Find(x => x.id == ControlId.FireMode).visible = false;
+            profile.items.Find(x => x.id == ControlId.Pause).visible = false;
             return new SaveData { activeProfile = 0, profiles = new List<Profile> { profile } };
         }
 
@@ -134,7 +138,8 @@ namespace Shouter.Gameplay
         {
             Ensure();
             if (!EditorOpen) return;
-            Rect safe = Screen.safeArea;
+            Rect rawSafe = Screen.safeArea;
+            Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
             Rect panel = new Rect(safe.xMin + 12, safe.yMin + 12, Mathf.Min(470, safe.width - 24), Mathf.Min(560, safe.height - 24));
             Color old = GUI.color;
             GUI.color = new Color(0.035f, 0.045f, 0.052f, 0.96f);
@@ -190,13 +195,12 @@ namespace Shouter.Gameplay
             foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
             {
                 Item item = Get(id);
-                if (!item.visible) continue;
                 Rect r = GetRect(id);
                 r.x = Mathf.Clamp(r.x, safe.xMin, safe.xMax - r.width);
                 r.y = Mathf.Clamp(r.y, safe.yMin, safe.yMax - r.height);
-                Color c = id == selected ? new Color(1f, 0.68f, 0.12f, 0.92f) : new Color(0.8f, 0.88f, 0.92f, 0.62f);
+                Color c = id == selected ? new Color(1f, 0.68f, 0.12f, 0.92f) : new Color(0.8f, 0.88f, 0.92f, item.visible ? 0.62f : 0.22f);
                 GUI.color = c;
-                GUI.Box(r, id.ToString());
+                GUI.Box(r, item.visible ? id.ToString() : id + " (HIDDEN)");
             }
             GUI.color = Color.white;
         }
