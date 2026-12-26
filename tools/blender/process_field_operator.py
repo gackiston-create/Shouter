@@ -216,18 +216,65 @@ def normalized_bone_name(bone):
     leaf = bone.name.split(":")[-1].lower()
     return "".join(character for character in leaf if character.isalnum())
 
-# Select only the two palm bones. Finger bones contain the word "hand" too,
-# so a substring search creates detached glove props on individual digits.
+# Select only the two palm bones. The GLB armature rest-bone coordinates are
+# not in the same effective space as the evaluated skinned hand mesh in this
+# source (the previous anchors landed at X=+/-0.739 m while the visible hands
+# were near the torso). Derive each glove centre from the evaluated vertices
+# actually weighted to that exact palm group instead of using bone.head_local.
 palm_names = {"handl", "handr", "lefthand", "righthand", "lhand", "rhand"}
 hand_bones = [bone for bone in armature.data.bones if normalized_bone_name(bone) in palm_names]
 hand_bone_records = []
+
+def evaluated_skinned_hand_center(hand_bone):
+    target = normalized_bone_name(hand_bone)
+    weighted_positions = []
+    total_weight = 0.0
+    for source_mesh in meshes:
+        matching_groups = {
+            group.index for group in source_mesh.vertex_groups
+            if normalized_bone_name(group) == target
+        }
+        if not matching_groups:
+            continue
+        evaluated_obj = source_mesh.evaluated_get(depsgraph)
+        evaluated_mesh = evaluated_obj.to_mesh()
+        try:
+            for vertex in evaluated_mesh.vertices:
+                weight = sum(
+                    membership.weight
+                    for membership in vertex.groups
+                    if membership.group in matching_groups
+                )
+                if weight >= 0.20:
+                    world_position = evaluated_obj.matrix_world @ vertex.co
+                    weighted_positions.append((world_position.copy(), weight))
+                    total_weight += weight
+        finally:
+            evaluated_obj.to_mesh_clear()
+
+    if len(weighted_positions) < 8 or total_weight <= 0.0:
+        raise RuntimeError(
+            f"No reliable evaluated skinned vertices found for palm bone {hand_bone.name}; "
+            "refusing to place a floating glove from a guessed bone origin"
+        )
+
+    center = Vector((0.0, 0.0, 0.0))
+    for position, weight in weighted_positions:
+        center += position * weight
+    center /= total_weight
+    return center, len(weighted_positions), total_weight
+
 for hand_bone in hand_bones:
     normalized = normalized_bone_name(hand_bone)
     side = "Left" if normalized in {"handl", "lefthand", "lhand"} else "Right"
-    hand_local = hand_bone.head_local + (hand_bone.tail_local - hand_bone.head_local) * 0.42
-    hand_world = armature.matrix_world @ hand_local
+    hand_world, weighted_vertex_count, total_weight = evaluated_skinned_hand_center(hand_bone)
     hand_rotation = (armature.matrix_world @ hand_bone.matrix_local).to_quaternion()
-    hand_bone_records.append((hand_bone.name, tuple(round(value, 4) for value in hand_world)))
+    hand_bone_records.append((
+        hand_bone.name,
+        tuple(round(value, 4) for value in hand_world),
+        weighted_vertex_count,
+        round(total_weight, 3),
+    ))
     make_bone_accessory(
         "FieldOperator_" + side + "_Tactical_Glove",
         hand_bone,
@@ -238,6 +285,7 @@ for hand_bone in hand_bones:
     )
 assert len(hand_bones) == 2, "Exactly two palm bones are required for left/right tactical gloves"
 assert {("Left" if normalized_bone_name(bone) in {"handl", "lefthand", "lhand"} else "Right") for bone in hand_bones} == {"Left", "Right"}, "Left/right palm bones were not both found"
+assert all(record[2] >= 8 for record in hand_bone_records), "Both gloves must be anchored by at least eight evaluated skinned hand vertices"
 
 # Keep only non-combat locomotion and stance clips in the exported character.
 allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
