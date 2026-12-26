@@ -35,6 +35,10 @@ namespace Shouter.Gameplay
         private Vector3 planarVelocity;
         private bool wasSprinting;
         private bool sprintStopTransition;
+        private float leanInput;
+        private float leanAmount;
+        private float leanVelocity;
+        private Vector3 previousPosition;
 
         public int ScannedCount => scannedCount;
         public int TotalTargets { get; private set; }
@@ -46,6 +50,8 @@ namespace Shouter.Gameplay
         public float CameraHeight => cameraHeight;
         public float CameraPitch => pitch;
         public Vector2 MoveInput => moveInput;
+        public float LeanAmount => leanAmount;
+        public bool IsGrounded => controller && controller.isGrounded;
         public bool HasFocus => focusedTarget && !focusedTarget.IsScanned;
         public bool IsComplete => TotalTargets > 0 && scannedCount >= TotalTargets;
 
@@ -54,6 +60,7 @@ namespace Shouter.Gameplay
             controller = GetComponent<CharacterController>();
             if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
             TotalTargets = FindObjectsByType<ScanTarget>(FindObjectsSortMode.None).Length;
+            previousPosition = transform.position;
             if (Application.isMobilePlatform)
             {
                 Application.targetFrameRate = 30;
@@ -85,6 +92,7 @@ namespace Shouter.Gameplay
                 new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")), 1f);
             sprintInput = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             crouchInput = Input.GetKey(KeyCode.C) || Input.GetKey(KeyCode.LeftControl);
+            leanInput = Input.GetKey(KeyCode.Q) ? -1f : Input.GetKey(KeyCode.E) ? 1f : 0f;
             lookInput += new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 10f;
         }
 
@@ -139,6 +147,16 @@ namespace Shouter.Gameplay
             verticalVelocity += gravity * Time.deltaTime;
 
             controller.Move((planarVelocity + Vector3.up * verticalVelocity) * Time.deltaTime);
+            float leanTarget = Mathf.Clamp(leanInput, -1f, 1f);
+            if (Mathf.Abs(leanTarget) > 0.01f && playerCamera)
+            {
+                Vector3 side = transform.right * (leanTarget * 0.25f);
+                if (Physics.SphereCast(playerCamera.transform.position, 0.16f, side.normalized,
+                    out RaycastHit leanHit, Mathf.Abs(leanTarget * 0.25f), Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore)) leanTarget = 0f;
+            }
+            leanAmount = Mathf.SmoothDamp(leanAmount, leanTarget, ref leanVelocity, 0.16f);
+            previousPosition = transform.position;
             if (playerCamera)
             {
                 Vector3 p = playerCamera.transform.localPosition;
@@ -171,6 +189,7 @@ namespace Shouter.Gameplay
 
         public void SetSprintInput(bool value) => sprintInput = value;
         public void SetCrouchInput(bool value) => crouchInput = value;
+        public void SetLeanInput(float value) => leanInput = Mathf.Clamp(value, -1f, 1f);
         public void AddLookInput(Vector2 delta) => lookInput += delta;
         public void RequestScan() => scanPressed = true;
     }
