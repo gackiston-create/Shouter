@@ -216,7 +216,7 @@ namespace Shouter.Gameplay
 
         private void QueueVirtualTouch(BridgeCommand command)
         {
-            if (!virtualTouchscreen || !virtualTouchscreen.added)
+            if (virtualTouchscreen == null || !virtualTouchscreen.added)
                 virtualTouchscreen = InputSystem.AddDevice<Touchscreen>("ShouterTestVirtualTouchscreen");
             if (command.slot < 0 || command.slot >= virtualTouchscreen.touches.Count)
                 throw new ArgumentOutOfRangeException(nameof(command.slot), "Virtual touch slot is outside the touchscreen range.");
@@ -287,7 +287,7 @@ namespace Shouter.Gameplay
             stopping = true;
             if (listener != null) listener.Stop();
             if (serverThread != null && serverThread.IsAlive) serverThread.Join(500);
-            if (virtualTouchscreen && virtualTouchscreen.added) InputSystem.RemoveDevice(virtualTouchscreen);
+            if (virtualTouchscreen != null && virtualTouchscreen.added) InputSystem.RemoveDevice(virtualTouchscreen);
             Debug.Log("SHOUTER_AUTOMATION_BRIDGE_STOPPED");
         }
     }
