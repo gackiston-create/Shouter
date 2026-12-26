@@ -111,7 +111,12 @@ namespace Shouter.Gameplay
             for (int i = 0; i < stale.Count; i++) EndTouch(stale[i]);
 
             if (fire.Count > 0 || Time.unscaledTime <= fireBufferUntil) weapon?.RequestFire();
-            if (!automationBridge || !automationBridge.HasAutomationAimOverride) weapon?.SetAimingInput(ads.Count > 0);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!automationBridge || !automationBridge.HasAutomationAimOverride)
+                weapon?.SetAimingInput(ads.Count > 0);
+#else
+            weapon?.SetAimingInput(ads.Count > 0);
+#endif
             explorer.SetSprintInput(sprint.Count > 0 || (HasMoveTouch && explorer.MoveInput.y >= 0.92f));
             explorer.SetCrouchInput(crouchToggled);
             explorer.SetLeanInput(leanRight.Count > 0 ? 1f : leanLeft.Count > 0 ? -1f : 0f);
