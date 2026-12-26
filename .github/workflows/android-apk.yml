@@ -1,4 +1,4 @@
-name: Android APK
+name: Shouter Camera HUD Build
 
 on:
   workflow_dispatch:
@@ -27,7 +27,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 concurrency:
-  group: shouter-unity-personal-license-v3-camera-hud
+  group: shouter-unity-personal-license-v2
   cancel-in-progress: true
 
 permissions:
