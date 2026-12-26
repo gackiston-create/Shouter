@@ -214,3 +214,16 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | Full physical Android acceptance | blocked (B03) | No physical phone; FPS, GPU time, thermals, battery, touch comfort and haptics remain unmeasured. |
 | Full v7 TestDriver | in progress | Next test adds horizontal yaw, ADS state and actual camera FOV checks. Five-touch Input System routing and the full scenario suite remain outstanding. |
 
+
+
+## Latest complete pipeline — 2026-12-26 — run 51836171124
+
+| Gate | Result | Evidence |
+|---|---|---|
+| Unity Android automation build | verified | Build step passed on Unity 6000.3.31f1 / URP 17.3.0. |
+| Clean release APK | verified (package audit) | `Shouter-Release.apk` 34,766,570 bytes; 462 archive entries; only `arm64-v8a`; required `libil2cpp.so` and `libunity.so` present; no x86/x86_64 or TestBridge-named entry. Artifact `17868039897`. |
+| Android 15 emulator smoke | verified (limited scenario) | Artifact `17869845134`; screenshot 1280×720 valid; ADS true and FOV 70→60.014; horizontal yaw delta 3.675°; movement 5.867 m; pitch 2.94°; five shots defeat enemy; reload 25→30, reserve 120→115. `SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED`. |
+| M4 inspection | verified (structural and render audit) | Artifact `17868174775`; 19 meshes, 32,946 triangles, all UV0, eight unique nonblank views, wireframe, one reticle submesh suppressed. RightHandGrip now equals PistolGrip mesh-bounds centre with zero measured error. Calibre still unverified. |
+| Character visual quality | blocked (B32) | Artifact `17866969469` still shows both gloves floating beside the torso. New evaluated-skinned-vertex placement code committed as `7bf2624977b2d877546cfbf9bf2288558eb55776`; next run and all eight views must be inspected. |
+| Performance | blocked (B04/B03) | SwiftShader emulator telemetry is approximately 1.58–2.14 FPS. This is not a phone measurement. No physical Android device is attached, so 30 FPS, thermals and touch acceptance remain unverified. |
+| Full v7 acceptance | blocked (B01–B31) | Core modes, menus, tactical medical/ballistics, complete AI, animation review, full input/HUD editor, sound, optimization and full QA remain incomplete. |
