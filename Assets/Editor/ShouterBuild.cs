@@ -782,7 +782,11 @@ namespace Shouter.Editor
             var vitals = UnityEngine.Object.FindFirstObjectByType<PlayerVitals>();
             if (!cameraEffects || !cameraEffects.HasChestMount)
                 throw new InvalidOperationException("Camera rig is not bound to the player Humanoid chest bone.");
-            Debug.Log("SHOUTER_CAMERA_CHEST_MOUNT_VALIDATED error=" + cameraEffects.ChestFollowError.ToString("F3") + "m");
+            float chestMountError = cameraEffects.MeasureChestFollowError();
+            if (chestMountError < 0f || chestMountError > 0.10f)
+                throw new InvalidOperationException("Player chest camera mount is invalid. Follow error=" +
+                    chestMountError.ToString("F3") + "m; expected 0.100m or less.");
+            Debug.Log("SHOUTER_CAMERA_CHEST_MOUNT_VALIDATED error=" + chestMountError.ToString("F3") + "m");
             if (File.Exists("Assets/M4_Carbine/M4_Carbine.fbx"))
             {
                 var userWeaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/M4_Carbine.prefab");
