@@ -82,16 +82,34 @@ def main():
                 raise RuntimeError("ADS state remained active after release")
 
             command(sock, cmd="move", x=0, y=1)
-            time.sleep(3.5)
+            movement_samples = []
+            for _ in range(10):
+                time.sleep(0.3)
+                movement_samples.append(command(sock, cmd="state"))
             command(sock, cmd="stop")
             time.sleep(0.5)
             after_move = command(sock, cmd="state")
             moved = distance(initial, after_move)
+            left_heights = [s.get("leftFootHeight", -1.0) for s in movement_samples if s.get("leftFootHeight", -1.0) >= 0]
+            right_heights = [s.get("rightFootHeight", -1.0) for s in movement_samples if s.get("rightFootHeight", -1.0) >= 0]
+            left_range = max(left_heights) - min(left_heights) if left_heights else 0.0
+            right_range = max(right_heights) - min(right_heights) if right_heights else 0.0
+            print(f"SHOUTER_BRIDGE_FOOT_DIAGNOSTICS left_height_range={left_range:.4f} right_height_range={right_range:.4f} "
+                  f"animator_speed={after_move.get('animatorMoveSpeed', -1):.3f} "
+                  f"animator_culling={after_move.get('animatorCullingMode', -1)} "
+                  f"bones_ready={after_move.get('footBonesReady', False)} "
+                  f"left_vertical={after_move.get('leftFootVerticalSpeed', 0):.3f} "
+                  f"right_vertical={after_move.get('rightFootVerticalSpeed', 0):.3f}")
             print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
             if moved < 0.5:
                 raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
             if after_move.get("footContactCount", 0) < 1:
-                raise RuntimeError(f"Animated foot contacts did not produce camera impulses: {after_move}")
+                raise RuntimeError(
+                    "Animated foot contacts did not produce camera impulses: "
+                    f"leftHeightRange={left_range:.4f}, rightHeightRange={right_range:.4f}, "
+                    f"animatorSpeed={after_move.get('animatorMoveSpeed', -1)}, "
+                    f"cullingMode={after_move.get('animatorCullingMode', -1)}, state={after_move}"
+                )
 
             command(sock, cmd="look", x=35, y=0)
             time.sleep(0.35)
