@@ -68,3 +68,15 @@ No physical-device measurements should be entered as passing until the phone has
 - TestDriver: 5.867 m movement; 2.94° vertical pitch change; 5 shots consumed (magazine 30→25), enemy health 100→0 and defeated; reload returned magazine 25→30 and reserve 120→115; player survived at 52/100 health. Bridge result: `SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED`.
 - Gameplay MP4: 43 frames over 18.0225 s (~2.38 FPS). Bridge telemetry was 1.76–2.14 FPS. This is a poor software-emulator performance result and fails the 30 FPS target as measured here; it does not establish real-phone FPS because SwiftShader is a software renderer. B04 remains blocked.
 - This run does not yet verify horizontal yaw or ADS/FOV response. The next TestDriver iteration adds those assertions. A physical phone remains unavailable, so device GPU time, sustained FPS, thermals, battery, touch comfort and haptics are untested.
+
+
+## 2026-12-26 camera and touch continuation status
+
+- Feature branch: `feat/v7-camera-touch-finalization`; current implementation is not yet accepted or complete.
+- Player and hostile now share the FieldOperator Humanoid source. The player's camera chest-bone reference and player-root calibration are serialized into the generated scene; BodyMount is calibrated to 1.40 m above the root with a 0.10 m forward offset and follows at 12 Hz.
+- Footstep camera impulses now use left/right Humanoid foot-bone ground-contact transitions rather than distance-driven periodic bob. WeaponPivot is a sibling of CameraMotion under BodyMount; it follows camera motion through transform synchronization, while WeaponMotion retains independent spring offsets. Hitscan starts at the muzzle.
+- Input System 1.20.2 and EnhancedTouch are added. The project enables both input backends; the touch bridge assigns independent ownership per finger, supports five simultaneous contacts, fire-drag aim, DPI-scaled look, floating joystick, sprint lock and optional gyro.
+- Layout editing retains normalized JSON profiles, size/opacity/position controls, safe-area dragging, undo/reset/copy/snap/overlap handling and the new shooting-range round-trip (8 static + 4 moving targets).
+- TestDriver now includes a virtual Input System touchscreen scenario for five simultaneous contacts and telemetry for chest-follow error, touch owners, range targets, wall blend and death-camera recording stop.
+- The first main CI run `51917360140` completed Blender asset preparation but failed at C# compilation because `Gyroscope` was ambiguous between UnityEngine and Input System. The feature branch fixes this with an explicit `InputGyroscope` alias. No APK, Unity scene build, emulator install or gameplay test was produced by that failed run.
+- Full Screen Space Overlay uGUI/SDF migration remains open; the current layout editor still uses OnGUI. Emulator and physical-device verification are still required before any feature is marked complete.

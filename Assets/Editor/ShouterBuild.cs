@@ -649,7 +649,7 @@ namespace Shouter.Editor
             if (!chest) throw new InvalidOperationException("Player Humanoid Avatar has no chest/spine bone.");
             var effects = playerRoot.GetComponentInChildren<BodycamCameraEffects>();
             if (!effects) throw new InvalidOperationException("BodycamCameraEffects is missing from the player camera rig.");
-            effects.BindChest(chest);
+            effects.BindChest(chest, playerRoot.transform);
             Debug.Log("SHOUTER_PLAYER_CHEST_CAMERA_READY bone=" + chest.name + " rendererCount=" + renderers.Length);
             return animator;
         }

@@ -181,3 +181,15 @@ This file records implementation choices made under the autonomous rule in the s
 - On player death, detach the complete CameraMotion rig (including its WeaponPivot), apply a 1 kg Rigidbody and small spherical collision body, hold the fallen view for two seconds, then freeze it and show REC STOPPED. The detached rig reference is retained by the HUD so the recording state remains visible after detachment.
 - Use SphereCastNonAlloc from the camera along its forward axis for wall proximity; ignore the player hierarchy and blend the weapon down/back over 0.15 seconds. Avoid per-frame allocations.
 - Validate the layout editor on Android itself: open via the top-right HUD control, capture a screenshot, drag the default fire control to a new position, and capture the changed layout. This validates the touch path rather than relying only on desktop mouse events.
+
+
+## 2026-12-26 camera and touch continuation status
+
+- Feature branch: `feat/v7-camera-touch-finalization`; current implementation is not yet accepted or complete.
+- Player and hostile now share the FieldOperator Humanoid source. The player's camera chest-bone reference and player-root calibration are serialized into the generated scene; BodyMount is calibrated to 1.40 m above the root with a 0.10 m forward offset and follows at 12 Hz.
+- Footstep camera impulses now use left/right Humanoid foot-bone ground-contact transitions rather than distance-driven periodic bob. WeaponPivot is a sibling of CameraMotion under BodyMount; it follows camera motion through transform synchronization, while WeaponMotion retains independent spring offsets. Hitscan starts at the muzzle.
+- Input System 1.20.2 and EnhancedTouch are added. The project enables both input backends; the touch bridge assigns independent ownership per finger, supports five simultaneous contacts, fire-drag aim, DPI-scaled look, floating joystick, sprint lock and optional gyro.
+- Layout editing retains normalized JSON profiles, size/opacity/position controls, safe-area dragging, undo/reset/copy/snap/overlap handling and the new shooting-range round-trip (8 static + 4 moving targets).
+- TestDriver now includes a virtual Input System touchscreen scenario for five simultaneous contacts and telemetry for chest-follow error, touch owners, range targets, wall blend and death-camera recording stop.
+- The first main CI run `51917360140` completed Blender asset preparation but failed at C# compilation because `Gyroscope` was ambiguous between UnityEngine and Input System. The feature branch fixes this with an explicit `InputGyroscope` alias. No APK, Unity scene build, emulator install or gameplay test was produced by that failed run.
+- Full Screen Space Overlay uGUI/SDF migration remains open; the current layout editor still uses OnGUI. Emulator and physical-device verification are still required before any feature is marked complete.

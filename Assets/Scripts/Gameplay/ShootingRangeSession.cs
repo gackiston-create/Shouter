@@ -13,6 +13,7 @@ namespace Shouter.Gameplay
         private Quaternion savedRotation;
         private static Material sharedTargetMaterial;
         public bool IsActive { get; private set; }
+        public int TargetCount => targets.Count;
         private void Awake() { player = GetComponent<FirstPersonExplorer>(); }
 
         public static void BeginForPlayer()

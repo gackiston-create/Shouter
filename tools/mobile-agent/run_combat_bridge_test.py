@@ -55,6 +55,10 @@ def main():
                 raise RuntimeError(f"Unity bridge is not ready: {initial}")
             if initial["health"] <= 0 or initial["magazine"] <= 0:
                 raise RuntimeError(f"Player or weapon is not combat-ready: {initial}")
+            if not initial.get("cameraChestMounted"):
+                raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
+            if initial.get("chestFollowError", 999) > 0.18:
+                raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
             # Verify ADS before the enemy can damage the player during movement.
@@ -101,13 +105,55 @@ def main():
             if yaw_restore_error > 1.0:
                 raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
 
-            command(sock, cmd="look", x=0, y=-28)
+            command(sock, cmd="look", x=0, y=-40)
             time.sleep(0.3)
             after_look = command(sock, cmd="state")
             pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
             print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
             if pitch_delta < 0.5:
                 raise RuntimeError("Vertical look did not change camera pitch")
+
+            # Five simultaneous virtual contacts are sent through Unity's Input System.
+            width, height = initial["screenWidth"], initial["screenHeight"]
+            def point(ref_x, ref_y):
+                return (width * ref_x / 2400.0, height * (1.0 - ref_y / 1080.0))
+            controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
+            for slot, (x, y) in enumerate(controls):
+                command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
+            time.sleep(0.3)
+            # Move the left joystick and drag the fire finger; both owners must remain stable.
+            move_x, move_y = controls[0]
+            fire_x, fire_y = controls[1]
+            command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
+            command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
+            time.sleep(0.2)
+            five = command(sock, cmd="state")
+            print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
+            if (five.get("touchOwners", 0) < 5 or
+                    five.get("activeAdsTouches", 0) < 1 or
+                    five.get("activeFireTouches", 0) < 1 or
+                    not five.get("aiming")):
+                raise RuntimeError(f"Five simultaneous touch owners were not retained: {five}")
+            for slot, (x, y) in enumerate(controls):
+                command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)
+            time.sleep(0.3)
+            released = command(sock, cmd="state")
+            if released.get("touchOwners", -1) != 0:
+                raise RuntimeError(f"Touch owners were not released cleanly: {released}")
+
+            command(sock, cmd="layout_toggle")
+            editor = command(sock, cmd="state")
+            if not editor.get("layoutEditorOpen"):
+                raise RuntimeError(f"Touch layout editor did not open: {editor}")
+            command(sock, cmd="range_begin")
+            range_state = command(sock, cmd="state")
+            if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
+                raise RuntimeError(f"Range did not create 8 static + 4 moving targets: {range_state}")
+            command(sock, cmd="range_return")
+            returned = command(sock, cmd="state")
+            if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
+                raise RuntimeError(f"Range did not return to the layout editor: {returned}")
+            command(sock, cmd="layout_toggle")
 
             # Fire at the target after movement and verified ADS release.
             for _ in range(5):
@@ -132,6 +178,23 @@ def main():
                 raise RuntimeError("Reload did not replenish the magazine")
             if reloaded["health"] <= 0:
                 raise RuntimeError("Player was downed during the combat exercise")
+            command(sock, cmd="teleport", x=0, y=0, z=13.1, yaw=0)
+            time.sleep(0.6)
+            near_wall = command(sock, cmd="state")
+            print("SHOUTER_BRIDGE_WALL_PROBE=" + json.dumps(near_wall, sort_keys=True))
+            if near_wall.get("wallBlend", 0) < 0.5:
+                raise RuntimeError(f"Weapon did not enter low-ready near the wall: {near_wall}")
+            command(sock, cmd="teleport", x=0, y=0, z=-10.5, yaw=0)
+            time.sleep(0.6)
+            away = command(sock, cmd="state")
+            if away.get("wallBlend", 1) > 0.2:
+                raise RuntimeError(f"Weapon did not leave low-ready away from the wall: {away}")
+            command(sock, cmd="kill_player")
+            time.sleep(2.3)
+            dead = command(sock, cmd="state")
+            print("SHOUTER_BRIDGE_DEATH_CAMERA=" + json.dumps(dead, sort_keys=True))
+            if not dead.get("recordingStopped"):
+                raise RuntimeError(f"Bodycam did not stop recording after death: {dead}")
             command(sock, cmd="stop")
             print("SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED")
     except Exception as exc:

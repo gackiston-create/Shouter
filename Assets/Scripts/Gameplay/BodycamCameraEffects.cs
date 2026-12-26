@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace Shouter.Gameplay
 {
+    [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class BodycamCameraEffects : MonoBehaviour
     {
@@ -19,7 +20,16 @@ namespace Shouter.Gameplay
         private BodycamSettings bodycamSettings;
         private Transform bodyMount;
         private Transform cameraMotion;
-        private Transform chestBone;
+        [SerializeField] private Transform chestBone;
+        [SerializeField] private Transform playerRoot;
+        [SerializeField] private float chestHeightOffset;
+        private Animator bodyAnimator;
+        private Transform leftFoot;
+        private Transform rightFoot;
+        private bool leftFootGrounded;
+        private bool rightFootGrounded;
+        private float leftFootPreviousY;
+        private float rightFootPreviousY;
         private Vector3 mountPositionVelocity;
         private Vector3 baseMotionPosition;
         private float mountY;
@@ -36,9 +46,6 @@ namespace Shouter.Gameplay
         private float springRollVelocity;
         private float leanX;
         private float leanXVelocity;
-        private float distanceSinceStep;
-        private Vector3 lastPosition;
-        private int stepSide = 1;
         private float currentPitch;
         private float currentYaw;
         private float currentRoll;
@@ -56,15 +63,18 @@ namespace Shouter.Gameplay
                 if (!chestBone || !bodyMount || !explorer) return -1f;
                 float forward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
                 Vector3 target = chestBone.position + chestBone.forward * forward +
-                                 chestBone.up * (explorer.CameraHeight - 1.57f);
+                                 Vector3.up * (chestHeightOffset + explorer.CameraHeight - 1.57f);
                 return Vector3.Distance(bodyMount.position, target);
             }
         }
-        public void BindChest(Transform bone)
+        public void BindChest(Transform bone, Transform root)
         {
             if (!bone) throw new System.ArgumentNullException(nameof(bone));
+            if (!root) throw new System.ArgumentNullException(nameof(root));
             chestBone = bone;
-            Debug.Log("SHOUTER_CAMERA_CHEST_BONE_BOUND=" + bone.name);
+            playerRoot = root;
+            chestHeightOffset = 1.40f - root.InverseTransformPoint(bone.position).y;
+            Debug.Log("SHOUTER_CAMERA_CHEST_BONE_BOUND=" + bone.name + " mountHeight=1.40 forward=0.10");
         }
 
         private void Awake()
@@ -79,7 +89,17 @@ namespace Shouter.Gameplay
             if (cameraMotion) baseMotionPosition = cameraMotion.localPosition;
             else baseMotionPosition = bodyCamera ? bodyCamera.transform.localPosition : Vector3.zero;
             if (bodyMount) mountY = bodyMount.localPosition.y;
-            if (explorer) lastPosition = explorer.transform.position;
+            if (!playerRoot && explorer) playerRoot = explorer.transform;
+            if (explorer) bodyAnimator = explorer.GetComponentInChildren<Animator>();
+            if (bodyAnimator && bodyAnimator.isHuman)
+            {
+                leftFoot = bodyAnimator.GetBoneTransform(HumanBodyBones.LeftFoot);
+                rightFoot = bodyAnimator.GetBoneTransform(HumanBodyBones.RightFoot);
+                if (leftFoot) leftFootPreviousY = leftFoot.position.y;
+                if (rightFoot) rightFootPreviousY = rightFoot.position.y;
+            }
+            if (!leftFoot || !rightFoot)
+                Debug.LogWarning("SHOUTER_CAMERA_FOOT_CONTACTS_UNAVAILABLE: Humanoid foot bones are required.");
             noiseSeed = Random.value * 100f;
         }
 
@@ -112,7 +132,7 @@ namespace Shouter.Gameplay
                 if (chestBone)
                 {
                     Vector3 targetMount = chestBone.position + chestBone.forward * mountForward +
-                                          chestBone.up * (explorer.CameraHeight - 1.57f);
+                                          Vector3.up * (chestHeightOffset + explorer.CameraHeight - 1.57f);
                     Vector3 mountPosition = bodyMount.position;
                     Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
                     bodyMount.position = mountPosition;
@@ -192,26 +212,30 @@ namespace Shouter.Gameplay
 
         private void UpdateFootContacts(float dt)
         {
-            Vector3 position = explorer.transform.position;
-            float moved = Vector3.Distance(position, lastPosition);
-            lastPosition = position;
-            if (!explorer.IsGrounded || speedIsTiny(moved, dt)) return;
-            distanceSinceStep += moved;
-            float stepLength = explorer.IsCrouching ? 0.48f : explorer.IsSprinting ? 0.62f : 0.55f;
-            while (distanceSinceStep >= stepLength)
+            if (!explorer || !leftFoot || !rightFoot) return;
+            UpdateFootContact(leftFoot, ref leftFootGrounded, ref leftFootPreviousY, -1f, dt);
+            UpdateFootContact(rightFoot, ref rightFootGrounded, ref rightFootPreviousY, 1f, dt);
+        }
+
+        private void UpdateFootContact(Transform foot, ref bool wasGrounded, ref float previousY,
+            float side, float dt)
+        {
+            float verticalSpeed = (foot.position.y - previousY) / Mathf.Max(dt, 0.001f);
+            previousY = foot.position.y;
+            bool grounded = Physics.Raycast(foot.position + Vector3.up * 0.07f, Vector3.down,
+                out RaycastHit hit, 0.35f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) &&
+                hit.distance <= 0.28f;
+            if (grounded && !wasGrounded && verticalSpeed < -0.15f)
             {
-                distanceSinceStep -= stepLength;
                 float walkImpulse = bodycamSettings ? bodycamSettings.camera.walkStepImpulse : walkStepImpulse;
                 float sprintImpulse = bodycamSettings ? bodycamSettings.camera.sprintStepImpulse : sprintStepImpulse;
                 float impulse = explorer.IsSprinting ? sprintImpulse : walkImpulse;
-                springYVelocity += impulse * stepSide;
-                springXVelocity += impulse * 0.6f * stepSide;
-                springRollVelocity += stepSide * (explorer.IsSprinting ? 1.5f : 0.6f);
-                stepSide *= -1;
+                springYVelocity -= impulse;
+                springXVelocity += side * impulse * 0.6f;
+                springRollVelocity += side * (explorer.IsSprinting ? 1.5f : 0.6f);
             }
+            wasGrounded = grounded;
         }
-
-        private static bool speedIsTiny(float distance, float dt) => distance < Mathf.Max(0.0005f, dt * 0.02f);
 
         private static void Spring(ref Vector3 value, ref Vector3 velocity, Vector3 target,
             float frequency, float damping, float dt)
