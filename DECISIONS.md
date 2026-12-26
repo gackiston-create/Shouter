@@ -143,3 +143,10 @@ This file records implementation choices made under the autonomous rule in the s
 - The preview from run `51894298366` confirmed that two iterations of separately parented glove spheres remained visibly detached. The accessory-transform approach is abandoned.
 - New commit `db265af8bee614ff9c6ff429d5a28857741a44bd` creates gloves by assigning the charcoal material directly to hand polygons whose vertices are weighted at least 0.20 to the corresponding palm vertex group. This keeps the gloves on the original skinned/deforming hand surface. Strict assertions require both left and right groups and at least four assigned faces per hand.
 - Run `51895780194` must pass Blender processing, Unity build and fresh visual review before B32 can be closed. No success is assumed in advance.
+
+
+## 2026-12-26 — Fitted skinned gloves visually confirmed in Blender
+
+- Commit `56a0fdf9237885b4a5d5a0e57c24e204b302c3a7` includes palm plus all descendant finger/thumb vertex groups when assigning the glove material.
+- Run `51897056676` produced report artifact `17892103106`: 3,244 faces assigned for each hand. The close-up render shows full dark coverage across both palms and fingers without separate accessory props.
+- Accept only the Blender-side appearance for now. Unity import, animation deformation, Android smoke and release APK still require fresh verification.
