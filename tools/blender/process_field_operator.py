@@ -275,13 +275,17 @@ for hand_bone in hand_bones:
         weighted_vertex_count,
         round(total_weight, 3),
     ))
+    # The source hand vertices extend downward from the palm centroid in
+    # the neutral pose. Use the character basis (not the imported palm-bone
+    # roll) and a hand-length silhouette so the glove covers palm and fingers.
+    glove_center = hand_world - up * (0.035 * scale)
     make_bone_accessory(
         "FieldOperator_" + side + "_Tactical_Glove",
         hand_bone,
-        hand_world,
-        (0.036 * scale, 0.056 * scale, 0.025 * scale),
+        glove_center,
+        (0.042 * scale, 0.030 * scale, 0.072 * scale),
         glove_mat,
-        rotation=hand_rotation,
+        rotation=orientation,
     )
 assert len(hand_bones) == 2, "Exactly two palm bones are required for left/right tactical gloves"
 assert {("Left" if normalized_bone_name(bone) in {"handl", "lefthand", "lhand"} else "Right") for bone in hand_bones} == {"Left", "Right"}, "Left/right palm bones were not both found"
