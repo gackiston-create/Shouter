@@ -270,12 +270,23 @@ def evaluated_skinned_hand_center(hand_bone):
 hand_surface_records = []
 for hand_bone in hand_bones:
     target = normalized_bone_name(hand_bone)
+    # Include every descendant finger/thumb bone as well as the palm. The
+    # palm group alone covers the wrist and centre of the hand, but leaves
+    # finger geometry in the skin material.
+    hand_chain_names = {target}
+    for candidate in armature.data.bones:
+        parent = candidate.parent
+        while parent is not None:
+            if parent.name == hand_bone.name:
+                hand_chain_names.add(normalized_bone_name(candidate))
+                break
+            parent = parent.parent
     matching_meshes = 0
     assigned_faces = 0
     for source_mesh in list(meshes):
         matching_groups = {
             group.index for group in source_mesh.vertex_groups
-            if normalized_bone_name(group) == target
+            if normalized_bone_name(group) in hand_chain_names
         }
         if not matching_groups or source_mesh.type != "MESH":
             continue
@@ -294,7 +305,9 @@ for hand_bone in hand_bones:
         mesh_face_count = 0
         for polygon in source_mesh.data.polygons:
             weights = [group_weights[index] for index in polygon.vertices]
-            if weights and min(weights) >= 0.20:
+            # Average weighting includes finger-tip faces whose influence is
+            # shared with neighbouring joints, without recolouring forearms.
+            if weights and sum(weights) / len(weights) >= 0.22 and max(weights) >= 0.35:
                 polygon.material_index = glove_slot
                 mesh_face_count += 1
         if mesh_face_count:
@@ -305,11 +318,11 @@ for hand_bone in hand_bones:
             f"Could not create a fitted glove surface for {hand_bone.name}; "
             f"matched meshes={matching_meshes}, faces={assigned_faces}"
         )
-    hand_surface_records.append((hand_bone.name, matching_meshes, assigned_faces))
+    hand_surface_records.append((hand_bone.name, sorted(hand_chain_names), matching_meshes, assigned_faces))
 
 assert len(hand_bones) == 2, "Exactly two palm bones are required for left/right tactical gloves"
 assert {("Left" if normalized_bone_name(bone) in {"handl", "lefthand", "lhand"} else "Right") for bone in hand_bones} == {"Left", "Right"}, "Left/right palm bones were not both found"
-assert all(record[2] >= 4 for record in hand_surface_records), "Both glove surfaces must cover hand polygons"
+assert all(record[3] >= 4 for record in hand_surface_records), "Both glove surfaces must cover hand polygons"
 
 # Keep only non-combat locomotion and stance clips in the exported character.
 allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
