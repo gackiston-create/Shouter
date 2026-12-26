@@ -204,3 +204,5 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Distinguish factions with restrained, physically fitted upper-arm fabric bands rather than recolouring the entire uniform: muted blue for friendly and muted red for hostile.
 - Keep faction identity configurable through `TeamVisualIdentity`; generated hostile must expose two armbands and pass scene validation.
 - Verify the result in Unity import, Android runtime and screenshot review before calling the visual change complete.
+
+- After first Android evidence, tighten the head/helmet scale further (0.82 X/Z, 0.84 Y) and slightly enlarge the upper-arm faction bands so the blue/red identifiers remain readable at gameplay distance.
