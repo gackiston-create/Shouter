@@ -182,29 +182,29 @@ namespace Shouter.Gameplay
                     player.transform.SetPositionAndRotation(new Vector3(command.x, command.y, command.z),
                         Quaternion.Euler(0f, command.yaw, 0f));
                     player.SetMoveInput(Vector2.zero);
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "kill_player":
                     vitals.SetAutomationInvulnerable(false);
                     vitals.ApplyDamage(vitals.MaximumHealth);
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "layout_move":
                     TouchHudLayout.MoveSelectedForTest(new Vector2(command.x, command.y));
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "layout_toggle":
                     TouchHudLayout.ToggleEditor();
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "range_begin":
                     rangeSession.Begin();
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "range_return":
                     rangeSession.ReturnToEditor();
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "touch":
                     QueueVirtualTouch(command);
-                    return "{\\"ok\\":true}";
+                    return "{\"ok\":true}";
                 case "stop":
                     player.SetMoveInput(Vector2.zero);
                     player.SetSprintInput(false);
