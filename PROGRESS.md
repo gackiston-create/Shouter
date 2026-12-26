@@ -270,8 +270,8 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | Bodycam camera motion | implemented, runtime verification pending | Spring-damped mount/camera motion, breathing, sensor idle noise, foot-distance contact impulses, strafe/lean roll, crouch height, ADS FOV and yaw dead zones are implemented. Requires emulator video review at 30/60 target profiles. |
 | Camera settings data | implemented, CI pending | BodycamSettings now owns mount height/forward offset, mount spring, FOV, breathing, foot impulses, camera spring and lean tuning. |
 | Chest-bone mount / visible full player body | blocked (B05) | Current Player has no full-body Humanoid mesh/Animator or chest bone. BodyMount is a root-mounted fallback, not a chest-bone mount. |
-| Death camera fall and REC STOPPED | not started / blocked by missing death-camera state | No detached rigidbody fall/2-second hold/static recording-stop sequence yet. |
-| Wall proximity low-ready | not started | No weapon-length spherecast and 0.15 s low-ready transition. |
+| Death camera fall and REC STOPPED | implemented, runtime verification pending | Camera rig detaches on player death, falls under a 1 kg Rigidbody, holds for two seconds, freezes and changes HUD to REC STOPPED. Requires a scripted death test and emulator video review. |
+| Wall proximity low-ready | implemented, runtime verification pending | Allocation-free spherecast probes 0.78 m ahead and smoothly blends the independent weapon pivot down/back over 0.15 s. Requires wall-distance emulator scenarios. |
 | Touch HUD drag editor | implemented, runtime verification pending | Direct finger drag, normalized anchors, safe-area clamp and persistent JSON layout are implemented. |
 | Button size and opacity | implemented, runtime verification pending | Per-control 60–160% size and 10–100% opacity, plus global opacity. |
 | Presets and profiles | implemented, runtime verification pending | Two/three/four-finger presets, three editable profiles, profile copy, reset, hide/show, undo, 8 px snap and overlap warning. |
