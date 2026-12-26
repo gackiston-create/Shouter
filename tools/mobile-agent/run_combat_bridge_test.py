@@ -59,6 +59,8 @@ def main():
                 raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
             if initial.get("chestFollowError", 999) > 0.18:
                 raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
+            if not initial.get("weaponPivotSibling"):
+                raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
             # Verify ADS before the enemy can damage the player during movement.
@@ -88,6 +90,8 @@ def main():
             print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
             if moved < 0.5:
                 raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
+            if after_move.get("footContactCount", 0) < 1:
+                raise RuntimeError(f"Animated foot contacts did not produce camera impulses: {after_move}")
 
             command(sock, cmd="look", x=35, y=0)
             time.sleep(0.35)

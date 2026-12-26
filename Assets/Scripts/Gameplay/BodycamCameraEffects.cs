@@ -30,6 +30,7 @@ namespace Shouter.Gameplay
         private bool rightFootGrounded;
         private float leftFootPreviousY;
         private float rightFootPreviousY;
+        public int FootContactCount { get; private set; }
         private Vector3 mountPositionVelocity;
         private Vector3 baseMotionPosition;
         private float mountY;
@@ -227,6 +228,7 @@ namespace Shouter.Gameplay
                 hit.distance <= 0.28f;
             if (grounded && !wasGrounded && verticalSpeed < -0.15f)
             {
+                FootContactCount++;
                 float walkImpulse = bodycamSettings ? bodycamSettings.camera.walkStepImpulse : walkStepImpulse;
                 float sprintImpulse = bodycamSettings ? bodycamSettings.camera.sprintStepImpulse : sprintStepImpulse;
                 float impulse = explorer.IsSprinting ? sprintImpulse : walkImpulse;

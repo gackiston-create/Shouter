@@ -57,6 +57,8 @@ namespace Shouter.Gameplay
             public float cameraFov;
             public bool cameraChestMounted;
             public float chestFollowError;
+            public int footContactCount;
+            public bool weaponPivotSibling;
             public float wallBlend;
             public bool recordingStopped;
             public int touchOwners;
@@ -246,6 +248,8 @@ namespace Shouter.Gameplay
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
                 chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
+                footContactCount = cameraEffects ? cameraEffects.FootContactCount : 0,
+                weaponPivotSibling = weapon && weapon.HasSiblingWeaponPivot,
                 wallBlend = weapon ? weapon.WallProximityBlend : 0f,
                 recordingStopped = cameraEffects && cameraEffects.RecordingStopped,
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,

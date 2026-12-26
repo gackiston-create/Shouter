@@ -66,6 +66,7 @@ namespace Shouter.Gameplay
         public Vector3 CameraKick => cameraKick;
         public float WeaponMass => weaponMass;
         public float WallProximityBlend => wallBlend;
+        public bool HasSiblingWeaponPivot => cameraMotion && weaponPivot && cameraMotion.parent == weaponPivot.parent && weaponPivot.parent && weaponPivot.parent.name == "BodyMount";
 
         private void Awake()
         {
