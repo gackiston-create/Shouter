@@ -265,6 +265,7 @@ namespace Shouter.Gameplay
         private void DrawTouchButtons(float scale)
         {
             TouchHudLayout.Ensure();
+            if (TouchHudLayout.EditorOpen) return;
             Color previous = GUI.color;
             Rect stick = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Joystick);
             GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * TouchHudLayout.GlobalOpacity);
