@@ -410,7 +410,7 @@ namespace Shouter.Editor
 
         public static void BuildAndroid() => BuildAndroidInternal(false, "Shouter.apk", true);
 
-        public static void BuildAndroidAutomation() => BuildAndroidInternal(true, "Shouter.apk", true);
+        public static void BuildAndroidAutomation() => BuildAndroidInternal(true, "Shouter.apk", false);
 
         public static void BuildAndroidRelease() => BuildAndroidInternal(false, "Shouter-Release.apk", false);
 
