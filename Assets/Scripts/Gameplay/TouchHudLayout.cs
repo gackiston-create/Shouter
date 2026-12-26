@@ -160,6 +160,7 @@ namespace Shouter.Gameplay
             if (GUILayout.Button("PROFILE 1")) SelectProfile(0);
             if (GUILayout.Button("PROFILE 2")) SelectProfile(1);
             if (GUILayout.Button("PROFILE 3")) SelectProfile(2);
+            if (GUILayout.Button("COPY")) CopyProfile();
             GUILayout.EndHorizontal();
 
             GUILayout.Label("Selected: " + selected + (IsOverlapping(selected) ? "  ⚠ OVERLAP" : ""));
@@ -251,6 +252,15 @@ namespace Shouter.Gameplay
             Get(selected).anchor = new Vector2(c.x / Screen.width, 1f - c.y / Screen.height); Save();
         }
         private static void SelectProfile(int index) { PushUndo(); data.activeProfile = Mathf.Clamp(index, 0, 2); Save(); }
+        private static void CopyProfile()
+        {
+            PushUndo();
+            int target = data.activeProfile == 0 ? 1 : (data.activeProfile + 1) % 3;
+            data.profiles[target] = CloneProfile(Active, "Custom " + (target + 1));
+            data.activeProfile = target;
+            Save();
+            SetNotice("Profile copied");
+        }
         private static void ApplyPreset(int preset)
         {
             PushUndo();
