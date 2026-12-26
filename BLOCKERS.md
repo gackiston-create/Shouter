@@ -96,3 +96,9 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Review artifact `17890814313` from run `51894298366` still showed both glove props floating beside the hands. Do not mark the glove requirement complete.
 - Root cause is not yet proven at the transform level. To avoid another guessed transform, commit `db265af8bee614ff9c6ff429d5a28857741a44bd` removes separate glove primitives and colors only polygons whose vertices are strongly weighted to each palm vertex group. This reuses the character's actual deforming hand surface.
 - Run `51895780194` is validating the replacement. If the review shows bare hands, missing material assignment or glove coverage extending into the forearms, adjust group/face selection from measured mesh data rather than reintroducing detached props.
+
+
+## 2026-12-26 — Blender glove visual subtask accepted; runtime still gated
+
+- Latest run `51897056676`, artifact `17892103106`, reports 3,244 material-assigned faces per hand across the palm and descendant finger/thumb groups. The close-up preview visibly shows fitted charcoal gloves on both hands with no detached props.
+- Blender-side visual fit is accepted. Do not close B32 until Unity FBX import, runtime locomotion animation, Android build and smoke are verified.
