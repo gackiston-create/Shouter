@@ -150,3 +150,10 @@ This file records implementation choices made under the autonomous rule in the s
 - Commit `56a0fdf9237885b4a5d5a0e57c24e204b302c3a7` includes palm plus all descendant finger/thumb vertex groups when assigning the glove material.
 - Run `51897056676` produced report artifact `17892103106`: 3,244 faces assigned for each hand. The close-up render shows full dark coverage across both palms and fingers without separate accessory props.
 - Accept only the Blender-side appearance for now. Unity import, animation deformation, Android smoke and release APK still require fresh verification.
+
+
+## Decision — realistic head proportions and faction readability (2026-12-26)
+
+- Do not shrink the entire humanoid: preserve the generated 1.80 m body scale and adjust only the Humanoid head bone conservatively (0.90 X/Z, 0.92 Y) so helmet and face covering follow the corrected silhouette.
+- Do not tint the full uniform with team colours. Use physically fitted upper-arm bands, muted blue for Friendly and muted red for Hostile, so faction recognition is immediate without making the tactical character look arcade-like.
+- Keep the identity reusable for future friendly AI; the current encounter remains Hostile.
