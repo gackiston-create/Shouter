@@ -343,6 +343,7 @@ namespace Shouter.Gameplay
             else weaponPivot = transform;
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
             weaponRoot.SetParent(weaponPivot, false);
+            Debug.Log("SHOUTER_WEAPON_RIG_READY parent=" + weaponPivot.name + " independentOfCamera=" + (weaponPivot != transform));
             var importedCarbine = Resources.Load<GameObject>("M4_Carbine");
             var importedM4A1 = Resources.Load<GameObject>("M4A1");
             if (importedCarbine)
