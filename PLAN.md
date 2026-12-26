@@ -206,3 +206,13 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Verify the result in Unity import, Android runtime and screenshot review before calling the visual change complete.
 
 - After first Android evidence, tighten the head/helmet scale further (0.82 X/Z, 0.84 Y) and slightly enlarge the upper-arm faction bands so the blue/red identifiers remain readable at gameplay distance.
+
+
+## Camera rig and touch HUD editor implementation — 2026-12-26
+
+- Added runtime hierarchy Player/BodyMount/CameraMotion/Bodycam Camera; the rifle now mounts on a sibling WeaponPivot under CameraMotion, rather than being a child of the Camera transform.
+- Replaced sine-loop camera bob with spring-damped motion and distance-triggered alternating foot-contact impulses. Added breathing, idle sensor motion, strafe/lean roll, wall-checked lean input, crouch camera-height transition, ADS FOV 70→60, and hip/ADS yaw dead zones.
+- Added camera tuning values to the existing BodycamSettings ScriptableObject. The generated scene now validates the camera hierarchy.
+- Added a touch HUD layout data model with normalized screen anchors, safe-area clamping, per-control size (60–160%), per-control opacity (10–100%), global opacity, drag placement, 8 px snap, overlap warnings, hide/show, per-button/all reset, undo, two/three/four-finger presets, three editable profiles and profile copy. Layout is persisted as JSON in PlayerPrefs and the joystick hit region follows its edited position.
+- These are implementation changes, not yet accepted. Fresh Unity compile, emulator visual/touch interaction, ADS/lean/crouch and release APK checks are required.
+- Known v7 gaps remain: the player has no full-body Humanoid mesh/chest bone, so BodyMount currently follows the Player root rather than a chest bone; death-camera fall/REC STOPPED, wall-proximity low-ready, Input System five-touch ownership, the dedicated shooting-range Test flow and the complete tactical HUD/screens are not implemented. Do not mark the camera or layout requirements fully verified until those gaps are closed or explicitly blocked.
