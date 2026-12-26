@@ -41,6 +41,25 @@ namespace Shouter.Gameplay
         private static float noticeUntil;
 
         public static bool EditorOpen { get; private set; }
+        public static float SelectedSize => Get(selected).size;
+        public static float SelectedOpacity => Get(selected).opacity;
+        public static Vector2 SelectedAnchor => Get(selected).anchor;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static void AdjustSelectedForTest(float sizeDelta, float opacityDelta)
+        {
+            ChangeSize(sizeDelta);
+            ChangeOpacity(opacityDelta);
+        }
+        public static void MoveSelectedForTest(Vector2 normalizedDelta)
+        {
+            PushUndo();
+            Item item = Get(selected);
+            item.anchor = new Vector2(Mathf.Clamp01(item.anchor.x + normalizedDelta.x),
+                                      Mathf.Clamp01(item.anchor.y + normalizedDelta.y));
+            Save();
+        }
+#endif
         public static float GlobalOpacity { get { Ensure(); return Active.globalOpacity; } }
         private static Profile Active { get { Ensure(); return data.profiles[Mathf.Clamp(data.activeProfile, 0, data.profiles.Count - 1)]; } }
 
@@ -172,8 +191,8 @@ namespace Shouter.Gameplay
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            string[] names = { "2-FINGER", "3-FINGER", "4-FINGER", "CUSTOM 1" };
-            for (int i = 0; i < 4; i++) if (GUILayout.Button(names[i])) ApplyPreset(i);
+            string[] names = { "2-FINGER", "3-FINGER", "4-FINGER" };
+            for (int i = 0; i < 3; i++) if (GUILayout.Button(names[i])) ApplyPreset(i);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("PROFILE 1")) SelectProfile(0);
@@ -327,7 +346,6 @@ namespace Shouter.Gameplay
             Active.items = defaults.items;
             if (preset == 1) { Get(ControlId.Fire).anchor = new Vector2(0.91f, 0.31f); Get(ControlId.Ads).anchor = new Vector2(0.94f, 0.72f); Get(ControlId.LeftFire).visible = false; }
             if (preset == 2) { Get(ControlId.Fire).anchor = new Vector2(0.12f, 0.76f); Get(ControlId.Ads).anchor = new Vector2(0.88f, 0.76f); Get(ControlId.LeftFire).visible = true; }
-            if (preset == 3) { Get(ControlId.Fire).anchor = new Vector2(0.5f, 0.3f); }
             Save();
         }
     }

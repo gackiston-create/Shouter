@@ -209,7 +209,8 @@ namespace Shouter.Gameplay
             System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
             {
-                if (hit.collider.transform.IsChildOf(transform)) continue;
+                Transform playerRoot = transform.root;
+                if (hit.collider.transform == playerRoot || hit.collider.transform.IsChildOf(playerRoot)) continue;
                 end = hit.point;
                 var target = hit.collider.GetComponentInParent<CombatTarget>();
                 if (target) target.ApplyDamage(damage, hit.point, hit.normal);

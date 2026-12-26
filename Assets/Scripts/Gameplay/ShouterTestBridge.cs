@@ -44,6 +44,8 @@ namespace Shouter.Gameplay
             public string phase;
             public float dx;
             public float dy;
+            public float sizeDelta;
+            public float opacityDelta;
             public bool enabled;
         }
 
@@ -63,6 +65,10 @@ namespace Shouter.Gameplay
             public bool rangeActive;
             public int rangeTargetCount;
             public bool layoutEditorOpen;
+            public float layoutSelectedSize;
+            public float layoutSelectedOpacity;
+            public float layoutAnchorX;
+            public float layoutAnchorY;
             public int screenWidth;
             public int screenHeight;
             public bool aiming;
@@ -179,6 +185,12 @@ namespace Shouter.Gameplay
                     vitals.SetAutomationInvulnerable(false);
                     vitals.ApplyDamage(vitals.MaximumHealth);
                     return "{\\"ok\\":true}";
+                case "layout_adjust":
+                    TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
+                    return "{\\"ok\\":true}";
+                case "layout_move":
+                    TouchHudLayout.MoveSelectedForTest(new Vector2(command.x, command.y));
+                    return "{\\"ok\\":true}";
                 case "layout_toggle":
                     TouchHudLayout.ToggleEditor();
                     return "{\\"ok\\":true}";
@@ -242,6 +254,10 @@ namespace Shouter.Gameplay
                 rangeActive = rangeSession && rangeSession.IsActive,
                 rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
+                layoutSelectedSize = TouchHudLayout.SelectedSize,
+                layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
+                layoutAnchorY = TouchHudLayout.SelectedAnchor.y,
                 screenWidth = Screen.width,
                 screenHeight = Screen.height,
                 aiming = weapon && weapon.IsAiming,
