@@ -177,3 +177,12 @@ Artifact `17844253707` contains the complete 8-angle review set plus the 768×10
 - Smoke artifact `17853710813`; APK artifact `17853870153`; character review artifact `17852022311`. The current development APK includes the emulator build target and is not the final signed ARM64 release APK/AAB.
 - Next weapon correction derives the prefab-only RightHandGrip alias from the measured PistolGrip mesh-bounds centre; the source FBX and source RightHand_IK are preserved. The runtime animator will prefer this alias.
 - The TestDriver is being expanded to measure horizontal yaw and actual ADS FOV response as well as movement, vertical pitch, fire/damage and reload. This is a development test bridge, not yet the v7-compliant Input System path.
+
+
+## Current execution — 2026-12-26
+
+- Latest full pipeline run `51836171124` passed all 27 build, audit, Android emulator smoke and upload steps. The release APK is `Shouter-Release.apk` (34,766,570 bytes), ARM64-only, with no `ShouterTestBridge` or x86 payload. The APK artifact is `17868039897`.
+- Android 15 emulator smoke passed ADS/FOV (70° to 60.014°), horizontal yaw (3.675°), movement (5.867 m), pitch (2.94°), five-shot enemy defeat and reload (25 to 30, reserve 120 to 115). This remains a software SwiftShader run, with ~1.6–2.1 FPS telemetry; it does not establish physical-device performance.
+- The M4 inspection artifact `17868174775` now confirms a prefab-only RightHandGrip at the PistolGrip bounds centre with 0.000000 m centre error, 18 renderers, 19 mesh objects, 32,946 triangles, UV0 coverage on all meshes, eight unique renders and one suppressed reticle submesh. Calibre is still unverified.
+- Character artifact `17866969469` still visibly fails B32: both glove props float away from the hands. The new change `7bf2624977b2d877546cfbf9bf2288558eb55776` replaces rest-bone anchors with weighted evaluated skinned-hand vertices. It is awaiting fresh Blender/Unity/Android CI and visual inspection.
+- Phase 1 is substantially established but the full v7 game remains incomplete. Keep all missing systems, full QA and physical-device gates open; do not label the game complete or generally playable.
