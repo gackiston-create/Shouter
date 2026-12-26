@@ -22,6 +22,7 @@ namespace Shouter.Gameplay
 
         private Transform weaponRoot;
         private Transform weaponPivot;
+        private Transform weaponMotion;
         private Transform muzzle;
         private M4CarbinePartAnimator m4CarbineAnimator;
         private Light muzzleLight;
@@ -341,9 +342,11 @@ namespace Shouter.Gameplay
                 weaponPivot.SetParent(rigParent, false);
             }
             else weaponPivot = transform;
+            weaponMotion = new GameObject("WeaponMotion").transform;
+            weaponMotion.SetParent(weaponPivot, false);
             weaponRoot = new GameObject("M4A1 Carbine - first person viewmodel").transform;
-            weaponRoot.SetParent(weaponPivot, false);
-            Debug.Log("SHOUTER_WEAPON_RIG_READY parent=" + weaponPivot.name + " independentOfCamera=" + (weaponPivot != transform));
+            weaponRoot.SetParent(weaponMotion, false);
+            Debug.Log("SHOUTER_WEAPON_RIG_READY hierarchy=WeaponPivot/WeaponMotion/Gun independentOfCamera=" + (weaponPivot != transform));
             var importedCarbine = Resources.Load<GameObject>("M4_Carbine");
             var importedM4A1 = Resources.Load<GameObject>("M4A1");
             if (importedCarbine)
