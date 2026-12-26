@@ -16,6 +16,7 @@ namespace Shouter.Gameplay
         [SerializeField] private float springDamping = 0.85f;
 
         private WeaponController weapon;
+        private BodycamSettings bodycamSettings;
         private Transform bodyMount;
         private Transform cameraMotion;
         private Vector3 baseMotionPosition;
@@ -47,6 +48,7 @@ namespace Shouter.Gameplay
             if (!explorer) explorer = GetComponentInParent<FirstPersonExplorer>();
             if (!bodyCamera) bodyCamera = GetComponent<Camera>();
             weapon = GetComponent<WeaponController>();
+            bodycamSettings = Resources.Load<BodycamSettings>("BodycamSettings");
             if (transform.parent && transform.parent.name == "CameraMotion") cameraMotion = transform.parent;
             if (transform.parent && transform.parent.parent && transform.parent.parent.name == "BodyMount")
                 bodyMount = transform.parent.parent;
@@ -67,32 +69,41 @@ namespace Shouter.Gameplay
             UpdateFootContacts(dt);
             if (bodyMount)
             {
-                Spring(ref mountY, ref mountYVelocity, explorer.CameraHeight, 12f, 1f, dt);
-                bodyMount.localPosition = new Vector3(0f, mountY, 0.1f);
+                float mountHz = bodycamSettings ? bodycamSettings.camera.bodyMountSpringHz : 12f;
+                float mountForward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
+                Spring(ref mountY, ref mountYVelocity, explorer.CameraHeight, mountHz, 1f, dt);
+                bodyMount.localPosition = new Vector3(0f, mountY, mountForward);
             }
             float speed01 = explorer.NormalizedSpeed;
             float speed = explorer.PlanarSpeed;
             float now = Time.time;
-            float breathing = Mathf.Sin(now * breathingFrequency * Mathf.PI * 2f);
+            float breathHz = bodycamSettings ? bodycamSettings.camera.breathingFrequency : breathingFrequency;
+            float breathPitch = bodycamSettings ? bodycamSettings.camera.breathingPitch : breathingPitch;
+            float breathVertical = bodycamSettings ? bodycamSettings.camera.breathingVertical : breathingVertical;
+            float breathing = Mathf.Sin(now * breathHz * Mathf.PI * 2f);
             float idleNoise = (Mathf.PerlinNoise(noiseSeed, now * 0.7f) - 0.5f) * 0.15f;
             float breathingAngle = breathing * breathingPitch;
-            float targetRoll = -explorer.MoveInput.x * Mathf.Lerp(1.2f, 2f, speed01) + explorer.LeanAmount * 15f;
+            float maxLean = bodycamSettings ? bodycamSettings.camera.maximumLeanDegrees : 15f;
+            float leanOffset = bodycamSettings ? bodycamSettings.camera.leanOffset : 0.25f;
+            float targetRoll = -explorer.MoveInput.x * Mathf.Lerp(1.2f, 2f, speed01) + explorer.LeanAmount * maxLean;
             currentRoll = Mathf.SmoothDamp(currentRoll, targetRoll, ref rollVelocity, 0.12f);
 
-            Spring(ref springY, ref springYVelocity, 0f, springFrequency, springDamping, dt);
-            Spring(ref springX, ref springXVelocity, 0f, springFrequency, springDamping, dt);
-            Spring(ref springRoll, ref springRollVelocity, 0f, springFrequency, springDamping, dt);
-            Spring(ref leanX, ref leanXVelocity, explorer.LeanAmount * 0.25f, 5f, 0.9f, dt);
+            float cameraSpringHz = bodycamSettings ? bodycamSettings.camera.cameraSpringFrequency : springFrequency;
+            float cameraSpringZeta = bodycamSettings ? bodycamSettings.camera.cameraSpringDamping : springDamping;
+            Spring(ref springY, ref springYVelocity, 0f, cameraSpringHz, cameraSpringZeta, dt);
+            Spring(ref springX, ref springXVelocity, 0f, cameraSpringHz, cameraSpringZeta, dt);
+            Spring(ref springRoll, ref springRollVelocity, 0f, cameraSpringHz, cameraSpringZeta, dt);
+            Spring(ref leanX, ref leanXVelocity, explorer.LeanAmount * leanOffset, 5f, 0.9f, dt);
 
             Transform motion = cameraMotion ? cameraMotion : bodyCamera.transform;
             Vector3 local = motion.localPosition;
             local.x = baseMotionPosition.x + springX + leanX;
-            local.y = baseMotionPosition.y + breathing * breathingVertical + springY;
+            local.y = baseMotionPosition.y + breathing * breathVertical + springY;
             local.z = baseMotionPosition.z;
             motion.localPosition = local;
 
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
-            float targetPitch = explorer.CameraPitch - breathingAngle - idleNoise - kick.x;
+            float targetPitch = explorer.CameraPitch - breathing * breathPitch - idleNoise - kick.x;
             float targetYaw = explorer.CameraYawOffset + kick.y;
             currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.055f);
             currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.07f);
@@ -100,7 +111,9 @@ namespace Shouter.Gameplay
             motion.localRotation = Quaternion.Slerp(motion.localRotation,
                 target, 1f - Mathf.Exp(-18f * dt));
 
-            float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? 60f : 70f;
+            float hipFov = bodycamSettings ? bodycamSettings.camera.hipFov : 70f;
+            float adsFov = bodycamSettings ? bodycamSettings.camera.adsFov : 60f;
+            float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? adsFov : hipFov;
             bodyCamera.fieldOfView = Mathf.SmoothDamp(bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.22f);
         }
 
@@ -115,7 +128,9 @@ namespace Shouter.Gameplay
             while (distanceSinceStep >= stepLength)
             {
                 distanceSinceStep -= stepLength;
-                float impulse = explorer.IsSprinting ? sprintStepImpulse : walkStepImpulse;
+                float walkImpulse = bodycamSettings ? bodycamSettings.camera.walkStepImpulse : walkStepImpulse;
+                float sprintImpulse = bodycamSettings ? bodycamSettings.camera.sprintStepImpulse : sprintStepImpulse;
+                float impulse = explorer.IsSprinting ? sprintImpulse : walkImpulse;
                 springYVelocity += impulse * stepSide;
                 springXVelocity += impulse * 0.6f * stepSide;
                 springRollVelocity += stepSide * (explorer.IsSprinting ? 1.5f : 0.6f);
