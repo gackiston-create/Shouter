@@ -22,6 +22,7 @@ namespace Shouter.Gameplay
 
         private CharacterController controller;
         private float pitch;
+        private float aimYawOffset;
         private float verticalVelocity;
         private float cameraHeightVelocity;
         private float cameraHeight = 1.57f;
@@ -49,6 +50,7 @@ namespace Shouter.Gameplay
         public bool IsMoving => PlanarSpeed > 0.12f;
         public float CameraHeight => cameraHeight;
         public float CameraPitch => pitch;
+        public float CameraYawOffset => aimYawOffset;
         public Vector2 MoveInput => moveInput;
         public float LeanAmount => leanAmount;
         public bool IsGrounded => controller && controller.isGrounded;
@@ -101,7 +103,16 @@ namespace Shouter.Gameplay
         private void UpdateLook()
         {
             if (lookInput.sqrMagnitude < 0.000001f) return;
-            transform.Rotate(Vector3.up, lookInput.x * lookSensitivity, Space.World);
+            aimYawOffset += lookInput.x * lookSensitivity;
+            var aimWeapon = playerCamera ? playerCamera.GetComponent<WeaponController>() : null;
+            float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
+            float bodyTurn = Mathf.Abs(aimYawOffset) > yawDeadZone
+                ? aimYawOffset - Mathf.Sign(aimYawOffset) * yawDeadZone : 0f;
+            if (Mathf.Abs(bodyTurn) > 0.0001f)
+            {
+                transform.Rotate(Vector3.up, bodyTurn, Space.World);
+                aimYawOffset -= bodyTurn;
+            }
             pitch = Mathf.Clamp(pitch - lookInput.y * lookSensitivity, -82f, 82f);
             if (playerCamera)
             {
