@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using InputGyroscope = UnityEngine.InputSystem.Gyroscope;
 using UnityEngine.InputSystem.EnhancedTouch;
 using EnhancedTouch = UnityEngine.InputSystem.EnhancedTouch.Touch;
 
@@ -50,7 +51,7 @@ namespace Shouter.Gameplay
         private void OnEnable()
         {
             if (!EnhancedTouchSupport.enabled) EnhancedTouchSupport.Enable();
-            if (gyroAimEnabled && Gyroscope.current != null) InputSystem.EnableDevice(Gyroscope.current);
+            if (gyroAimEnabled && InputGyroscope.current != null) InputSystem.EnableDevice(InputGyroscope.current);
         }
         private void OnDisable()
         {
@@ -59,9 +60,9 @@ namespace Shouter.Gameplay
         public void SetGyroAimEnabled(bool value)
         {
             gyroAimEnabled = value;
-            if (Gyroscope.current == null) return;
-            if (value) InputSystem.EnableDevice(Gyroscope.current);
-            else InputSystem.DisableDevice(Gyroscope.current);
+            if (InputGyroscope.current == null) return;
+            if (value) InputSystem.EnableDevice(InputGyroscope.current);
+            else InputSystem.DisableDevice(InputGyroscope.current);
         }
         public bool IsControlHeld(TouchHudLayout.ControlId id)
         {
@@ -114,9 +115,9 @@ namespace Shouter.Gameplay
             explorer.SetSprintInput(sprint.Count > 0 || (HasMoveTouch && explorer.MoveInput.y >= 0.92f));
             explorer.SetCrouchInput(crouchToggled);
             explorer.SetLeanInput(leanRight.Count > 0 ? 1f : leanLeft.Count > 0 ? -1f : 0f);
-            if (gyroAimEnabled && Gyroscope.current != null)
+            if (gyroAimEnabled && InputGyroscope.current != null)
             {
-                Vector3 angular = Gyroscope.current.angularVelocity.ReadValue();
+                Vector3 angular = InputGyroscope.current.angularVelocity.ReadValue();
                 explorer.AddTouchLookDegrees(new Vector2(angular.y, -angular.x) *
                     (Mathf.Rad2Deg * gyroSensitivity * Time.unscaledDeltaTime));
             }
