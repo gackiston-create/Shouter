@@ -196,3 +196,11 @@ The first two glove iterations were rejected by the actual review image: both se
 ## 2026-12-26 — Blender glove fit now visually accepted; Unity gate pending
 
 The latest Blender review artifact from run `51897056676` shows both gloves fitted to palms and fingers with no detached accessories. The Blender report records 3,244 assigned faces for each hand, covering the palm plus all finger/thumb descendant groups. The close-up visual review confirms the charcoal material follows the hands. This closes the Blender-side visual subtask only; keep B32 open until Unity imports the FBX, runtime animation preserves the fit, and the fresh Android build/test passes.
+
+
+## Character readability polish — head proportions and faction identity
+
+- Correct the generated humanoid's oversized head silhouette at the Humanoid head bone without changing the shared 1.80 m body scale.
+- Distinguish factions with restrained, physically fitted upper-arm fabric bands rather than recolouring the entire uniform: muted blue for friendly and muted red for hostile.
+- Keep faction identity configurable through `TeamVisualIdentity`; generated hostile must expose two armbands and pass scene validation.
+- Verify the result in Unity import, Android runtime and screenshot review before calling the visual change complete.
