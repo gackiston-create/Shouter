@@ -612,15 +612,43 @@ namespace Shouter.Editor
             transition.AddCondition(mode, threshold, parameter);
         }
 
+        public static void ConfigureInputSystem()
+        {
+            try
+            {
+                var playerSettings = Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
+                if (!playerSettings) throw new InvalidOperationException("Unity PlayerSettings could not be resolved for Input System setup.");
+                var serialized = new SerializedObject(playerSettings);
+                var activeInputHandler = serialized.FindProperty("activeInputHandler");
+                if (activeInputHandler == null) throw new InvalidOperationException("PlayerSettings.activeInputHandler is unavailable.");
+                if (activeInputHandler.intValue != 2)
+                {
+                    activeInputHandler.intValue = 2;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                    AssetDatabase.SaveAssets();
+                    Debug.Log("SHOUTER_INPUT_BACKENDS_CONFIGURED=Both; restarting Unity process before build.");
+                }
+                else
+                {
+                    Debug.Log("SHOUTER_INPUT_BACKENDS_ALREADY=Both");
+                }
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static void EnsureInputSystemBackends()
         {
             var playerSettings = Resources.FindObjectsOfTypeAll<PlayerSettings>().FirstOrDefault();
-            if (!playerSettings) throw new InvalidOperationException("Unity PlayerSettings could not be resolved for Input System setup.");
+            if (!playerSettings) throw new InvalidOperationException("Unity PlayerSettings could not be resolved for Input System validation.");
             var serialized = new SerializedObject(playerSettings);
             var activeInputHandler = serialized.FindProperty("activeInputHandler");
-            if (activeInputHandler == null) throw new InvalidOperationException("PlayerSettings.activeInputHandler is unavailable.");
-            activeInputHandler.intValue = 2;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (activeInputHandler == null || activeInputHandler.intValue != 2)
+                throw new InvalidOperationException("Active Input Handling must be Both before scene creation. Run ConfigureInputSystem in a separate Unity process first.");
             Debug.Log("SHOUTER_INPUT_BACKENDS=Both");
         }
 
