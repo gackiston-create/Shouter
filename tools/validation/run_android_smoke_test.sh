@@ -115,8 +115,32 @@ PY
   done
 
   if grep -Fqi "Pixel Launcher isn't responding" artifacts/android-smoke/window-hierarchy.xml; then
-    echo "Pixel Launcher ANR dialog remained after selecting Wait."
-    return 1
+    # The emulator's Pixel Launcher can remain ANR-blocked while Shouter is
+    # already the resumed foreground activity. Dismiss the unrelated launcher
+    # process only after proving the game owns the foreground task.
+    local foreground_file="artifacts/android-smoke/activities-after-system-dialog.txt"
+    [ -s "$foreground_file" ] || foreground_file="artifacts/android-smoke/activities.txt"
+    grep -Eq "topResumedActivity=.*com\\.shouter\\.exploration|mResumedActivity=.*com\\.shouter\\.exploration" "$foreground_file" || {
+      echo "Pixel Launcher ANR remains and Shouter is not the resumed foreground activity."
+      return 1
+    }
+
+    echo "SHOUTER_SYSTEM_DIALOG_CHECK result=FORCE_STOP_UNRESPONSIVE_PIXEL_LAUNCHER"
+    adb shell am force-stop com.google.android.apps.nexuslauncher || true
+    sleep 3
+    adb shell dumpsys activity activities > artifacts/android-smoke/activities-after-launcher-stop.txt
+    adb shell uiautomator dump --compressed /sdcard/shouter-window.xml >/dev/null 2>&1 || true
+    adb pull /sdcard/shouter-window.xml artifacts/android-smoke/window-hierarchy-after-launcher-stop.xml >/dev/null 2>&1 || true
+
+    if grep -Fqi "Pixel Launcher isn't responding" artifacts/android-smoke/window-hierarchy-after-launcher-stop.xml; then
+      echo "Pixel Launcher ANR dialog survived the targeted force-stop."
+      return 1
+    fi
+    grep -Eq "topResumedActivity=.*com\\.shouter\\.exploration|mResumedActivity=.*com\\.shouter\\.exploration" artifacts/android-smoke/activities-after-launcher-stop.txt || {
+      echo "Shouter lost foreground focus after clearing the unrelated Pixel Launcher ANR."
+      return 1
+    }
+    adb exec-out screencap -p > artifacts/android-smoke/startup.png
   fi
   return 0
 }
