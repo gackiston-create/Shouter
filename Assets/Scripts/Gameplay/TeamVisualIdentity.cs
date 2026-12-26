@@ -14,7 +14,7 @@ namespace Shouter.Gameplay
         [SerializeField] private CombatFaction faction = CombatFaction.Hostile;
         [SerializeField] private Color friendlyColor = new Color(0.12f, 0.42f, 0.58f);
         [SerializeField] private Color hostileColor = new Color(0.62f, 0.19f, 0.12f);
-        [SerializeField] private float headScale = 0.90f;
+        [SerializeField] private float headScale = 0.82f;
 
         public CombatFaction Faction => faction;
 
@@ -26,7 +26,7 @@ namespace Shouter.Gameplay
 
             var head = characterAnimator.GetBoneTransform(HumanBodyBones.Head);
             if (head)
-                head.localScale = Vector3.Scale(head.localScale, new Vector3(headScale, 0.92f, headScale));
+                head.localScale = Vector3.Scale(head.localScale, new Vector3(headScale, 0.84f, headScale));
 
             Color markerColor = faction == CombatFaction.Friendly ? friendlyColor : hostileColor;
             CreateArmBand(characterAnimator, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, markerColor, "Left");
@@ -50,11 +50,11 @@ namespace Shouter.Gameplay
 
             var marker = new GameObject("Team ID Armband " + side);
             marker.transform.SetParent(upper, false);
-            marker.transform.localPosition = Vector3.Lerp(upperLocal, lowerLocal, 0.34f);
+            marker.transform.localPosition = Vector3.Lerp(upperLocal, lowerLocal, 0.38f);
             marker.transform.localRotation = Quaternion.FromToRotation(Vector3.up, armAxis);
 
-            float majorRadius = armLength * 0.19f;
-            float tubeRadius = armLength * 0.045f;
+            float majorRadius = armLength * 0.23f;
+            float tubeRadius = armLength * 0.055f;
             var meshFilter = marker.AddComponent<MeshFilter>();
             meshFilter.sharedMesh = BuildRing(majorRadius, tubeRadius, 32, 8);
             var meshRenderer = marker.AddComponent<MeshRenderer>();
