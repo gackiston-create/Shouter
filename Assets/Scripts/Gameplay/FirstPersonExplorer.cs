@@ -40,6 +40,7 @@ namespace Shouter.Gameplay
         private float leanAmount;
         private float leanVelocity;
         private Transform bodyMount;
+        private BodycamSettings bodycamSettings;
 
         public int ScannedCount => scannedCount;
         public int TotalTargets { get; private set; }
@@ -60,6 +61,7 @@ namespace Shouter.Gameplay
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            bodycamSettings = Resources.Load<BodycamSettings>("BodycamSettings");
             if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.parent &&
                 playerCamera.transform.parent.parent.name == "BodyMount") bodyMount = playerCamera.transform.parent.parent;
@@ -130,7 +132,9 @@ namespace Shouter.Gameplay
             controller.height = Mathf.MoveTowards(controller.height, targetHeight, 2.8f * Time.deltaTime);
             controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
 
-            float targetCameraHeight = crouchInput ? 0.83f : 1.4f;
+            float standingMountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
+            float cameraOffsetY = playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.name == "CameraMotion" ? 0.17f : 0f;
+            float targetCameraHeight = crouchInput ? 1.0f - cameraOffsetY : standingMountHeight;
             cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
                 ref cameraHeightVelocity, 0.12f);
 
