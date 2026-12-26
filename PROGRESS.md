@@ -260,3 +260,21 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Emulator evidence confirms gameplay starts, the Field Operator appears in the encounter, combat completes, and the final screenshot passes image validation (1280×720, magenta ratio 0.0000).
 - Release APK: 34,771,374 bytes; 462 entries; only `arm64-v8a`; required Unity/IL2CPP libraries present; no ShouterTestBridge payload. APK audit passed.
 - Visual review showed the head/helmet silhouette still deserved a stronger reduction and the team bands needed more visual weight. A second refinement is now committed: head bone 0.82 X/Z and 0.84 Y; armbands widened and shifted slightly along the upper arm. New Android visual validation is pending.
+
+
+## Camera and touch HUD implementation — 2026-12-26
+
+| Requirement | Status | Evidence / remaining gate |
+|---|---|---|
+| Camera hierarchy and independent weapon pivot | implemented, CI pending | RuntimeWorldBuilder creates Player/BodyMount/CameraMotion/Camera; WeaponController creates a sibling WeaponPivot. ShouterBuild now validates the scene hierarchy. Requires Unity build and runtime log verification. |
+| Bodycam camera motion | implemented, runtime verification pending | Spring-damped mount/camera motion, breathing, sensor idle noise, foot-distance contact impulses, strafe/lean roll, crouch height, ADS FOV and yaw dead zones are implemented. Requires emulator video review at 30/60 target profiles. |
+| Camera settings data | implemented, CI pending | BodycamSettings now owns mount height/forward offset, mount spring, FOV, breathing, foot impulses, camera spring and lean tuning. |
+| Chest-bone mount / visible full player body | blocked (B05) | Current Player has no full-body Humanoid mesh/Animator or chest bone. BodyMount is a root-mounted fallback, not a chest-bone mount. |
+| Death camera fall and REC STOPPED | not started / blocked by missing death-camera state | No detached rigidbody fall/2-second hold/static recording-stop sequence yet. |
+| Wall proximity low-ready | not started | No weapon-length spherecast and 0.15 s low-ready transition. |
+| Touch HUD drag editor | implemented, runtime verification pending | Direct finger drag, normalized anchors, safe-area clamp and persistent JSON layout are implemented. |
+| Button size and opacity | implemented, runtime verification pending | Per-control 60–160% size and 10–100% opacity, plus global opacity. |
+| Presets and profiles | implemented, runtime verification pending | Two/three/four-finger presets, three editable profiles, profile copy, reset, hide/show, undo, 8 px snap and overlap warning. |
+| Five-touch Input System routing | blocked (B08) | Touch routing still uses legacy Input.touches; controls have configurable hit ownership but the required Input System package/action map and five-touch owner model are not implemented. |
+| Layout test-range round trip | blocked (B09/B25) | No shooting-range mode or menu flow exists yet, so the editor's Test → Range → Return loop is unavailable. |
+| Final touch/editor acceptance | pending | Requires successful Unity CI, screenshots and direct emulator interaction on at least 16:9 and 20:9 layouts. |
