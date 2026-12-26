@@ -38,7 +38,7 @@ namespace Shouter.Gameplay
         private float leanInput;
         private float leanAmount;
         private float leanVelocity;
-        private Vector3 previousPosition;
+        private Transform bodyMount;
 
         public int ScannedCount => scannedCount;
         public int TotalTargets { get; private set; }
@@ -59,16 +59,18 @@ namespace Shouter.Gameplay
         {
             controller = GetComponent<CharacterController>();
             if (!playerCamera) playerCamera = GetComponentInChildren<Camera>();
+            if (playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.parent &&
+                playerCamera.transform.parent.parent.name == "BodyMount") bodyMount = playerCamera.transform.parent.parent;
             TotalTargets = FindObjectsByType<ScanTarget>(FindObjectsSortMode.None).Length;
-            previousPosition = transform.position;
+
             if (Application.isMobilePlatform)
             {
                 Application.targetFrameRate = 30;
                 QualitySettings.vSyncCount = 0;
                 Screen.sleepTimeout = SleepTimeout.NeverSleep;
             }
-            if (playerCamera)
-                cameraHeight = playerCamera.transform.localPosition.y;
+            if (bodyMount) cameraHeight = bodyMount.localPosition.y;
+            else if (playerCamera) cameraHeight = playerCamera.transform.localPosition.y;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
@@ -116,7 +118,7 @@ namespace Shouter.Gameplay
             controller.height = Mathf.MoveTowards(controller.height, targetHeight, 2.8f * Time.deltaTime);
             controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
 
-            float targetCameraHeight = crouchInput ? 1.04f : 1.57f;
+            float targetCameraHeight = crouchInput ? 0.83f : 1.4f;
             cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
                 ref cameraHeightVelocity, 0.12f);
 
@@ -156,12 +158,15 @@ namespace Shouter.Gameplay
                     QueryTriggerInteraction.Ignore)) leanTarget = 0f;
             }
             leanAmount = Mathf.SmoothDamp(leanAmount, leanTarget, ref leanVelocity, 0.16f);
-            previousPosition = transform.position;
+
             if (playerCamera)
             {
-                Vector3 p = playerCamera.transform.localPosition;
-                p.y = cameraHeight;
-                playerCamera.transform.localPosition = p;
+                if (!bodyMount)
+                {
+                    Vector3 p = playerCamera.transform.localPosition;
+                    p.y = cameraHeight;
+                    playerCamera.transform.localPosition = p;
+                }
             }
         }
 
