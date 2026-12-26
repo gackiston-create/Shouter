@@ -436,10 +436,14 @@ namespace Shouter.Editor
                 PlayerSettings.applicationIdentifier = "com.shouter.exploration";
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
                 PlayerSettings.colorSpace = ColorSpace.Linear;
-                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+                // The automated emulator is x86_64; keep this fast test build Mono-only.
+                // The distributable build remains IL2CPP ARM64.
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,
+                    enableAutomation ? ScriptingImplementation.Mono2x : ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = enableAutomation
-                    ? AndroidArchitecture.ARM64 | AndroidArchitecture.X86_64
+                    ? AndroidArchitecture.X86_64
                     : AndroidArchitecture.ARM64;
+                Debug.Log("SHOUTER_ANDROID_BACKEND=" + (enableAutomation ? "MONO_X86_64_TEST" : "IL2CPP_ARM64_RELEASE"));
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
                 {
