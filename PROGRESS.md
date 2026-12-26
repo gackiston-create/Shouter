@@ -242,3 +242,13 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Run `51897056676` generated artifact `17892103106`. The Blender report confirms left and right hand chains, including index/middle/ring/pinky/thumb descendants; 3,244 hand-surface faces assigned on each side.
 - Close-up inspection of the generated preview shows dark glove material covering both palms and fingers and following the existing hand mesh, with no floating glove objects. This is the first accepted Blender-side glove fit.
 - Unity import/build remains in progress at `Build with Unity`; runtime animation and Android smoke are not yet verified. B32 remains open pending that downstream evidence.
+
+
+## Character readability polish — 2026-12-26
+
+| Requirement | Status | Evidence / blocker |
+|---|---|---|
+| Reduce oversized head while preserving full-body scale | implemented, runtime verification pending | `TeamVisualIdentity` applies a conservative 0.90 × 0.92 × 0.90 scale to the Humanoid head bone only. |
+| Differentiate friendly and hostile combatants | implemented, runtime verification pending | Team identity supports muted blue friendly and muted red hostile fabric armbands on both upper arms; the current generated opponent is assigned Hostile. |
+| Validate hostile identity and both armbands in generated scene | implemented, Unity build pending | `ShouterBuild.ValidateGeneratedScene` now rejects a missing/wrong faction identity or anything other than two armband renderers. |
+| Review final proportions and team readability on Android | pending | Requires successful Unity build, emulator screenshot and visual inspection. |
