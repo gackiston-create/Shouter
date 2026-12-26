@@ -42,6 +42,10 @@ namespace Shouter.Gameplay
         private float currentRoll;
         private float noiseSeed;
         private bool wasGrounded = true;
+        private bool deathSequence;
+        private float deathStopTime;
+        private Rigidbody deathBody;
+        public bool RecordingStopped { get; private set; }
 
         private void Awake()
         {
@@ -62,6 +66,18 @@ namespace Shouter.Gameplay
         private void LateUpdate()
         {
             if (!explorer || !bodyCamera) return;
+            if (!deathSequence && explorer.GetComponent<PlayerVitals>() && explorer.GetComponent<PlayerVitals>().IsDown)
+                BeginDeathSequence();
+            if (deathSequence)
+            {
+                if (!RecordingStopped && Time.time >= deathStopTime)
+                {
+                    if (deathBody) deathBody.isKinematic = true;
+                    RecordingStopped = true;
+                    Debug.Log("SHOUTER_BODYCAM_REC_STOPPED");
+                }
+                return;
+            }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
             if (dt <= 0f) return;
 
@@ -115,6 +131,30 @@ namespace Shouter.Gameplay
             float adsFov = bodycamSettings ? bodycamSettings.camera.adsFov : 60f;
             float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? adsFov : hipFov;
             bodyCamera.fieldOfView = Mathf.SmoothDamp(bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.22f);
+        }
+
+        private void BeginDeathSequence()
+        {
+            deathSequence = true;
+            deathStopTime = Time.time + 2f;
+            Transform fallingRig = cameraMotion ? cameraMotion : bodyCamera.transform;
+            fallingRig.SetParent(null, true);
+            var sphere = fallingRig.GetComponent<SphereCollider>();
+            if (!sphere) sphere = fallingRig.gameObject.AddComponent<SphereCollider>();
+            sphere.radius = 0.085f;
+            sphere.center = Vector3.zero;
+            deathBody = fallingRig.GetComponent<Rigidbody>();
+            if (!deathBody) deathBody = fallingRig.gameObject.AddComponent<Rigidbody>();
+            deathBody.mass = 1f;
+            deathBody.useGravity = true;
+            deathBody.isKinematic = false;
+            deathBody.interpolation = RigidbodyInterpolation.Interpolate;
+            deathBody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            var playerCollider = explorer.GetComponent<CharacterController>();
+            if (playerCollider) Physics.IgnoreCollision(sphere, playerCollider, true);
+            deathBody.AddForce(Vector3.down * 0.7f + explorer.transform.forward * 0.15f, ForceMode.Impulse);
+            deathBody.AddTorque(new Vector3(0.55f, 0.18f, Random.Range(-0.3f, 0.3f)), ForceMode.Impulse);
+            Debug.Log("SHOUTER_BODYCAM_DEATH_FALL_STARTED mass=1 hold=2s");
         }
 
         private void UpdateFootContacts(float dt)
