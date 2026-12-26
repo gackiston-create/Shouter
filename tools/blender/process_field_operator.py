@@ -264,32 +264,52 @@ def evaluated_skinned_hand_center(hand_bone):
     center /= total_weight
     return center, len(weighted_positions), total_weight
 
+# Build gloves as a material treatment on the character's own skinned hand
+# polygons. This keeps every glove vertex on the original deforming hand mesh
+# and avoids separate accessory primitives that can drift away from the rig.
+hand_surface_records = []
 for hand_bone in hand_bones:
-    normalized = normalized_bone_name(hand_bone)
-    side = "Left" if normalized in {"handl", "lefthand", "lhand"} else "Right"
-    hand_world, weighted_vertex_count, total_weight = evaluated_skinned_hand_center(hand_bone)
-    hand_rotation = (armature.matrix_world @ hand_bone.matrix_local).to_quaternion()
-    hand_bone_records.append((
-        hand_bone.name,
-        tuple(round(value, 4) for value in hand_world),
-        weighted_vertex_count,
-        round(total_weight, 3),
-    ))
-    # The source hand vertices extend downward from the palm centroid in
-    # the neutral pose. Use the character basis (not the imported palm-bone
-    # roll) and a hand-length silhouette so the glove covers palm and fingers.
-    glove_center = hand_world - up * (0.035 * scale)
-    make_bone_accessory(
-        "FieldOperator_" + side + "_Tactical_Glove",
-        hand_bone,
-        glove_center,
-        (0.042 * scale, 0.030 * scale, 0.072 * scale),
-        glove_mat,
-        rotation=orientation,
-    )
+    target = normalized_bone_name(hand_bone)
+    matching_meshes = 0
+    assigned_faces = 0
+    for source_mesh in list(meshes):
+        matching_groups = {
+            group.index for group in source_mesh.vertex_groups
+            if normalized_bone_name(group) == target
+        }
+        if not matching_groups or source_mesh.type != "MESH":
+            continue
+        glove_slot = source_mesh.data.materials.find(glove_mat.name)
+        if glove_slot < 0:
+            source_mesh.data.materials.append(glove_mat)
+            glove_slot = len(source_mesh.data.materials) - 1
+        group_weights = []
+        for vertex in source_mesh.data.vertices:
+            weight = sum(
+                membership.weight
+                for membership in vertex.groups
+                if membership.group in matching_groups
+            )
+            group_weights.append(weight)
+        mesh_face_count = 0
+        for polygon in source_mesh.data.polygons:
+            weights = [group_weights[index] for index in polygon.vertices]
+            if weights and min(weights) >= 0.20:
+                polygon.material_index = glove_slot
+                mesh_face_count += 1
+        if mesh_face_count:
+            matching_meshes += 1
+            assigned_faces += mesh_face_count
+    if matching_meshes == 0 or assigned_faces < 4:
+        raise RuntimeError(
+            f"Could not create a fitted glove surface for {hand_bone.name}; "
+            f"matched meshes={matching_meshes}, faces={assigned_faces}"
+        )
+    hand_surface_records.append((hand_bone.name, matching_meshes, assigned_faces))
+
 assert len(hand_bones) == 2, "Exactly two palm bones are required for left/right tactical gloves"
 assert {("Left" if normalized_bone_name(bone) in {"handl", "lefthand", "lhand"} else "Right") for bone in hand_bones} == {"Left", "Right"}, "Left/right palm bones were not both found"
-assert all(record[2] >= 8 for record in hand_bone_records), "Both gloves must be anchored by at least eight evaluated skinned hand vertices"
+assert all(record[2] >= 4 for record in hand_surface_records), "Both glove surfaces must cover hand polygons"
 
 # Keep only non-combat locomotion and stance clips in the exported character.
 allowed = ("idle", "walk", "run", "back", "strafe", "crouch", "turn")
