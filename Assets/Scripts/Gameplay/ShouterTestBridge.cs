@@ -39,7 +39,7 @@ namespace Shouter.Gameplay
         {
             public bool ready;
             public float playerX, playerY, playerZ;
-            public float playerYaw, cameraPitch;
+            public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
             public float cameraFov;
             public bool aiming;
             public float health, maxHealth;
@@ -161,6 +161,8 @@ namespace Shouter.Gameplay
                 playerY = player.transform.position.y,
                 playerZ = player.transform.position.z,
                 playerYaw = player.transform.eulerAngles.y,
+                cameraYaw = playerCamera ? playerCamera.transform.eulerAngles.y : 0f,
+                cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
                 aiming = weapon && weapon.IsAiming,
