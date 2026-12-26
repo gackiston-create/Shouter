@@ -7,6 +7,7 @@ namespace Shouter.Gameplay
     {
         [SerializeField] private FirstPersonExplorer explorer;
         private WeaponController weapon;
+        private BodycamCameraEffects cameraEffects;
         private CombatTarget hostile;
         private Texture2D pixel;
         private Texture2D recDot;
@@ -28,6 +29,7 @@ namespace Shouter.Gameplay
         {
             if (!explorer) explorer = GetComponent<FirstPersonExplorer>();
             weapon = GetComponentInChildren<WeaponController>();
+            cameraEffects = GetComponentInChildren<BodycamCameraEffects>();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             automationBridge = GetComponent<ShouterTestBridge>();
 #endif
@@ -228,7 +230,6 @@ namespace Shouter.Gameplay
             GUI.color = red;
             GUI.DrawTexture(new Rect(25f * scale, 24f * scale, dot, dot), recDot);
             GUI.color = previous;
-            var cameraEffects = explorer.GetComponentInChildren<BodycamCameraEffects>();
             string recordingText = cameraEffects && cameraEffects.RecordingStopped ? "REC STOPPED" : "REC";
             GUI.Label(new Rect(41f * scale, 17f * scale, 150f * scale, 24f * scale), recordingText, label);
             GUI.Label(new Rect(25f * scale, 42f * scale, 260f * scale, 20f * scale),
