@@ -252,3 +252,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | Differentiate friendly and hostile combatants | implemented, runtime verification pending | Team identity supports muted blue friendly and muted red hostile fabric armbands on both upper arms; the current generated opponent is assigned Hostile. |
 | Validate hostile identity and both armbands in generated scene | implemented, Unity build pending | `ShouterBuild.ValidateGeneratedScene` now rejects a missing/wrong faction identity or anything other than two armband renderers. |
 | Review final proportions and team readability on Android | pending | Requires successful Unity build, emulator screenshot and visual inspection. |
+
+
+### Android verification and second visual refinement — 2026-12-26
+
+- Unity build, clean ARM64 release APK build/audit, Android 15 emulator combat smoke test and automated gameplay bridge all passed in run [51898593191](https://github.com/gackiston-create/Shouter/actions/runs/51898593191).
+- Emulator evidence confirms gameplay starts, the Field Operator appears in the encounter, combat completes, and the final screenshot passes image validation (1280×720, magenta ratio 0.0000).
+- Release APK: 34,771,374 bytes; 462 entries; only `arm64-v8a`; required Unity/IL2CPP libraries present; no ShouterTestBridge payload. APK audit passed.
+- Visual review showed the head/helmet silhouette still deserved a stronger reduction and the team bands needed more visual weight. A second refinement is now committed: head bone 0.82 X/Z and 0.84 Y; armbands widened and shifted slightly along the upper arm. New Android visual validation is pending.
