@@ -212,7 +212,7 @@ namespace Shouter.Gameplay
             if (e.type == EventType.MouseDown && safe.Contains(p))
             {
                 foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
-                    if (IsVisible(id) && GetRect(id).Contains(p))
+                    if (GetRect(id).Contains(p))
                     {
                         PushUndo(); selected = id; dragging = true; dragOffset = GetRect(id).center - p; e.Use(); break;
                     }
