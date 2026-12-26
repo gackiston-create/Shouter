@@ -57,16 +57,28 @@ namespace Shouter.Gameplay
         private Rigidbody deathBody;
         public bool RecordingStopped { get; private set; }
         public bool HasChestMount => chestBone;
-        public float ChestFollowError
+        public float ChestFollowError => MeasureChestFollowError();
+
+        // Scene validation runs in the Unity Editor before Awake. Resolve the
+        // hierarchy and player component lazily so validation measures the actual
+        // authored mount instead of returning the misleading -1 sentinel.
+        public float MeasureChestFollowError()
         {
-            get
-            {
-                if (!chestBone || !bodyMount || !explorer) return -1f;
-                float forward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
-                Vector3 target = chestBone.position + chestBone.forward * forward +
-                                 Vector3.up * (chestHeightOffset + explorer.CameraHeight - 1.57f);
-                return Vector3.Distance(bodyMount.position, target);
-            }
+            Transform mount = bodyMount;
+            if (!mount && transform.parent && transform.parent.parent &&
+                transform.parent.parent.name == "BodyMount")
+                mount = transform.parent.parent;
+
+            FirstPersonExplorer movement = explorer ? explorer : GetComponentInParent<FirstPersonExplorer>();
+            if (!chestBone || !mount || !movement) return -1f;
+
+            BodycamSettings settings = bodycamSettings
+                ? bodycamSettings
+                : Resources.Load<BodycamSettings>("BodycamSettings");
+            float forward = settings ? settings.camera.bodyMountForward : 0.1f;
+            Vector3 target = chestBone.position + chestBone.forward * forward +
+                             Vector3.up * (chestHeightOffset + movement.CameraHeight - 1.57f);
+            return Vector3.Distance(mount.position, target);
         }
         public void BindChest(Transform bone, Transform root)
         {
