@@ -211,7 +211,9 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 ## Camera rig and touch HUD editor implementation — 2026-12-26
 
 - Added runtime hierarchy Player/BodyMount/CameraMotion/Bodycam Camera; the rifle now mounts on a sibling WeaponPivot under CameraMotion, rather than being a child of the Camera transform.
-- Replaced sine-loop camera bob with spring-damped motion and distance-triggered alternating foot-contact impulses. Added breathing, idle sensor motion, strafe/lean roll, wall-checked lean input, crouch camera-height transition, ADS FOV 70→60, and hip/ADS yaw dead zones.
+- Replaced sine-loop camera bob with spring-damped motion and distance-triggered alternating foot-contact impulses plus a 6 cm landing dip. Added breathing, idle sensor motion, strafe/lean roll, wall-checked lean input, crouch camera-height transition, ADS FOV 70→60, and hip/ADS yaw dead zones.
+- Added the death camera fall: detach the rig, 1 kg rigidbody fall, two-second hold, freeze and REC STOPPED. Added an allocation-free 0.78 m spherecast and 0.15 s weapon low-ready blend near walls.
+- Extended Android smoke coverage to open the HUD editor and drag a control, saving before/after screenshots. This is pending the next full run.
 - Added camera tuning values to the existing BodycamSettings ScriptableObject. The generated scene now validates the camera hierarchy.
 - Added a touch HUD layout data model with normalized screen anchors, safe-area clamping, per-control size (60–160%), per-control opacity (10–100%), global opacity, drag placement, 8 px snap, overlap warnings, hide/show, per-button/all reset, undo, two/three/four-finger presets, three editable profiles and profile copy. Layout is persisted as JSON in PlayerPrefs and the joystick hit region follows its edited position.
 - These are implementation changes, not yet accepted. Fresh Unity compile, emulator visual/touch interaction, ADS/lean/crouch and release APK checks are required.
