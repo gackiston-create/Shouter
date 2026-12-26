@@ -436,14 +436,13 @@ namespace Shouter.Editor
                 PlayerSettings.applicationIdentifier = "com.shouter.exploration";
                 PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
                 PlayerSettings.colorSpace = ColorSpace.Linear;
-                // The automated emulator is x86_64; keep this fast test build Mono-only.
-                // The distributable build remains IL2CPP ARM64.
-                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android,
-                    enableAutomation ? ScriptingImplementation.Mono2x : ScriptingImplementation.IL2CPP);
+                // Unity 6 supports Mono on Android ARMv7 only; x86_64 emulator tests require IL2CPP.
+                // Keep the test APK single-ABI x86_64 and the distributable APK single-ABI ARM64.
+                PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = enableAutomation
                     ? AndroidArchitecture.X86_64
                     : AndroidArchitecture.ARM64;
-                Debug.Log("SHOUTER_ANDROID_BACKEND=" + (enableAutomation ? "MONO_X86_64_TEST" : "IL2CPP_ARM64_RELEASE"));
+                Debug.Log("SHOUTER_ANDROID_BACKEND=" + (enableAutomation ? "IL2CPP_X86_64_TEST" : "IL2CPP_ARM64_RELEASE"));
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[]
                 {
