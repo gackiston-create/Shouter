@@ -186,3 +186,8 @@ Artifact `17844253707` contains the complete 8-angle review set plus the 768×10
 - The M4 inspection artifact `17868174775` now confirms a prefab-only RightHandGrip at the PistolGrip bounds centre with 0.000000 m centre error, 18 renderers, 19 mesh objects, 32,946 triangles, UV0 coverage on all meshes, eight unique renders and one suppressed reticle submesh. Calibre is still unverified.
 - Character artifact `17866969469` still visibly fails B32: both glove props float away from the hands. The new change `7bf2624977b2d877546cfbf9bf2288558eb55776` replaces rest-bone anchors with weighted evaluated skinned-hand vertices. It is awaiting fresh Blender/Unity/Android CI and visual inspection.
 - Phase 1 is substantially established but the full v7 game remains incomplete. Keep all missing systems, full QA and physical-device gates open; do not label the game complete or generally playable.
+
+
+## 2026-12-26 follow-up — glove correction remains an active gate
+
+The first two glove iterations were rejected by the actual review image: both separate glove props still appeared detached from the hands. The newest implementation replaces accessory spheres entirely with dark glove material assigned directly to polygons of the original skinned hand mesh, selected through each palm bone's vertex-group weights. This makes the glove surface deform with the hand rather than relying on independent prop transforms. Commit `db265af8bee614ff9c6ff429d5a28857741a44bd` is in CI run `51895780194`. Do not close B32 until the generated FBX, Unity import and fresh multi-view review prove both gloves cover the hands correctly.
