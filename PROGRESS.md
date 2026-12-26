@@ -235,3 +235,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - The separate accessory approach has been removed. Commit `db265af8bee614ff9c6ff429d5a28857741a44bd` now assigns the charcoal glove material to the actual skinned hand polygons, using the exact left/right palm vertex groups and strict face-count assertions. The gloves should deform with the hand mesh and cannot float as separate objects.
 - Fresh CI run `51895780194` is in progress. Its first character-generation dependency steps passed; no Blender/Unity/Android result is claimed yet.
 - Keep B32 open until the new character review image and Unity/Android checks are inspected. Performance remains blocked on SwiftShader/physical-device evidence; full v7 acceptance remains incomplete.
+
+
+## 2026-12-26 — Skinned gloves finally pass Blender visual review
+
+- Run `51897056676` generated artifact `17892103106`. The Blender report confirms left and right hand chains, including index/middle/ring/pinky/thumb descendants; 3,244 hand-surface faces assigned on each side.
+- Close-up inspection of the generated preview shows dark glove material covering both palms and fingers and following the existing hand mesh, with no floating glove objects. This is the first accepted Blender-side glove fit.
+- Unity import/build remains in progress at `Build with Unity`; runtime animation and Android smoke are not yet verified. B32 remains open pending that downstream evidence.
