@@ -109,6 +109,10 @@ namespace Shouter.Gameplay
                 id == ControlId.Ads ? 150f : id == ControlId.Reload || id == ControlId.Crouch || id == ControlId.Heal ? 130f :
                 id == ControlId.Pause ? 90f : id == ControlId.Sprint ? 118f : id == ControlId.Interact ? 120f : id == ControlId.FireMode ? 110f : 110f) * item.size * scale;
             Vector2 center = new Vector2(item.anchor.x * Screen.width, Screen.height - item.anchor.y * Screen.height);
+            Rect safe = Screen.safeArea;
+            float safeTop = Screen.height - safe.yMax;
+            center.x = Mathf.Clamp(center.x, safe.xMin + diameter * 0.5f, safe.xMax - diameter * 0.5f);
+            center.y = Mathf.Clamp(center.y, safeTop + diameter * 0.5f, Screen.height - safe.yMin - diameter * 0.5f);
             return new Rect(center.x - diameter * 0.5f, center.y - diameter * 0.5f, diameter, diameter);
         }
         public static float GetAlpha(ControlId id) { return Get(id).opacity * Active.globalOpacity; }
@@ -122,6 +126,7 @@ namespace Shouter.Gameplay
         public static bool IsPointOnControl(Vector2 bottomLeftPoint)
         {
             Vector2 guiPoint = new Vector2(bottomLeftPoint.x, Screen.height - bottomLeftPoint.y);
+            if (!EditorOpen && new Rect(Screen.width - 112f, 18f, 94f, 34f).Contains(guiPoint)) return true;
             foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
                 if (IsVisible(id) && id != ControlId.Joystick && GetRect(id).Contains(guiPoint)) return true;
             return false;
