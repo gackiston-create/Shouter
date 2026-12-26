@@ -41,6 +41,7 @@ namespace Shouter.Gameplay
         private float currentYaw;
         private float currentRoll;
         private float noiseSeed;
+        private bool wasGrounded = true;
 
         private void Awake()
         {
@@ -65,6 +66,9 @@ namespace Shouter.Gameplay
             if (dt <= 0f) return;
 
             UpdateFootContacts(dt);
+            bool grounded = explorer.IsGrounded;
+            if (grounded && !wasGrounded) springY -= 0.06f;
+            wasGrounded = grounded;
             if (bodyMount)
             {
                 float mountHz = bodycamSettings ? bodycamSettings.camera.bodyMountSpringHz : 12f;
@@ -101,8 +105,8 @@ namespace Shouter.Gameplay
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
             float targetPitch = explorer.CameraPitch - breathing * breathPitch - idleNoise - kick.x;
             float targetYaw = explorer.CameraYawOffset + kick.y;
-            currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.055f);
-            currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.07f);
+            currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.12f);
+            currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.12f);
             Quaternion target = Quaternion.Euler(currentPitch, currentYaw, currentRoll + springRoll + kick.z);
             motion.localRotation = Quaternion.Slerp(motion.localRotation,
                 target, 1f - Mathf.Exp(-18f * dt));
