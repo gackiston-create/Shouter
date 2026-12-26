@@ -174,3 +174,10 @@ This file records implementation choices made under the autonomous rule in the s
 - Store camera tuning in the existing BodycamSettings asset. Keep touch layout in normalized JSON so it survives resolution/aspect-ratio changes; clamp rendered controls to the device safe area.
 - Do not expose nonfunctional Heal/Interact/FireMode/Pause actions as live default buttons. They remain hidden but selectable in the layout editor until their gameplay systems exist.
 - The touch layout editor is an interim IMGUI implementation within the existing HUD, not the final v7 uGUI/TMP/SVG UI architecture. Preserve the existing HUD until a full screen-flow replacement can be tested.
+
+
+## Camera fall, wall proximity and emulator editor test — 2026-12-26
+
+- On player death, detach the complete CameraMotion rig (including its WeaponPivot), apply a 1 kg Rigidbody and small spherical collision body, hold the fallen view for two seconds, then freeze it and show REC STOPPED. The detached rig reference is retained by the HUD so the recording state remains visible after detachment.
+- Use SphereCastNonAlloc from the camera along its forward axis for wall proximity; ignore the player hierarchy and blend the weapon down/back over 0.15 seconds. Avoid per-frame allocations.
+- Validate the layout editor on Android itself: open via the top-right HUD control, capture a screenshot, drag the default fire control to a new position, and capture the changed layout. This validates the touch path rather than relying only on desktop mouse events.
