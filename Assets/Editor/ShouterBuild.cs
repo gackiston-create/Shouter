@@ -711,6 +711,11 @@ namespace Shouter.Editor
 
             if (!player) throw new InvalidOperationException("Generated scene has no FirstPersonExplorer.");
             if (!camera) throw new InvalidOperationException("Generated scene has no camera.");
+            if (!camera.transform.parent || camera.transform.parent.name != "CameraMotion" ||
+                !camera.transform.parent.parent || camera.transform.parent.parent.name != "BodyMount" ||
+                camera.transform.parent.parent.parent != player.transform)
+                throw new InvalidOperationException("Bodycam camera hierarchy must be Player/BodyMount/CameraMotion/Camera.");
+            Debug.Log("SHOUTER_CAMERA_RIG_HIERARCHY_VALIDATED mount=BodyMount motion=CameraMotion camera=BodycamCamera");
             if (!hud) throw new InvalidOperationException("Generated scene has no bodycam HUD.");
             if (!cameraEffects) throw new InvalidOperationException("Generated scene has no bodycam camera effects.");
             if (!weapon) throw new InvalidOperationException("Generated scene has no weighted weapon controller.");
