@@ -227,3 +227,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 | Character visual quality | blocked (B32) | Artifact `17866969469` still shows both gloves floating beside the torso. New evaluated-skinned-vertex placement code committed as `7bf2624977b2d877546cfbf9bf2288558eb55776`; next run and all eight views must be inspected. |
 | Performance | blocked (B04/B03) | SwiftShader emulator telemetry is approximately 1.58–2.14 FPS. This is not a phone measurement. No physical Android device is attached, so 30 FPS, thermals and touch acceptance remain unverified. |
 | Full v7 acceptance | blocked (B01–B31) | Core modes, menus, tactical medical/ballistics, complete AI, animation review, full input/HUD editor, sound, optimization and full QA remain incomplete. |
+
+
+## 2026-12-26 — glove iteration review and next CI
+
+- Visual review of artifact `17890814313` (run `51894298366`) still showed two detached dark glove props beside the hands. This is an explicit failed visual check; the iteration is not accepted.
+- The separate accessory approach has been removed. Commit `db265af8bee614ff9c6ff429d5a28857741a44bd` now assigns the charcoal glove material to the actual skinned hand polygons, using the exact left/right palm vertex groups and strict face-count assertions. The gloves should deform with the hand mesh and cannot float as separate objects.
+- Fresh CI run `51895780194` is in progress. Its first character-generation dependency steps passed; no Blender/Unity/Android result is claimed yet.
+- Keep B32 open until the new character review image and Unity/Android checks are inspected. Performance remains blocked on SwiftShader/physical-device evidence; full v7 acceptance remains incomplete.
