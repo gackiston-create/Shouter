@@ -81,3 +81,11 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - **B39 resolved for the current Android GLES path:** run `51795164915` used standard URP Forward with four per-pixel additional lights. Logcat contains no `GL_MAX_FRAGMENT_UNIFORM_VECTORS` overflow and no URP/Lit link failure. The first gameplay frame is visibly rendered and the combat bridge completed.
 - **B40 resolved for the current emulator startup path:** the same run found no Pixel Launcher ANR dialog, the first screenshot passed the visual gate, Shouter remained foreground, and the Android TCP bridge was connected. The emulator's previous black frame and colour-buffer errors were not observed.
 - **B37 remains open:** the source `RightHand_IK` is at (0,0,0), so the prefab alias is not accepted. The next change derives `RightHandGrip` from the measured PistolGrip mesh bounds centre and asserts the resulting position in the Unity audit.
+
+
+## 2026-12-26 — Latest CI evidence and current blockers
+
+- Run `51836171124` completed successfully. The clean release APK passed its ARM64-only content audit at 34,766,570 bytes; the APK archive has 462 entries and contains neither an x86 ABI nor a TestBridge-named file. It is a release build artifact, not the development APK used for emulator interaction testing.
+- The Android 15 SwiftShader test passed the extended ADS and yaw checks plus movement, look, fire/damage and reload. ADS changed FOV from 70° to 60.014°; yaw delta was 3.675°. Do not use its approximately 2 FPS as a physical-device benchmark; keep B04/B03 open.
+- M4 report `17868174775` now records RightHandGrip at the PistolGrip mesh-bounds centre with 0.000000 m centre error. Reticle submesh suppression and eight unique nonblank inspection views are present. Calibre remains unmeasured.
+- Character review `17866969469` disproves the previous assumption that the glove placement was fixed: both glove props still float. The source of error was use of `bone.head_local` transformed through the armature rather than the evaluated skinned hand geometry. New code derives weighted centres from evaluated vertices assigned to the exact palm vertex group and fails instead of guessing if fewer than eight vertices are found. Commit `7bf2624977b2d877546cfbf9bf2288558eb55776` is pending CI and image review. B32 remains open.
