@@ -128,3 +128,11 @@ This file records implementation choices made under the autonomous rule in the s
 - This is a smoke/logic pass only, not a performance pass. Video capture recorded 43 frames over 18.0225 s (~2.38 FPS), with bridge values around 1.76–2.14 FPS. The CI emulator uses SwiftShader software rendering, so physical phone FPS remains unknown, but B04 stays open against the 30 FPS requirement.
 - Standard Forward retains per-pixel PBR and the four-light cap. Do not return to Forward+ for this GLES path without evidence that it can link successfully on the target device class.
 - The M4 visual audit again passed eight unique/nonblank images and wireframe; the original user FBX remains unchanged. Its right grip helper is still at the origin. Correct only the generated prefab alias to the measured PistolGrip mesh-bounds centre; preserve original source nodes.
+
+
+## 2026-12-26 — Evidence-led glove anchor correction
+
+- Run `51836171124` passed the complete configured CI workflow, including a separate clean ARM64 release APK content audit and Android 15 emulator combat smoke. This verifies the current build pipeline and limited test scenario only; it does not satisfy the full v7 game acceptance.
+- The release APK is 34,766,570 bytes and contains 462 entries. The audit found only `arm64-v8a`, required IL2CPP/Unity native libraries, and no x86 or TestBridge-named entry. The interactive smoke used the separate development APK, not this release package.
+- The extended smoke verifies ADS FOV narrowing (70°→60.014°), horizontal yaw (3.675°), 5.867 m movement, 2.94° pitch, enemy defeat and reload. SwiftShader telemetry remains near 2 FPS and is not representative of physical Android performance.
+- The latest character render showed both glove props still detached. Inspection of the script identified the flawed assumption: the armature rest-bone head coordinates do not match the evaluated skinned mesh space for this imported GLB. The replacement computes a weighted centroid from evaluated mesh vertices assigned to each exact palm vertex group and hard-fails if reliable vertices are unavailable. This is pending fresh CI and visual confirmation; no character visual pass is claimed.
