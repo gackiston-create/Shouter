@@ -59,6 +59,8 @@ def main():
                 raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
             if initial.get("chestFollowError", 999) > 0.18:
                 raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
+            if not initial.get("weaponPivotSibling"):
+                raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
             # Verify ADS before the enemy can damage the player during movement.
@@ -88,6 +90,8 @@ def main():
             print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
             if moved < 0.5:
                 raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
+            if after_move.get("footContactCount", 0) < 1:
+                raise RuntimeError(f"Animated foot contacts did not produce camera impulses: {after_move}")
 
             command(sock, cmd="look", x=35, y=0)
             time.sleep(0.35)
@@ -116,7 +120,8 @@ def main():
             # Five simultaneous virtual contacts are sent through Unity's Input System.
             width, height = initial["screenWidth"], initial["screenHeight"]
             def point(ref_x, ref_y):
-                return (width * ref_x / 2400.0, height * (1.0 - ref_y / 1080.0))
+                # Touchscreen coordinates are bottom-left-origin; TouchHudLayout anchors store y/1080.
+                return (width * ref_x / 2400.0, height * ref_y / 1080.0)
             controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
@@ -145,6 +150,15 @@ def main():
             editor = command(sock, cmd="state")
             if not editor.get("layoutEditorOpen"):
                 raise RuntimeError(f"Touch layout editor did not open: {editor}")
+            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
+            adjusted = command(sock, cmd="state")
+            if adjusted.get("layoutSelectedSize", 0) <= editor.get("layoutSelectedSize", 0) or adjusted.get("layoutSelectedOpacity", 1) >= editor.get("layoutSelectedOpacity", 1):
+                raise RuntimeError(f"Per-button size/opacity controls did not update: before={editor} after={adjusted}")
+            command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
+            moved_layout = command(sock, cmd="state")
+            if (abs(moved_layout.get("layoutAnchorX", 0) - adjusted.get("layoutAnchorX", 0)) < 0.0001 and
+                    abs(moved_layout.get("layoutAnchorY", 0) - adjusted.get("layoutAnchorY", 0)) < 0.0001):
+                raise RuntimeError(f"Normalized button position did not change: {moved_layout}")
             command(sock, cmd="range_begin")
             range_state = command(sock, cmd="state")
             if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
@@ -153,6 +167,10 @@ def main():
             returned = command(sock, cmd="state")
             if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
                 raise RuntimeError(f"Range did not return to the layout editor: {returned}")
+            if (abs(returned.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(returned.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001):
+                raise RuntimeError(f"Range round-trip did not preserve layout edits: {returned}")
             command(sock, cmd="layout_toggle")
 
             # Fire at the target after movement and verified ADS release.
