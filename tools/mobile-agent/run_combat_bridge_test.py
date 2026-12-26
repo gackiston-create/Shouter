@@ -88,17 +88,18 @@ def main():
             command(sock, cmd="look", x=35, y=0)
             time.sleep(0.35)
             after_yaw = command(sock, cmd="state")
-            yaw_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
-            print(f"SHOUTER_BRIDGE_YAW horizontal_delta={yaw_delta:.3f}")
+            yaw_delta = angle_delta(after_yaw["cameraYaw"], after_move["cameraYaw"])
+            body_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
+            print(f"SHOUTER_BRIDGE_YAW camera_delta={yaw_delta:.3f} body_delta={body_delta:.3f}")
             if yaw_delta < 1.0:
-                raise RuntimeError(f"Horizontal look did not rotate the player: {yaw_delta:.3f} degrees")
+                raise RuntimeError(f"Horizontal look did not rotate the camera: {yaw_delta:.3f} degrees")
 
             command(sock, cmd="look", x=-35, y=0)
             time.sleep(0.35)
             after_yaw_restore = command(sock, cmd="state")
-            yaw_restore_error = angle_delta(after_yaw_restore["playerYaw"], after_move["playerYaw"])
+            yaw_restore_error = angle_delta(after_yaw_restore["cameraYaw"], after_move["cameraYaw"])
             if yaw_restore_error > 1.0:
-                raise RuntimeError(f"Horizontal look did not restore the aim direction: {yaw_restore_error:.3f} degrees")
+                raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
 
             command(sock, cmd="look", x=0, y=-28)
             time.sleep(0.3)
