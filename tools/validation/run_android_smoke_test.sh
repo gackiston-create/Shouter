@@ -189,6 +189,29 @@ fi
 
 adb exec-out screencap -p > artifacts/android-smoke/post-combat.png
 check_screenshot artifacts/android-smoke/post-combat.png
+
+# Open the mobile HUD layout editor, inspect it, and verify direct finger dragging.
+adb shell input tap 1185 50
+sleep 1
+adb exec-out screencap -p > artifacts/android-smoke/hud-layout-editor.png
+check_screenshot artifacts/android-smoke/hud-layout-editor.png
+adb shell input swipe 1120 507 1060 447 450
+sleep 1
+adb exec-out screencap -p > artifacts/android-smoke/hud-layout-editor-dragged.png
+check_screenshot artifacts/android-smoke/hud-layout-editor-dragged.png
+python3 - artifacts/android-smoke/post-combat.png artifacts/android-smoke/hud-layout-editor.png artifacts/android-smoke/hud-layout-editor-dragged.png <<'PY'
+import sys
+from PIL import Image, ImageChops, ImageStat
+base, opened, dragged = [Image.open(path).convert("RGB") for path in sys.argv[1:]]
+open_diff = sum(ImageStat.Stat(ImageChops.difference(base, opened)).mean) / 3.0
+drag_diff = sum(ImageStat.Stat(ImageChops.difference(opened, dragged)).mean) / 3.0
+print(f"SHOUTER_HUD_EDITOR_IMAGE_DIFF open={open_diff:.2f} drag={drag_diff:.2f}")
+if open_diff < 1.0:
+    raise SystemExit("HUD layout editor did not visibly open after its touch button was pressed.")
+if drag_diff < 0.15:
+    raise SystemExit("HUD layout editor did not visibly respond to the drag gesture.")
+print("SHOUTER_HUD_LAYOUT_EDITOR_SMOKE=PASSED")
+PY
 adb logcat -d -v time > artifacts/android-smoke/logcat.txt
 
 if [[ "${SHOUTER_AUTOMATION:-0}" == "1" ]]; then
