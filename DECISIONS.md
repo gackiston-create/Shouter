@@ -164,3 +164,13 @@ This file records implementation choices made under the autonomous rule in the s
 - The first Android build and combat smoke test passed, but visual review suggested the helmet silhouette still read too large. Tighten only the Humanoid head bone to 0.82 X/Z and 0.84 Y; keep the rest of the model scale unchanged.
 - Increase armband torus radius and tube thickness modestly, and move it slightly down the upper arm to improve recognition without tinting the uniform.
 - Do not scale the whole model to compensate for the imported renderer bounds: retain the existing character controller and model scale until a focused close-up proves an import-scale defect.
+
+
+## Camera rig and HUD layout decisions — 2026-12-26
+
+- Build a stable hierarchy Player → BodyMount → CameraMotion → Camera; put WeaponPivot beside the Camera under CameraMotion. This keeps the gun independent of the Camera transform while preserving shared body/camera motion and camera-forward ballistics.
+- The current project has no player Humanoid mesh or chest bone. Use the root-mounted BodyMount as a clearly temporary fallback; never claim it is chest-mounted. Close the chest-mount gate only after the actual player body and Animator expose a valid chest bone.
+- Use spring-damped impulses for foot contacts rather than a continuous sine bob. Keep the movement-triggered foot contact as an approximation until real foot animation events exist.
+- Store camera tuning in the existing BodycamSettings asset. Keep touch layout in normalized JSON so it survives resolution/aspect-ratio changes; clamp rendered controls to the device safe area.
+- Do not expose nonfunctional Heal/Interact/FireMode/Pause actions as live default buttons. They remain hidden but selectable in the layout editor until their gameplay systems exist.
+- The touch layout editor is an interim IMGUI implementation within the existing HUD, not the final v7 uGUI/TMP/SVG UI architecture. Preserve the existing HUD until a full screen-flow replacement can be tested.
