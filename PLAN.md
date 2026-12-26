@@ -191,3 +191,8 @@ Artifact `17844253707` contains the complete 8-angle review set plus the 768×10
 ## 2026-12-26 follow-up — glove correction remains an active gate
 
 The first two glove iterations were rejected by the actual review image: both separate glove props still appeared detached from the hands. The newest implementation replaces accessory spheres entirely with dark glove material assigned directly to polygons of the original skinned hand mesh, selected through each palm bone's vertex-group weights. This makes the glove surface deform with the hand rather than relying on independent prop transforms. Commit `db265af8bee614ff9c6ff429d5a28857741a44bd` is in CI run `51895780194`. Do not close B32 until the generated FBX, Unity import and fresh multi-view review prove both gloves cover the hands correctly.
+
+
+## 2026-12-26 — Blender glove fit now visually accepted; Unity gate pending
+
+The latest Blender review artifact from run `51897056676` shows both gloves fitted to palms and fingers with no detached accessories. The Blender report records 3,244 assigned faces for each hand, covering the palm plus all finger/thumb descendant groups. The close-up visual review confirms the charcoal material follows the hands. This closes the Blender-side visual subtask only; keep B32 open until Unity imports the FBX, runtime animation preserves the fit, and the fresh Android build/test passes.
