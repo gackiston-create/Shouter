@@ -228,7 +228,9 @@ namespace Shouter.Gameplay
             GUI.color = red;
             GUI.DrawTexture(new Rect(25f * scale, 24f * scale, dot, dot), recDot);
             GUI.color = previous;
-            GUI.Label(new Rect(41f * scale, 17f * scale, 115f * scale, 24f * scale), "REC", label);
+            var cameraEffects = explorer.GetComponentInChildren<BodycamCameraEffects>();
+            string recordingText = cameraEffects && cameraEffects.RecordingStopped ? "REC STOPPED" : "REC";
+            GUI.Label(new Rect(41f * scale, 17f * scale, 150f * scale, 24f * scale), recordingText, label);
             GUI.Label(new Rect(25f * scale, 42f * scale, 260f * scale, 20f * scale),
                 "UNIT 01  |  " + System.DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), small);
         }
