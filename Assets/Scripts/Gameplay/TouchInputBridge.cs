@@ -29,12 +29,17 @@ namespace Shouter.Gameplay
             {
                 if (touch.phase == TouchPhase.Began)
                 {
-                    if (IsTouchOnHudControl(touch.position))
+                    if (TouchHudLayout.IsPointOnJoystick(touch.position) && moveFinger < 0)
+                    {
+                        moveFinger = touch.fingerId;
+                        moveOrigin = touch.position;
+                    }
+                    else if (IsTouchOnHudControl(touch.position))
                     {
                         // HUD controls own their exact configurable hit rectangles.
                         continue;
                     }
-                    if (touch.position.x < Screen.width * 0.48f && moveFinger < 0)
+                    else if (touch.position.x < Screen.width * 0.48f && moveFinger < 0)
                     {
                         moveFinger = touch.fingerId;
                         moveOrigin = touch.position;
