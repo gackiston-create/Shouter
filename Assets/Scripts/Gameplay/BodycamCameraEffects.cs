@@ -93,7 +93,7 @@ namespace Shouter.Gameplay
 
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
             float targetPitch = explorer.CameraPitch - breathingAngle - idleNoise - kick.x;
-            float targetYaw = kick.y;
+            float targetYaw = explorer.CameraYawOffset + kick.y;
             currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.055f);
             currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.07f);
             Quaternion target = Quaternion.Euler(currentPitch, currentYaw, currentRoll + springRoll + kick.z);
