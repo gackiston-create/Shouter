@@ -126,7 +126,11 @@ namespace Shouter.Gameplay
         public static bool IsPointOnControl(Vector2 bottomLeftPoint)
         {
             Vector2 guiPoint = new Vector2(bottomLeftPoint.x, Screen.height - bottomLeftPoint.y);
-            if (!EditorOpen && new Rect(Screen.width - 112f, 18f, 94f, 34f).Contains(guiPoint)) return true;
+            float dpiScale = Screen.dpi > 0f ? Screen.dpi / 220f : 1f;
+            float maxFitScale = Mathf.Max(1f, Screen.height / 300f);
+            float uiScale = Mathf.Clamp(Mathf.Max(Screen.height / 560f, dpiScale), 1f, Mathf.Min(1.65f, maxFitScale));
+            if (!EditorOpen && new Rect(Screen.width - 112f * uiScale, 18f * uiScale,
+                94f * uiScale, 34f * uiScale).Contains(guiPoint)) return true;
             foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
                 if (IsVisible(id) && id != ControlId.Joystick && GetRect(id).Contains(guiPoint)) return true;
             return false;
