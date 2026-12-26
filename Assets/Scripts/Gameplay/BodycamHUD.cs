@@ -304,6 +304,9 @@ namespace Shouter.Gameplay
             DrawLayoutButton(TouchHudLayout.ControlId.Reload, "RELOAD", new Color(0.12f, 0.34f, 0.43f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Fire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
             DrawLayoutButton(TouchHudLayout.ControlId.LeftFire, "FIRE", new Color(0.64f, 0.13f, 0.10f, 1f), true);
+            bool leanLeft = DrawHoldLayoutButton(TouchHudLayout.ControlId.LeanLeft, "LEAN L");
+            bool leanRight = DrawHoldLayoutButton(TouchHudLayout.ControlId.LeanRight, "LEAN R");
+            explorer.SetLeanInput(leanRight ? 1f : leanLeft ? -1f : 0f);
             GUI.backgroundColor = oldBackground;
             GUI.color = previous;
         }
@@ -319,6 +322,15 @@ namespace Shouter.Gameplay
             if (!pressed) return;
             if (id == TouchHudLayout.ControlId.Reload && weapon) weapon.RequestReload();
             if ((id == TouchHudLayout.ControlId.Fire || id == TouchHudLayout.ControlId.LeftFire) && weapon) weapon.RequestFire();
+        }
+
+        private bool DrawHoldLayoutButton(TouchHudLayout.ControlId id, string caption)
+        {
+            if (!TouchHudLayout.IsVisible(id)) return false;
+            Rect rect = TouchHudLayout.GetRect(id);
+            GUI.color = new Color(1f, 1f, 1f, TouchHudLayout.GetAlpha(id));
+            GUI.backgroundColor = new Color(0.10f, 0.16f, 0.21f, 1f);
+            return GUI.RepeatButton(rect, caption, button);
         }
 
         private void DrawPrompt(Rect rect, string text, float scale)
