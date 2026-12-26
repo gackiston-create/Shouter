@@ -157,3 +157,10 @@ This file records implementation choices made under the autonomous rule in the s
 - Do not shrink the entire humanoid: preserve the generated 1.80 m body scale and adjust only the Humanoid head bone conservatively (0.90 X/Z, 0.92 Y) so helmet and face covering follow the corrected silhouette.
 - Do not tint the full uniform with team colours. Use physically fitted upper-arm bands, muted blue for Friendly and muted red for Hostile, so faction recognition is immediate without making the tactical character look arcade-like.
 - Keep the identity reusable for future friendly AI; the current encounter remains Hostile.
+
+
+## Decision — second character readability refinement (2026-12-26)
+
+- The first Android build and combat smoke test passed, but visual review suggested the helmet silhouette still read too large. Tighten only the Humanoid head bone to 0.82 X/Z and 0.84 Y; keep the rest of the model scale unchanged.
+- Increase armband torus radius and tube thickness modestly, and move it slightly down the upper arm to improve recognition without tinting the uniform.
+- Do not scale the whole model to compensate for the imported renderer bounds: retain the existing character controller and model scale until a focused close-up proves an import-scale defect.
