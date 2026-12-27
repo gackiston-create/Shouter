@@ -205,6 +205,12 @@ def main():
 
 
             # Verify ADS before the enemy can damage the player during movement.
+            if not initial.get("cameraChestMounted"):
+                raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
+            if initial.get("chestFollowError", 999) > 0.18:
+                raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
+            if not initial.get("weaponPivotSibling"):
+                raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
             if initial["cameraFov"] <= 0:
                 raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
             command(sock, cmd="ads", enabled=True)
