@@ -180,6 +180,14 @@ def main():
             if (abs(reopened.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
                     abs(reopened.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001):
                 raise RuntimeError(f"Joystick settings did not persist after editor reopen: {reopened}")
+            command(sock, cmd="layout_select", control="Fire")
+            fire_reopened = command(sock, cmd="state")
+            if (abs(fire_reopened.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001 or
+                    abs(fire_reopened.get("layoutAnchorY", 0) - moved_layout.get("layoutAnchorY", 0)) > 0.0001):
+                raise RuntimeError(f"Fire size/opacity/position did not persist after editor reopen: {fire_reopened}")
+            command(sock, cmd="layout_select", control="Joystick")
             command(sock, cmd="range_begin")
             range_state = command(sock, cmd="state")
             if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
@@ -188,10 +196,11 @@ def main():
             returned = command(sock, cmd="state")
             if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
                 raise RuntimeError(f"Range did not return to the layout editor: {returned}")
-            if (abs(returned.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
-                    abs(returned.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
-                    abs(returned.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001):
-                raise RuntimeError(f"Range round-trip did not preserve layout edits: {returned}")
+            if (abs(returned.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(returned.get("layoutAnchorX", 0) - joystick_after.get("layoutAnchorX", 0)) > 0.0001 or
+                    abs(returned.get("layoutAnchorY", 0) - joystick_after.get("layoutAnchorY", 0)) > 0.0001):
+                raise RuntimeError(f"Range round-trip did not preserve Joystick layout edits: {returned}")
             command(sock, cmd="layout_toggle")
 
 
