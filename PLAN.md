@@ -255,3 +255,6 @@ The existing five-finger v7 acceptance test is superseded by this six-finger acc
 
 
 Additional six-finger acceptance detail (2026-12-27): verify the Move finger is specifically assigned to the joystick, and verify Lean Left and Lean Right each produce the corresponding lean response after the six-finger simultaneous hold. The HUD/six-finger test must execute before camera-system acceptance checks.
+
+
+Additional HUD acceptance gate: per-control opacity must affect the rendered Joystick ring and knob as well as ordinary buttons; verify the effective alpha, not only the saved opacity value. The Joystick's size, opacity and position must persist independently.
