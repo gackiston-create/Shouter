@@ -65,107 +65,6 @@ def main():
                 raise RuntimeError(f"Unity bridge is not ready: {initial}")
             if initial["health"] <= 0 or initial["magazine"] <= 0:
                 raise RuntimeError(f"Player or weapon is not combat-ready: {initial}")
-            if not initial.get("cameraChestMounted"):
-                raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
-            if initial.get("chestFollowError", 999) > 0.06:
-                raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount (60mm gate): {initial}")
-            if not initial.get("weaponPivotSibling"):
-                raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
-            if not initial.get("bodycamLensReady"):
-                raise RuntimeError(f"Bodycam lens driver is not active on the player camera: {initial}")
-            print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
-
-            # Verify ADS before the enemy can damage the player during movement.
-            if abs(initial.get("cameraFov", 0.0) - 70.0) > 0.5:
-                raise RuntimeError(f"Bodycam hip FOV must start at 70 degrees: {initial}")
-            if abs(initial.get("cameraNearClip", 0.0) - 0.03) > 0.001:
-                raise RuntimeError(f"Bodycam near clip must be 0.03m: {initial}")
-            if not initial.get("hasSightAlignmentPoint"):
-                raise RuntimeError(f"The user M4 has no valid SightAlign/Aim_Point helper: {initial}")
-            command(sock, cmd="ads", enabled=True)
-            after_ads = wait_for_state(sock, lambda state:
-                state.get("aiming") and
-                initial["cameraFov"] - state.get("cameraFov", initial["cameraFov"]) >= 6.0 and
-                state.get("hasSightAlignmentPoint") and
-                0.0 <= state.get("sightAlignmentErrorDegrees", -1.0) <= 1.5)
-            fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
-            print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
-            if not after_ads["aiming"] or fov_reduction < 6.0:
-                raise RuntimeError(
-                    f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
-                )
-            if after_ads.get("sightAlignmentErrorDegrees", 999.0) > 1.5:
-                raise RuntimeError(f"M4 SightAlign did not settle on the camera line: {after_ads}")
-            command(sock, cmd="ads", enabled=False)
-            after_ads_release = wait_for_state(sock, lambda state: not state.get("aiming"))
-            if after_ads_release["aiming"]:
-                raise RuntimeError("ADS state remained active after release")
-
-            # Idle breathing should move the damped bodycam mount, independently of locomotion.
-            breathing_samples = []
-            for _ in range(12):
-                time.sleep(0.35)
-                breathing_samples.append(command(sock, cmd="state").get("cameraMotionLocalY", 0.0))
-            breathing_range = max(breathing_samples) - min(breathing_samples)
-            print(f"SHOUTER_BRIDGE_BREATHING local_y_range={breathing_range:.5f}")
-            if breathing_range < 0.001:
-                raise RuntimeError(f"Bodycam breathing motion was not measurable while idle: {breathing_range:.5f}m")
-
-            command(sock, cmd="move", x=0, y=1)
-            movement_samples = []
-            for _ in range(10):
-                time.sleep(0.3)
-                movement_samples.append(command(sock, cmd="state"))
-            command(sock, cmd="stop")
-            time.sleep(0.5)
-            after_move = command(sock, cmd="state")
-            moved = distance(initial, after_move)
-            left_heights = [s.get("leftFootHeight", -1.0) for s in movement_samples if s.get("leftFootHeight", -1.0) >= 0]
-            right_heights = [s.get("rightFootHeight", -1.0) for s in movement_samples if s.get("rightFootHeight", -1.0) >= 0]
-            left_range = max(left_heights) - min(left_heights) if left_heights else 0.0
-            right_range = max(right_heights) - min(right_heights) if right_heights else 0.0
-            print(f"SHOUTER_BRIDGE_FOOT_DIAGNOSTICS left_height_range={left_range:.4f} right_height_range={right_range:.4f} "
-                  f"animator_speed={after_move.get('animatorMoveSpeed', -1):.3f} "
-                  f"animator_culling={after_move.get('animatorCullingMode', -1)} "
-                  f"bones_ready={after_move.get('footBonesReady', False)} "
-                  f"left_vertical={after_move.get('leftFootVerticalSpeed', 0):.3f} "
-                  f"right_vertical={after_move.get('rightFootVerticalSpeed', 0):.3f}")
-            print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
-            if moved < 0.5:
-                raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
-            if after_move.get("chestFollowError", 999) > 0.06:
-                raise RuntimeError(f"Chest-mounted camera exceeded 60mm follow error during movement: {after_move}")
-            if after_move.get("footContactCount", 0) < 1:
-                raise RuntimeError(
-                    "Animated foot contacts did not produce camera impulses: "
-                    f"leftHeightRange={left_range:.4f}, rightHeightRange={right_range:.4f}, "
-                    f"animatorSpeed={after_move.get('animatorMoveSpeed', -1)}, "
-                    f"cullingMode={after_move.get('animatorCullingMode', -1)}, state={after_move}"
-                )
-
-            command(sock, cmd="look", x=35, y=0)
-            after_yaw = wait_for_state(
-                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) >= 1.0, timeout=10.0)
-            yaw_delta = angle_delta(after_yaw["cameraYaw"], after_move["cameraYaw"])
-            body_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
-            print(f"SHOUTER_BRIDGE_YAW camera_delta={yaw_delta:.3f} body_delta={body_delta:.3f}")
-            if yaw_delta < 1.0:
-                raise RuntimeError(f"Horizontal look did not rotate the camera: {yaw_delta:.3f} degrees")
-
-            command(sock, cmd="look", x=-35, y=0)
-            after_yaw_restore = wait_for_state(
-                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) <= 1.0, timeout=10.0)
-            yaw_restore_error = angle_delta(after_yaw_restore["cameraYaw"], after_move["cameraYaw"])
-            if yaw_restore_error > 1.0:
-                raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
-
-            command(sock, cmd="look", x=0, y=-40)
-            after_look = wait_for_state(
-                sock, lambda state: abs(state["cameraPitch"] - after_yaw_restore["cameraPitch"]) >= 0.5, timeout=10.0)
-            pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
-            print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
-            if pitch_delta < 0.5:
-                raise RuntimeError("Vertical look did not change camera pitch")
 
             # All touch probes use the same normalized HUD-to-touchscreen conversion.
             width, height = initial["screenWidth"], initial["screenHeight"]
@@ -316,6 +215,110 @@ def main():
                     abs(after_fire_restore.get("layoutAnchorX", 0) - fire_moved.get("layoutAnchorX", 0)) > 0.0001):
                 raise RuntimeError(f"Range round-trip did not preserve Fire edits: {after_fire_restore}")
             command(sock, cmd="layout_toggle")
+
+            print("SHOUTER_BRIDGE_HUD_SIX_FINGER_ACCEPTANCE=PASS", flush=True)
+
+            print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
+            if not initial.get("cameraChestMounted"):
+                raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
+            if initial.get("chestFollowError", 999) > 0.06:
+                raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount (60mm gate): {initial}")
+            if not initial.get("weaponPivotSibling"):
+                raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
+            if not initial.get("bodycamLensReady"):
+                raise RuntimeError(f"Bodycam lens driver is not active on the player camera: {initial}")
+
+            # Verify ADS before the enemy can damage the player during movement.
+            if abs(initial.get("cameraFov", 0.0) - 70.0) > 0.5:
+                raise RuntimeError(f"Bodycam hip FOV must start at 70 degrees: {initial}")
+            if abs(initial.get("cameraNearClip", 0.0) - 0.03) > 0.001:
+                raise RuntimeError(f"Bodycam near clip must be 0.03m: {initial}")
+            if not initial.get("hasSightAlignmentPoint"):
+                raise RuntimeError(f"The user M4 has no valid SightAlign/Aim_Point helper: {initial}")
+            command(sock, cmd="ads", enabled=True)
+            after_ads = wait_for_state(sock, lambda state:
+                state.get("aiming") and
+                initial["cameraFov"] - state.get("cameraFov", initial["cameraFov"]) >= 6.0 and
+                state.get("hasSightAlignmentPoint") and
+                0.0 <= state.get("sightAlignmentErrorDegrees", -1.0) <= 1.5)
+            fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
+            print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
+            if not after_ads["aiming"] or fov_reduction < 6.0:
+                raise RuntimeError(
+                    f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
+                )
+            if after_ads.get("sightAlignmentErrorDegrees", 999.0) > 1.5:
+                raise RuntimeError(f"M4 SightAlign did not settle on the camera line: {after_ads}")
+            command(sock, cmd="ads", enabled=False)
+            after_ads_release = wait_for_state(sock, lambda state: not state.get("aiming"))
+            if after_ads_release["aiming"]:
+                raise RuntimeError("ADS state remained active after release")
+
+            # Idle breathing should move the damped bodycam mount, independently of locomotion.
+            breathing_samples = []
+            for _ in range(12):
+                time.sleep(0.35)
+                breathing_samples.append(command(sock, cmd="state").get("cameraMotionLocalY", 0.0))
+            breathing_range = max(breathing_samples) - min(breathing_samples)
+            print(f"SHOUTER_BRIDGE_BREATHING local_y_range={breathing_range:.5f}")
+            if breathing_range < 0.001:
+                raise RuntimeError(f"Bodycam breathing motion was not measurable while idle: {breathing_range:.5f}m")
+
+            command(sock, cmd="move", x=0, y=1)
+            movement_samples = []
+            for _ in range(10):
+                time.sleep(0.3)
+                movement_samples.append(command(sock, cmd="state"))
+            command(sock, cmd="stop")
+            time.sleep(0.5)
+            after_move = command(sock, cmd="state")
+            moved = distance(initial, after_move)
+            left_heights = [s.get("leftFootHeight", -1.0) for s in movement_samples if s.get("leftFootHeight", -1.0) >= 0]
+            right_heights = [s.get("rightFootHeight", -1.0) for s in movement_samples if s.get("rightFootHeight", -1.0) >= 0]
+            left_range = max(left_heights) - min(left_heights) if left_heights else 0.0
+            right_range = max(right_heights) - min(right_heights) if right_heights else 0.0
+            print(f"SHOUTER_BRIDGE_FOOT_DIAGNOSTICS left_height_range={left_range:.4f} right_height_range={right_range:.4f} "
+                  f"animator_speed={after_move.get('animatorMoveSpeed', -1):.3f} "
+                  f"animator_culling={after_move.get('animatorCullingMode', -1)} "
+                  f"bones_ready={after_move.get('footBonesReady', False)} "
+                  f"left_vertical={after_move.get('leftFootVerticalSpeed', 0):.3f} "
+                  f"right_vertical={after_move.get('rightFootVerticalSpeed', 0):.3f}")
+            print(f"SHOUTER_BRIDGE_MOVEMENT distance={moved:.3f} state=" + json.dumps(after_move, sort_keys=True))
+            if moved < 0.5:
+                raise RuntimeError(f"Movement input did not move the player enough: {moved:.3f}m")
+            if after_move.get("chestFollowError", 999) > 0.06:
+                raise RuntimeError(f"Chest-mounted camera exceeded 60mm follow error during movement: {after_move}")
+            if after_move.get("footContactCount", 0) < 1:
+                raise RuntimeError(
+                    "Animated foot contacts did not produce camera impulses: "
+                    f"leftHeightRange={left_range:.4f}, rightHeightRange={right_range:.4f}, "
+                    f"animatorSpeed={after_move.get('animatorMoveSpeed', -1)}, "
+                    f"cullingMode={after_move.get('animatorCullingMode', -1)}, state={after_move}"
+                )
+
+            command(sock, cmd="look", x=35, y=0)
+            after_yaw = wait_for_state(
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) >= 1.0, timeout=10.0)
+            yaw_delta = angle_delta(after_yaw["cameraYaw"], after_move["cameraYaw"])
+            body_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
+            print(f"SHOUTER_BRIDGE_YAW camera_delta={yaw_delta:.3f} body_delta={body_delta:.3f}")
+            if yaw_delta < 1.0:
+                raise RuntimeError(f"Horizontal look did not rotate the camera: {yaw_delta:.3f} degrees")
+
+            command(sock, cmd="look", x=-35, y=0)
+            after_yaw_restore = wait_for_state(
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) <= 1.0, timeout=10.0)
+            yaw_restore_error = angle_delta(after_yaw_restore["cameraYaw"], after_move["cameraYaw"])
+            if yaw_restore_error > 1.0:
+                raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
+
+            command(sock, cmd="look", x=0, y=-40)
+            after_look = wait_for_state(
+                sock, lambda state: abs(state["cameraPitch"] - after_yaw_restore["cameraPitch"]) >= 0.5, timeout=10.0)
+            pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
+            print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
+            if pitch_delta < 0.5:
+                raise RuntimeError("Vertical look did not change camera pitch")
 
             # Fire at the target after movement and verified ADS release.
             for _ in range(5):
