@@ -30,7 +30,7 @@ namespace Shouter.Gameplay
         private float aimYawOffset;
         private float verticalVelocity;
         private float cameraHeightVelocity;
-        private float cameraHeight = 1.57f;
+        private float cameraHeight = 1.4f;
         private Vector2 moveInput;
         private Vector2 lookInput;
         private bool sprintInput;
@@ -123,12 +123,18 @@ namespace Shouter.Gameplay
 
         private void UpdateLook()
         {
-            if (lookInput.sqrMagnitude < 0.000001f) return;
-            aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset + lookInput.x * lookSensitivity);
+            Vector2 frameLook = lookInput;
+            bool hasLookInput = frameLook.sqrMagnitude >= 0.000001f;
+            if (hasLookInput)
+            {
+                aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset + frameLook.x * lookSensitivity);
+                aimPitch = Mathf.Clamp(aimPitch - frameLook.y * lookSensitivity, -80f, 80f);
+            }
+
             var aimWeapon = playerCamera ? playerCamera.GetComponent<WeaponController>() : null;
             float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
-            // v7 decoupled aim: the gun owns the residual angle; body/chest follow
-            // only the amount outside the dead zone through a 0.12 s damped turn.
+            // v7 decoupled aim: gun keeps the residual angle; the body/chest camera
+            // continuously follows the amount outside the dead zone, even after touch ends.
             float yawError = Mathf.DeltaAngle(0f, aimYawOffset);
             float bodyTurnGoal = yawError - Mathf.Clamp(yawError, -yawDeadZone, yawDeadZone);
             float currentBodyYaw = transform.eulerAngles.y;
@@ -144,7 +150,7 @@ namespace Shouter.Gameplay
                 transform.Rotate(Vector3.up, appliedBodyTurn, Space.World);
                 aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset - appliedBodyTurn);
             }
-            aimPitch = Mathf.Clamp(aimPitch - lookInput.y * lookSensitivity, -80f, 80f);
+
             float pitchDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 3f;
             pitch = Mathf.Abs(aimPitch) > pitchDeadZone
                 ? aimPitch - Mathf.Sign(aimPitch) * pitchDeadZone
@@ -153,8 +159,7 @@ namespace Shouter.Gameplay
             {
                 if (!playerCamera.transform.parent || playerCamera.transform.parent.name != "CameraMotion")
                     playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-                var weapon = playerCamera.GetComponent<WeaponController>();
-                if (weapon) weapon.AddLookDelta(lookInput);
+                if (aimWeapon && hasLookInput) aimWeapon.AddLookDelta(frameLook);
             }
             lookInput = Vector2.zero;
         }

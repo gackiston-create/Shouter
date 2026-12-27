@@ -311,7 +311,6 @@ namespace Shouter.Gameplay
                                   recoilTranslationScale;
             positionVelocity.x += RecoilRange(-0.0015f, 0.0015f) * positionOmega * massScale;
             positionVelocity.y += 0.0015f * positionOmega * massScale;
-            float cameraOmega = 2f * Mathf.PI * cameraKickSpringFrequency * massFrequencyScale;
             pendingCameraKick = new Vector3(1.2f, RecoilRange(-0.4f, 0.4f),
                 RecoilRange(-0.8f, 0.8f)) * massScale;
             cameraKickApplyTime = Time.time + cameraRecoilDelay;
