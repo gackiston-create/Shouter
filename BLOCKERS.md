@@ -182,3 +182,12 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - The same run measured player and hostile renderer bounds at approximately 1.07 m while gameplay capsules were 1.80 m. This explains the undersized human appearance. The selected integration line normalizes both models to 1.80 m and validates bounds/ground alignment.
 - New camera implementation and camera-only harness are committed but have not yet been compiled or run. Do not mark the camera or model scale verified until Android automation passes and the clean ARM64 release APK launches without a crash.
 - HUD layout, six-finger touch, physical-phone comfort/performance and thermal behavior are intentionally deferred.
+
+
+## B44 update — 2026-12-27 Android camera run 52136838104
+
+- Unity produced the development APK (53,610,351 bytes) and clean ARM64 release APK (41,724,202 bytes); APK audit passed. Android 15 emulator installed/launched the development build and the startup render screenshot passed.
+- First live camera acceptance assertion failed: actual BodyMount telemetry 1.416 m height / 0.0686 m forward versus 1.400 m / 0.100 m target.
+- A more serious discrepancy: editor validation reported both visual models at 1.800 m, but live bridge measured player 1.9128 m and hostile 1.9005 m; hostile renderer feet were 0.240 m above its ground/root anchor. Must fix the runtime measurement/normalization after skinned animation and explicitly verify foot grounding.
+- Live positive checks: chest mount exists, position follow error 0.00085 m, rotation error 0.168°, camera near clip 0.03 m, hip FOV 70°, lens is attached to CameraMotion, M4 muzzle and weapon-pivot sibling present, rendered startup frame healthy.
+- The test terminated at initial calibration, so all later dynamic camera assertions remain unverified. APK artifact upload was skipped. Do not merge PR #20 or issue the APK as validated until a rerun passes.

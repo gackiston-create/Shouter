@@ -289,3 +289,11 @@ Six simultaneous fingers supersede the earlier five-finger requirement.
 3. Normalize both humanoid instances to 1.80 m and place boot soles on their ground anchors; validate player and hostile visual bounds.
 4. Build once after implementation. Run camera-only Android 15 acceptance, then smoke-test the clean ARM64 release APK in the same emulator session. HUD acceptance is deferred to the owner's APK test.
 5. Merge the validated camera integration PR into main; only then clean up branches proven redundant. Deliver only after automation and clean-release smoke checks pass.
+
+
+## 2026-12-27 — Runtime acceptance findings from Android run 52136838104
+
+- The first complete Unity Android build and clean ARM64 release build succeeded. The app launched in Android 15 emulator and passed the initial screenshot render gate.
+- Fix next: make live BodyMount telemetry exactly 1.40 m high and 0.10 m forward (observed 1.416 / 0.0686 m).
+- Fix next: move human scale validation to the actual evaluated SkinnedMeshRenderer bounds in play mode and ground both characters. Editor-time report said 1.80 m, while live measured player 1.9128 m / enemy 1.9005 m and hostile feet were +0.240 m above root anchor.
+- Then rerun full camera-only acceptance from the beginning. No later camera system has yet been runtime-accepted. Keep HUD and six-finger work deferred.

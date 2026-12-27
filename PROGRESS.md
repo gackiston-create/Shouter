@@ -359,3 +359,14 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - The same run measured both human visual bounds at approximately 1.07 m while gameplay capsules were 1.80 m. This confirms the user's observation. Both models are being normalized to 1.80 m with feet aligned to their ground anchors.
 - Camera implementation separates weapon aim from camera yaw, uses the v7 dead-zone follow rule, directs hitscan along the muzzle, uses stable frequency/damping springs for rifle handling, and applies 3.8 kg rifle recoil. Chest-mount baseline is 1.40 m (crouch target 1.00 m); saved camera-shake comfort scales procedural shake.
 - Camera-only Android acceptance and clean-release smoke tests have been added. No APK has yet been built for these changes. Camera completion and PR #20 merge remain pending one full automation + release smoke run. HUD/six-finger acceptance remains deferred.
+
+
+## 2026-12-27 — Camera build completed; first runtime gate failed (Run 52136838104)
+
+- Unity Android development build completed and produced `build/Shouter.apk` (53,610,351 bytes). The clean ARM64 release build also completed and passed the APK architecture/content audit at 41,724,202 bytes.
+- Android 15 emulator installed/launched the development APK; startup screenshot passed the visual gate at 1280×720 (magenta ratio 0.0000, channel standard deviation 38.69). This rules out the previous black/pink startup failure for this build.
+- Camera acceptance connected to the live game bridge but stopped at the very first calibration assertion. Runtime BodyMount telemetry was 1.416 m high and 0.0686 m forward, while the required target is 1.400 m / 0.100 m. The assertion was deliberately strict; no subsequent dynamic camera checks ran.
+- Runtime renderer bounds contradicted the editor-side build validation: player 1.9128 m and hostile 1.9005 m, versus the 1.800 m editor bounds report. The hostile's initial renderer feet were also 0.240 m above the hostile root/ground anchor. The current scale validation is therefore insufficient; runtime skinned-mesh bounds and both characters' feet need correcting and validating after animation evaluation.
+- Confirmed in the initial live state: chest camera is bound; follow position error 0.00085 m; chest rotation error 0.168°; near clip 0.03 m; hip FOV 70°; lens driver tracks CameraMotion; M4 muzzle socket and sibling weapon pivot exist; app is rendering normally.
+- Not verified because the first assertion stopped the run: 5°/1° dead-zone transitions, ADS sight alignment, 30/60 FPS recoil equivalence, foot-contact impulses, landing dip, lean/wall blocking, wall low-ready and death-camera 1 kg / 2 s hold / REC STOPPED.
+- The workflow's APK-upload step was skipped after the camera test failure. No APK has been delivered. Run conclusion: failure at initial camera calibration, not a Unity compile/build failure.
