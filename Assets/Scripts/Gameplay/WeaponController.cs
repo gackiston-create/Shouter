@@ -95,6 +95,7 @@ namespace Shouter.Gameplay
             }
         }
         public bool HasSiblingWeaponPivot => cameraMotion && weaponPivot && cameraMotion.parent == weaponPivot.parent && weaponPivot.parent && weaponPivot.parent.name == "BodyMount";
+        public bool HasMuzzle => muzzle;
         public float MuzzleCameraAlignmentDegrees => muzzle && aimCamera
             ? Vector3.Angle(muzzle.forward, aimCamera.transform.forward) : -1f;
         public float MuzzleYaw => muzzle ? muzzle.eulerAngles.y : 0f;

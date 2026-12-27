@@ -23,6 +23,7 @@ namespace Shouter.Gameplay
         private WeaponController weapon;
         private Camera playerCamera;
         private BodycamCameraEffects cameraEffects;
+        private BodycamLensDriver lensDriver;
         private TouchInputBridge touchInput;
         private ShootingRangeSession rangeSession;
         private Touchscreen virtualTouchscreen;
@@ -76,6 +77,7 @@ namespace Shouter.Gameplay
             public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
             public bool bodycamLensReady;
+            public bool lensTracksPlayerRoot, hasMuzzle;
             public bool deathSequenceStarted;
             public bool deathCameraDetached;
             public float deathCameraFallDistance;
@@ -132,6 +134,7 @@ namespace Shouter.Gameplay
             playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera) weapon = playerCamera.GetComponent<WeaponController>();
             cameraEffects = playerCamera ? playerCamera.GetComponent<BodycamCameraEffects>() : null;
+            lensDriver = playerCamera ? playerCamera.GetComponent<BodycamLensDriver>() : null;
             touchInput = GetComponent<TouchInputBridge>();
             rangeSession = GetComponent<ShootingRangeSession>();
             if (vitals) vitals.SetAutomationInvulnerable(true);
@@ -342,8 +345,9 @@ namespace Shouter.Gameplay
                 cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
                 cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
-                bodycamLensReady = playerCamera && playerCamera.GetComponent<BodycamLensDriver>() &&
-                    playerCamera.GetComponent<BodycamLensDriver>().enabled,
+                bodycamLensReady = lensDriver && lensDriver.enabled,
+                lensTracksPlayerRoot = lensDriver && lensDriver.TracksPlayerRoot,
+                hasMuzzle = weapon && weapon.HasMuzzle,
                 deathSequenceStarted = cameraEffects && cameraEffects.DeathSequenceStarted,
                 deathCameraDetached = cameraEffects && cameraEffects.DeathCameraDetached,
                 deathCameraFallDistance = cameraEffects ? cameraEffects.DeathCameraFallDistance : 0f,

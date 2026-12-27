@@ -13,12 +13,14 @@ namespace Shouter.Gameplay
         private float nextNoiseUpdate;
         private float previousYaw;
         private float yawRate;
+        public bool TracksPlayerRoot => playerRoot && playerRoot.GetComponent<FirstPersonExplorer>();
 
         private void Awake()
         {
             lensMaterial = Resources.Load<Material>("BodycamLensMaterial");
             settings = Resources.Load<BodycamSettings>("BodycamSettings");
-            playerRoot = transform.parent;
+            var explorer = GetComponentInParent<FirstPersonExplorer>();
+            playerRoot = explorer ? explorer.transform : transform.root;
             if (playerRoot) previousYaw = playerRoot.eulerAngles.y;
 
             if (!lensMaterial)
