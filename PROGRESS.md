@@ -317,3 +317,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Added live lean amount telemetry and separate Lean Left / Lean Right response checks after the six-touch hold. Both controls must physically affect the player, not merely increment touch-owner counters.
 - Reordered the acceptance script so six-finger input and HUD editor checks run before camera-system acceptance gates, matching the required milestone order.
 - Current validation is pending in Android workflow run 52114962015 (run 285). No Unity compile, emulator, or HUD pass is claimed yet.
+
+
+## 2026-12-27 — Final acceptance harness hardening
+
+- Corrected the HUD persistence test: Fire is now reselected and its size, opacity, and both position coordinates are checked after editor reopen; Joystick is checked independently. The Test → Range → Return comparison now compares Joystick against its own saved state rather than Fire's state.
+- The six-finger scenario releases the Fire finger immediately after the simultaneous-hold proof, preventing the held button from consuming the magazine during later HUD setup. The controlled combat test now compares ammunition and enemy health against a fresh pre-fire baseline.
+- Restored chest-mount, chest-follow, and sibling-weapon camera assertions after the HUD/touch section. This preserves the required order: HUD and six fingers first, camera system second.
+- Latest source commit: `12d591eb7516a2b64466cfc81b93d44845641f69`; latest camera-gate follow-up: `d5d4c1cb274c3c8c7cf5a0a8d270278a7f8e2539`. A final run for the subsequent test hardening is pending; runtime acceptance remains unverified.
