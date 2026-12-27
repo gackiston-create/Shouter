@@ -64,6 +64,7 @@ namespace Shouter.Gameplay
             public bool recordingStopped;
             public int touchOwners;
             public int activeMoveTouches;
+            public int activeJoystickTouches;
             public int activeFireTouches;
             public int activeReloadTouches;
             public int activeAdsTouches;
@@ -265,6 +266,7 @@ namespace Shouter.Gameplay
                 recordingStopped = cameraEffects && cameraEffects.RecordingStopped,
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
                 activeMoveTouches = touchInput ? touchInput.ActiveMoveTouchCount : 0,
+                activeJoystickTouches = touchInput ? touchInput.ActiveJoystickTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
                 activeReloadTouches = touchInput ? touchInput.ActiveReloadTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
