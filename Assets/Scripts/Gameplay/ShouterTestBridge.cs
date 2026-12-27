@@ -42,6 +42,7 @@ namespace Shouter.Gameplay
             public int touchId;
             public int slot;
             public string phase;
+            public string control;
             public float dx;
             public float dy;
             public float sizeDelta;
@@ -55,7 +56,15 @@ namespace Shouter.Gameplay
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
             public float cameraFov;
+            public float cameraHeight;
+            public float leanAmount;
+            public float cameraMotionLocalY;
+            public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
+            public bool bodycamLensReady;
+            public bool deathSequenceStarted;
+            public bool deathCameraDetached;
+            public float deathCameraFallDistance;
             public float chestFollowError;
             public int footContactCount;
             public bool footBonesReady;
@@ -71,11 +80,17 @@ namespace Shouter.Gameplay
             public int touchOwners;
             public int activeFireTouches;
             public int activeAdsTouches;
+            public bool moveTouchActive;
+            public int activeSprintTouches;
+            public int activeLeanLeftTouches;
+            public int activeLeanRightTouches;
             public bool rangeActive;
             public int rangeTargetCount;
             public bool layoutEditorOpen;
             public float layoutSelectedSize;
             public float layoutSelectedOpacity;
+            public float layoutSelectedAlpha;
+            public string layoutSelectedControl;
             public float layoutAnchorX;
             public float layoutAnchorY;
             public int screenWidth;
@@ -197,6 +212,10 @@ namespace Shouter.Gameplay
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
                     return "{\"ok\":true}";
+                case "layout_select":
+                    TouchHudLayout.SelectForTest((TouchHudLayout.ControlId)Enum.Parse(
+                        typeof(TouchHudLayout.ControlId), command.control, true));
+                    return "{\"ok\":true}";
                 case "layout_move":
                     TouchHudLayout.MoveSelectedForTest(new Vector2(command.x, command.y));
                     return "{\"ok\":true}";
@@ -253,7 +272,16 @@ namespace Shouter.Gameplay
                 cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
+                cameraHeight = player ? player.CameraHeight : 0f,
+                leanAmount = player ? player.LeanAmount : 0f,
+                cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
+                cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
+                bodycamLensReady = playerCamera && playerCamera.GetComponent<BodycamLensDriver>() &&
+                    playerCamera.GetComponent<BodycamLensDriver>().enabled,
+                deathSequenceStarted = cameraEffects && cameraEffects.DeathSequenceStarted,
+                deathCameraDetached = cameraEffects && cameraEffects.DeathCameraDetached,
+                deathCameraFallDistance = cameraEffects ? cameraEffects.DeathCameraFallDistance : 0f,
                 chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
                 footContactCount = cameraEffects ? cameraEffects.FootContactCount : 0,
                 footBonesReady = cameraEffects && cameraEffects.FootBonesReady,
@@ -272,11 +300,17 @@ namespace Shouter.Gameplay
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
+                moveTouchActive = touchInput && touchInput.HasMoveTouch,
+                activeSprintTouches = touchInput ? touchInput.ActiveSprintTouchCount : 0,
+                activeLeanLeftTouches = touchInput ? touchInput.ActiveLeanLeftTouchCount : 0,
+                activeLeanRightTouches = touchInput ? touchInput.ActiveLeanRightTouchCount : 0,
                 rangeActive = rangeSession && rangeSession.IsActive,
                 rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
                 layoutSelectedSize = TouchHudLayout.SelectedSize,
                 layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutSelectedAlpha = TouchHudLayout.SelectedAlpha,
+                layoutSelectedControl = TouchHudLayout.SelectedControlName,
                 layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
                 layoutAnchorY = TouchHudLayout.SelectedAnchor.y,
                 screenWidth = Screen.width,
