@@ -333,3 +333,6 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Replaced both virtual-touchscreen truthiness checks with explicit null comparisons. This is committed as fbb37f9511d007ca83f20c438f81eafca818397a.
 - Tightened the six-finger gate: Move is now distinguished from a touch that actually owns the Joystick HUD control. Added joystick-specific owner tracking and bridge telemetry; the Python acceptance test now requires exactly one active joystick owner during the six-finger hold and zero after release.
 - These are source corrections only. The next Unity compile and Android emulator run must pass before HUD acceptance can close. Camera work remains deferred.
+
+
+- Source review found one remaining HUD defect before acceptance: the Joystick ring and knob currently multiply only by global opacity, ignoring the Joystick's own per-control opacity. This means the editor can save a joystick opacity value that is not reflected in the rendered control. The rendering path and test telemetry will be corrected and included in a subsequent Android run; HUD acceptance remains open.
