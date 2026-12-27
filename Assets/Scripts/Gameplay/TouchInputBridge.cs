@@ -38,6 +38,9 @@ namespace Shouter.Gameplay
         public int OwnedTouchCount => owners.Count;
         public int ActiveFireTouchCount => fire.Count;
         public int ActiveAdsTouchCount => ads.Count;
+        public int ActiveSprintTouchCount => sprint.Count;
+        public int ActiveLeanLeftTouchCount => leanLeft.Count;
+        public int ActiveLeanRightTouchCount => leanRight.Count;
 
         private void Awake()
         {
