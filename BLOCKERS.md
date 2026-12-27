@@ -160,3 +160,10 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 
 - Run 52091307855 reached Android 15 gameplay and validated startup rendering, chest camera telemetry, ADS FOV movement, breathing, movement and look. It failed before the touch-owner tests because the virtual touch harness sent a 4-byte `TouchPhase` enum to the 1-byte phase control.
 - Fixed the harness encoding by queueing the phase as a byte. Await a fresh emulator run before closing B08 or B10. The failure did not establish a defect in player touch ownership.
+
+
+## Active acceptance blockers — 2026-12-27
+
+- HUD/six-finger gate: pending fresh Android emulator run after replacing the five-touch scenario with six simultaneous controls. Must verify all six owners, fire-drag aim, sprint and clean release, then editor adjustment/position/persistence and range round-trip.
+- Camera gate: pending; previous emulator run stopped at horizontal-look restoration error (1.133 degrees against a 1.0-degree threshold), before touch tests. Do not treat camera as accepted and do not relax the threshold without diagnosing the source.
+- CI SwiftShader performance is very low (about 1–2 FPS in the prior run); timing-sensitive input assertions must distinguish actual gameplay defects from emulator scheduling artifacts, with evidence.
