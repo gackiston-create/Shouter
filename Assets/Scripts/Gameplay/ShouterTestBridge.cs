@@ -56,6 +56,9 @@ namespace Shouter.Gameplay
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
             public float cameraFov;
+            public float cameraNearClip;
+            public float sightAlignmentErrorDegrees;
+            public bool hasSightAlignmentPoint;
             public float cameraHeight;
             public float leanAmount;
             public float cameraMotionLocalY;
@@ -272,6 +275,9 @@ namespace Shouter.Gameplay
                 cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
+                cameraNearClip = playerCamera ? playerCamera.nearClipPlane : 0f,
+                sightAlignmentErrorDegrees = weapon ? weapon.SightAlignmentErrorDegrees : -1f,
+                hasSightAlignmentPoint = weapon && weapon.HasSightAlignmentPoint,
                 cameraHeight = player ? player.CameraHeight : 0f,
                 leanAmount = player ? player.LeanAmount : 0f,
                 cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
