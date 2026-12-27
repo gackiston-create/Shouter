@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [main]
+    branches: [main, fix/six-finger-hud-acceptance]
     paths:
       - 'Assets/**'
       - 'Packages/**'
