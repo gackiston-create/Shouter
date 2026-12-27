@@ -100,24 +100,47 @@ def main():
     print("SHOUTER_CAMERA_FRAME_RATE_AIM="+json.dumps(deltas),flush=True)
 
     start=command(s,cmd="state"); command(s,cmd="move",x=0,y=1)
-    for _ in range(12): time.sleep(0.25)
+    movement_samples=[]
+    for _ in range(12):
+        time.sleep(0.25); movement_samples.append(command(s,cmd="state"))
     command(s,cmd="stop"); moved=wait(s,lambda q:distance(start,q)>=1)
-    require(moved.get("footBonesReady") and moved.get("footContactCount",0)>=1 and moved.get("chestFollowError",99)<=0.06 and 1.35<=moved.get("cameraMountHeight",-1)<=1.45,f"Foot contacts/chest mount failed: {moved}")
-    print("SHOUTER_CAMERA_FOOT_CONTACTS="+json.dumps(moved,sort_keys=True),flush=True)
+    ys=[q.get("cameraMotionLocalY",0) for q in movement_samples]
+    xs=[q.get("cameraMotionLocalX",0) for q in movement_samples]
+    rolls=[abs(q.get("cameraMotionLocalRoll",0)) for q in movement_samples]
+    require(moved.get("footBonesReady") and moved.get("footContactCount",0)>=1 and
+        moved.get("chestFollowError",99)<=0.06 and 1.35<=moved.get("cameraMountHeight",-1)<=1.45,
+        f"Foot contacts/chest mount failed: {moved}")
+    require(max(ys)-min(ys)>=0.01 and max(xs)-min(xs)>=0.004 and max(rolls)>=0.2,
+        f"Real foot-contact camera impulses were not visible: y={max(ys)-min(ys):.4f}, x={max(xs)-min(xs):.4f}, roll={max(rolls):.3f}")
+    print("SHOUTER_CAMERA_FOOT_CONTACTS="+json.dumps({"state":moved,"yRange":max(ys)-min(ys),
+        "xRange":max(xs)-min(xs),"rollPeak":max(rolls)},sort_keys=True),flush=True)
+
+    # Strafe roll is deliberately subtle and capped at two degrees.
+    command(s,cmd="move",x=1,y=0); strafe_samples=[]
+    for _ in range(8):
+        time.sleep(0.1); strafe_samples.append(command(s,cmd="state"))
+    command(s,cmd="stop")
+    strafe_roll=max(abs(q.get("cameraMotionLocalRoll",0)) for q in strafe_samples)
+    require(0.5<=strafe_roll<=3.0,f"Strafe camera roll outside the v7 subtle range: {strafe_roll:.3f} degrees")
 
     landing_base=command(s,cmd="state"); command(s,cmd="teleport",x=0,y=1.15,z=-10.5,yaw=0)
     samples=[]; deadline=time.monotonic()+2.5
     while time.monotonic()<deadline: samples.append(command(s,cmd="state")); time.sleep(0.05)
     dip=min((q.get("cameraMotionLocalY",0) for q in samples),default=0)-landing_base.get("cameraMotionLocalY",0)
-    require(dip<=-0.025,f"Landing camera dip too small: {dip:.4f} m")
+    require(dip<=-0.04,f"Landing camera dip too small for the 6 cm impulse: {dip:.4f} m")
     print(f"SHOUTER_CAMERA_LANDING_DIP={dip:.4f}",flush=True)
 
     command(s,cmd="crouch",enabled=True); crouch=wait(s,lambda q:0.92<=q.get("cameraMountHeight",-1)<=1.08)
     require(0.92<=crouch.get("cameraMountHeight",-1)<=1.08,f"Crouch mount is not 1.00 m: {crouch}")
     command(s,cmd="crouch",enabled=False); wait(s,lambda q:1.35<=q.get("cameraMountHeight",-1)<=1.45)
-    command(s,cmd="lean",x=1); right=wait(s,lambda q:q.get("leanAmount",0)>=0.85 and abs(q.get("cameraMotionLocalRoll",0))>=9)
-    command(s,cmd="lean",x=-1); left=wait(s,lambda q:q.get("leanAmount",0)<=-0.85 and abs(q.get("cameraMotionLocalRoll",0))>=9)
-    require(right.get("leanAmount",0)>=0.85 and left.get("leanAmount",0)<=-0.85,f"Lean directions failed: {right}, {left}")
+    lean_base=command(s,cmd="state").get("cameraMotionLocalX",0)
+    command(s,cmd="lean",x=1); right=wait(s,lambda q:q.get("leanAmount",0)>=0.85 and
+        abs(q.get("cameraMotionLocalRoll",0))>=9 and q.get("cameraMotionLocalX",0)-lean_base>=0.18)
+    command(s,cmd="lean",x=-1); left=wait(s,lambda q:q.get("leanAmount",0)<=-0.85 and
+        abs(q.get("cameraMotionLocalRoll",0))>=9 and q.get("cameraMotionLocalX",0)-lean_base<=-0.18)
+    require(right.get("leanAmount",0)>=0.85 and left.get("leanAmount",0)<=-0.85 and
+        right.get("cameraMotionLocalX",0)-lean_base>=0.18 and left.get("cameraMotionLocalX",0)-lean_base<=-0.18,
+        f"Lean ±15 degrees/0.25 m failed: {right}, {left}")
     command(s,cmd="lean",x=0); wait(s,lambda q:abs(q.get("leanAmount",99))<0.1)
     command(s,cmd="teleport",x=13.5,y=0,z=-10.5,yaw=0); command(s,cmd="lean",x=1)
     blocked_values=[]

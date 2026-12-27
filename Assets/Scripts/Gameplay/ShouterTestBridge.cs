@@ -73,6 +73,7 @@ namespace Shouter.Gameplay
             public float playerModelHeight, enemyModelHeight, playerModelScale, enemyModelScale;
             public bool isGrounded;
             public int targetFrameRate;
+            public float cameraMotionLocalX;
             public float cameraMotionLocalY;
             public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
@@ -343,6 +344,7 @@ namespace Shouter.Gameplay
                 enemyModelScale = enemyModel ? enemyModel.lossyScale.x : 0f,
                 isGrounded = player && player.IsGrounded,
                 targetFrameRate = Application.targetFrameRate,
+                cameraMotionLocalX = cameraEffects ? cameraEffects.CameraMotionLocalPosition.x : 0f,
                 cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
                 cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
