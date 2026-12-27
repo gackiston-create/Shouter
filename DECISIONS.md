@@ -205,3 +205,10 @@ This file records implementation choices made under the autonomous rule in the s
 ## 2026-12-27 — HUD/touch acceptance order and evidence
 
 The HUD and six-finger milestone is the first acceptance gate. The Android test must establish each finger's intended role, prove both opposing lean controls independently, confirm all fingers release, then exercise per-control size/opacity/position and persistence. Camera checks are deliberately sequenced after these checks so a camera failure cannot prevent HUD acceptance evidence from being collected.
+
+
+## 2026-12-27 — Test harness reliability decisions
+
+- Release the Fire touch after confirming all six roles are simultaneously active, so the acceptance sequence tests touch concurrency without accidentally draining ammunition before the separate combat test.
+- Compare the later combat result to a fresh state captured immediately before controlled firing, because the six-finger Reload action may legitimately change the magazine before that point.
+- Verify Fire and Joystick settings independently after editor reopen; preserve the selected Joystick state through the range round-trip. Keep all camera gates after HUD/touch acceptance.
