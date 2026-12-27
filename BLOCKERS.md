@@ -154,3 +154,9 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - B10's missing camera features claim is no longer accurate. Core spring/breath/foot/lean/crouch/ADS/death/wall systems exist; run 268 verified foot contacts and ADS. The expanded live behaviour suite is still pending.
 - A blank first screenshot in run 269 prevented the interactive bridge from running, despite a live Unity process and successful APK build/audit. The startup screenshot gate now retries slow frames, but still requires a valid post-gameplay screenshot to pass; this is not a waiver of render validation.
 - The focused branch adds camera/touch telemetry, a stricter 60mm chest-follow requirement, lean/crouch tests, exact five-role ownership/release, per-control effective alpha, persistence/range round-trip and measured death-camera fall/detach assertions.
+
+
+## 2026-12-27 — B08/B10 acceptance rerun
+
+- Run 52091307855 reached Android 15 gameplay and validated startup rendering, chest camera telemetry, ADS FOV movement, breathing, movement and look. It failed before the touch-owner tests because the virtual touch harness sent a 4-byte `TouchPhase` enum to the 1-byte phase control.
+- Fixed the harness encoding by queueing the phase as a byte. Await a fresh emulator run before closing B08 or B10. The failure did not establish a defect in player touch ownership.
