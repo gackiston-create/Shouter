@@ -46,7 +46,7 @@ def angle_delta(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
-def wait_for_state(sock, predicate, timeout=2.5, interval=0.15):
+def wait_for_state(sock, predicate, timeout=10.0, interval=0.25):
     """Poll across real Unity frames; fixed sleeps are unreliable on slow emulators."""
     deadline = time.monotonic() + timeout
     state = command(sock, cmd="state")
@@ -71,14 +71,17 @@ def main():
                 raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
             if not initial.get("weaponPivotSibling"):
                 raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
+            if not initial.get("bodycamLensReady"):
+                raise RuntimeError(f"Bodycam lens driver is not active on the player camera: {initial}")
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
             # Verify ADS before the enemy can damage the player during movement.
             if initial["cameraFov"] <= 0:
                 raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
             command(sock, cmd="ads", enabled=True)
-            time.sleep(1.5)
-            after_ads = command(sock, cmd="state")
+            after_ads = wait_for_state(sock, lambda state:
+                state.get("aiming") and
+                initial["cameraFov"] - state.get("cameraFov", initial["cameraFov"]) >= 6.0)
             fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
             print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
             if not after_ads["aiming"] or fov_reduction < 6.0:
@@ -86,10 +89,19 @@ def main():
                     f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
                 )
             command(sock, cmd="ads", enabled=False)
-            time.sleep(0.5)
-            after_ads_release = command(sock, cmd="state")
+            after_ads_release = wait_for_state(sock, lambda state: not state.get("aiming"))
             if after_ads_release["aiming"]:
                 raise RuntimeError("ADS state remained active after release")
+
+            # Idle breathing should move the damped bodycam mount, independently of locomotion.
+            breathing_samples = []
+            for _ in range(12):
+                time.sleep(0.35)
+                breathing_samples.append(command(sock, cmd="state").get("cameraMotionLocalY", 0.0))
+            breathing_range = max(breathing_samples) - min(breathing_samples)
+            print(f"SHOUTER_BRIDGE_BREATHING local_y_range={breathing_range:.5f}")
+            if breathing_range < 0.001:
+                raise RuntimeError(f"Bodycam breathing motion was not measurable while idle: {breathing_range:.5f}m")
 
             command(sock, cmd="move", x=0, y=1)
             movement_samples = []
@@ -123,7 +135,7 @@ def main():
 
             command(sock, cmd="look", x=35, y=0)
             after_yaw = wait_for_state(
-                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) >= 1.0)
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) >= 1.0, timeout=10.0)
             yaw_delta = angle_delta(after_yaw["cameraYaw"], after_move["cameraYaw"])
             body_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
             print(f"SHOUTER_BRIDGE_YAW camera_delta={yaw_delta:.3f} body_delta={body_delta:.3f}")
@@ -132,14 +144,14 @@ def main():
 
             command(sock, cmd="look", x=-35, y=0)
             after_yaw_restore = wait_for_state(
-                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) <= 1.0)
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) <= 1.0, timeout=10.0)
             yaw_restore_error = angle_delta(after_yaw_restore["cameraYaw"], after_move["cameraYaw"])
             if yaw_restore_error > 1.0:
                 raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
 
             command(sock, cmd="look", x=0, y=-40)
             after_look = wait_for_state(
-                sock, lambda state: abs(state["cameraPitch"] - after_yaw_restore["cameraPitch"]) >= 0.5)
+                sock, lambda state: abs(state["cameraPitch"] - after_yaw_restore["cameraPitch"]) >= 0.5, timeout=10.0)
             pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
             print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
             if pitch_delta < 0.5:
