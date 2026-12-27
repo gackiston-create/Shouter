@@ -263,3 +263,6 @@ Additional six-finger action gate: exercise Reload with a non-full magazine and 
 
 
 HUD acceptance refinements: the Joystick ring and knob must reflect both per-control and global opacity; acceptance reads effective alpha as well as saved opacity. The six-finger run must start and complete an actual Reload with a non-full magazine. Unity Android build must pass the two-process Input System configuration/restart gate before runtime acceptance.
+
+
+Final-build gate: the clean ARM64 player must compile without development-only automation bridge fields. The touch input bridge must compile in both DEVELOPMENT_BUILD and release configurations before APK delivery.

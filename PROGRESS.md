@@ -346,3 +346,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Also corrected the discovered Joystick per-control opacity rendering defect: ring and knob now use effective Joystick alpha (per-control × global). The bridge exposes effective alpha and the acceptance test verifies Fire and Joystick effective alpha persistence.
 - The six-finger test now spends one round before the simultaneous hold and requires the Reload finger to replenish ammunition, so Reload is tested as an action rather than only an owner count.
 - Run 293 produced no APK and did not reach emulator testing. Next run must pass the two-stage Unity build, then the Android six-finger/HUD test. Camera acceptance remains after the HUD gate.
+
+
+## 2026-12-27 — Run 294: automation APK builds; release-only compile guard found
+
+- The two-process input-backend fix worked: Unity's development Android build completed with 0 errors and produced an 82,660,315-byte dual-architecture test APK. The previous URP DebugActionDesc class-layout mismatch did not recur.
+- The clean ARM64 build then exposed one release-only compile error: TouchInputBridge referenced its development-only `automationBridge` field unconditionally when setting ADS. Wrapped the override check in `UNITY_EDITOR || DEVELOPMENT_BUILD` and made release builds set ADS directly.
+- Python harness syntax validation passed. Emulator testing was skipped because the clean ARM64 build failed before the smoke-test step. No six-finger runtime pass is claimed yet.

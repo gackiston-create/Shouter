@@ -147,3 +147,11 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Root cause: `ShouterBuild.CreateFirstPlayableScene` changed `PlayerSettings.activeInputHandler` to Both inside the already-loaded Editor process. The player compile used the new input defines while the Editor-side URP assembly had been compiled under the previous setting.
 - Correction: configure Input System backends in a separate Unity Editor invocation, exit cleanly, then launch a fresh Editor process for the Android build. This lets Editor and player assemblies compile with the same defines.
 - Status: fix committed; fresh Unity compile/build and emulator runtime are pending.
+
+
+## B43 — Development-only automationBridge referenced in release compilation
+
+- Observed in run 52118576291 (run 294) during the clean ARM64 non-development build.
+- `TouchInputBridge.automationBridge` is declared only under `UNITY_EDITOR || DEVELOPMENT_BUILD`, but Update referenced it outside that conditional. Release player compilation failed with CS0103 at line 122.
+- Corrected by compiling the automation override check only in Editor/Development builds and directly forwarding ADS input in release builds.
+- Status: fix committed; fresh clean ARM64 build and Android emulator validation pending.
