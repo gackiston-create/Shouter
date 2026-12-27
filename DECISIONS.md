@@ -228,3 +228,8 @@ This file records implementation choices made under the autonomous rule in the s
 - The acceptance combination is movement joystick + fire-drag aiming + ADS + sprint + left lean + right lean. The test checks all six owners concurrently and verifies all are released cleanly.
 - Add a dedicated 6-FINGER HUD preset; keep existing 2-, 3- and 4-finger presets available. Do not count a preset or source-code capability as completion without Android runtime verification.
 - Work order is strict: HUD/six-finger first, bodycam camera second; no art tasks before both pass.
+
+## Decision — six-touch hitbox separation (2026-12-27)
+
+- The 6-FINGER Sprint control must not overlap the Joystick hitbox. The joystick hit-test has priority, so overlap can steal Sprint touches.
+- Place Sprint at normalized x=0.26 for the 6-FINGER preset and keep the automation touch at the center of that button. Validate on the Android emulator before acceptance.
