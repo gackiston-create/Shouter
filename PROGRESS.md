@@ -322,3 +322,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - The bridge acceptance test now covers camera lens readiness, breathing, foot contacts, ≤60mm chest follow, yaw/pitch, left/right lean, crouch/stand mount height, five simultaneous touch roles and release, Fire/Joystick size-opacity-position, editor persistence, range round-trip, wall low-ready and detached death fall/REC STOPPED.
 - The joystick ring and knob now respect the joystick's own opacity and visibility. The bridge also measures the camera near plane and M4 Aim_Point-to-camera-axis error; ADS must bring SightAlign within 1.5 degrees while FOV moves 70°→60°. Five-touch acceptance additionally verifies that dragging the Fire finger changes camera yaw while all five owners remain held. Screenshot validation retries slow/empty frames, but automation cannot pass without a valid post-gameplay render.
 - New branch CI/runtime evidence is required before marking these gates verified. Emulator input is not a substitute for physical Android touch/thermal/performance acceptance.
+
+
+### 2026-12-27 — Camera/touch acceptance run 270
+
+- Run 52091307855 compiled the project, completed Blender character export, built the clean ARM64 release APK and passed the APK content audit. Android 15 startup screenshot validation passed; the bridge connected and verified camera chest binding, low follow error, 70°→62.69° ADS transition, breathing, foot diagnostics, movement, camera yaw and pitch.
+- The run then stopped in the test harness while injecting the sixth virtual finger for the lean-control probe: `TouchPhase` was queued as a 4-byte enum into a 1-byte Input System control. This is a test-driver encoding defect, not evidence of a gameplay touch failure.
+- Corrected the injection to queue `(byte)phase` in `ShouterTestBridge`. The full Android acceptance must be rerun; no five-touch, HUD persistence, wall low-ready or death-fall pass is claimed from run 270.
