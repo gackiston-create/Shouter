@@ -308,3 +308,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Android bridge scenario upgraded from five to six simultaneous fingers: Move, Fire/drag-look, ADS, Reload, Lean Left and Lean Right. It waits for all six owners and all six role counters, checks fire-drag camera yaw response, then verifies complete release.
 - HUD acceptance independently edits Fire and Joystick size/opacity, moves Fire, closes/reopens the editor to verify persistence, and retains the existing Test → Range → Return check.
 - No Unity/Android run has yet been produced for this branch. The HUD milestone remains open until the new six-finger test passes in the Android emulator. Camera work is intentionally deferred.
+
+
+## 2026-12-27 — Acceptance harness correction
+
+- Source review found that the six-finger Python scenario called `wait_for_state` without defining it. Added bounded polling with a timeout and last-state diagnostics; this prevented a predictable runtime NameError from being mistaken for an input failure.
+- Added explicit joystick-owner telemetry and assertion, so six generic owners cannot falsely pass while the Move touch is misrouted.
+- Added live lean amount telemetry and separate Lean Left / Lean Right response checks after the six-touch hold. Both controls must physically affect the player, not merely increment touch-owner counters.
+- Reordered the acceptance script so six-finger input and HUD editor checks run before camera-system acceptance gates, matching the required milestone order.
+- Current validation is pending in Android workflow run 52114962015 (run 285). No Unity compile, emulator, or HUD pass is claimed yet.
