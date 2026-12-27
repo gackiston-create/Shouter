@@ -234,30 +234,66 @@ def main():
                 raise RuntimeError(f"Touch owners were not released cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
-            editor = command(sock, cmd="state")
+            editor = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
             if not editor.get("layoutEditorOpen"):
                 raise RuntimeError(f"Touch layout editor did not open: {editor}")
+
+            # Per-button size, alpha and normalized placement: test the Fire control itself.
+            command(sock, cmd="layout_select", control="Fire")
+            fire_before = command(sock, cmd="state")
             command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
-            adjusted = command(sock, cmd="state")
-            if adjusted.get("layoutSelectedSize", 0) <= editor.get("layoutSelectedSize", 0) or adjusted.get("layoutSelectedOpacity", 1) >= editor.get("layoutSelectedOpacity", 1):
-                raise RuntimeError(f"Per-button size/opacity controls did not update: before={editor} after={adjusted}")
+            fire_adjusted = command(sock, cmd="state")
+            if (fire_adjusted.get("layoutSelectedSize", 0) <= fire_before.get("layoutSelectedSize", 0) or
+                    fire_adjusted.get("layoutSelectedOpacity", 1) >= fire_before.get("layoutSelectedOpacity", 1) or
+                    fire_adjusted.get("layoutSelectedAlpha", 1) >= fire_before.get("layoutSelectedAlpha", 1)):
+                raise RuntimeError(f"Fire button size/alpha controls did not update: before={fire_before} after={fire_adjusted}")
             command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
-            moved_layout = command(sock, cmd="state")
-            if (abs(moved_layout.get("layoutAnchorX", 0) - adjusted.get("layoutAnchorX", 0)) < 0.0001 and
-                    abs(moved_layout.get("layoutAnchorY", 0) - adjusted.get("layoutAnchorY", 0)) < 0.0001):
-                raise RuntimeError(f"Normalized button position did not change: {moved_layout}")
+            fire_moved = command(sock, cmd="state")
+            if (abs(fire_moved.get("layoutAnchorX", 0) - fire_adjusted.get("layoutAnchorX", 0)) < 0.0001 and
+                    abs(fire_moved.get("layoutAnchorY", 0) - fire_adjusted.get("layoutAnchorY", 0)) < 0.0001):
+                raise RuntimeError(f"Normalized Fire button position did not change: {fire_moved}")
+
+            # Joystick ring AND knob now use the joystick's own alpha, not only global opacity.
+            command(sock, cmd="layout_select", control="Joystick")
+            joystick_before = command(sock, cmd="state")
+            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.2)
+            joystick_after = command(sock, cmd="state")
+            if (joystick_after.get("layoutSelectedSize", 0) <= joystick_before.get("layoutSelectedSize", 0) or
+                    joystick_after.get("layoutSelectedOpacity", 1) >= joystick_before.get("layoutSelectedOpacity", 1) or
+                    joystick_after.get("layoutSelectedAlpha", 1) >= joystick_before.get("layoutSelectedAlpha", 1)):
+                raise RuntimeError(f"Joystick-specific size/alpha controls did not update: before={joystick_before} after={joystick_after}")
+
+            # Close/reopen to prove the normalized JSON settings survive editor lifecycle.
+            command(sock, cmd="layout_toggle")
+            wait_for_state(sock, lambda state: not state.get("layoutEditorOpen"))
+            command(sock, cmd="layout_toggle")
+            persisted = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
+            if (persisted.get("layoutSelectedControl") != "Joystick" or
+                    abs(persisted.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(persisted.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001):
+                raise RuntimeError(f"Joystick size/opacity/selection did not persist after editor reopen: {persisted}")
+
+            # Test -> Range -> Return must preserve both button profiles and selected values.
             command(sock, cmd="range_begin")
             range_state = command(sock, cmd="state")
             if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
                 raise RuntimeError(f"Range did not create 8 static + 4 moving targets: {range_state}")
             command(sock, cmd="range_return")
-            returned = command(sock, cmd="state")
+            returned = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
             if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
                 raise RuntimeError(f"Range did not return to the layout editor: {returned}")
-            if (abs(returned.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
-                    abs(returned.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
-                    abs(returned.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001):
-                raise RuntimeError(f"Range round-trip did not preserve layout edits: {returned}")
+            if (returned.get("layoutSelectedControl") != "Joystick" or
+                    abs(returned.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(returned.get("layoutAnchorX", 0) - joystick_after.get("layoutAnchorX", 0)) > 0.0001):
+                raise RuntimeError(f"Range round-trip did not preserve Joystick edits: {returned}")
+
+            command(sock, cmd="layout_select", control="Fire")
+            after_fire_restore = command(sock, cmd="state")
+            if (abs(after_fire_restore.get("layoutSelectedSize", 0) - fire_moved.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(after_fire_restore.get("layoutSelectedOpacity", 0) - fire_moved.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(after_fire_restore.get("layoutAnchorX", 0) - fire_moved.get("layoutAnchorX", 0)) > 0.0001):
+                raise RuntimeError(f"Range round-trip did not preserve Fire edits: {after_fire_restore}")
             command(sock, cmd="layout_toggle")
 
             # Fire at the target after movement and verified ADS release.
@@ -284,22 +320,23 @@ def main():
             if reloaded["health"] <= 0:
                 raise RuntimeError("Player was downed during the combat exercise")
             command(sock, cmd="teleport", x=0, y=0, z=13.1, yaw=0)
-            time.sleep(0.6)
-            near_wall = command(sock, cmd="state")
+            near_wall = wait_for_state(sock, lambda state: state.get("wallBlend", 0) >= 0.5)
             print("SHOUTER_BRIDGE_WALL_PROBE=" + json.dumps(near_wall, sort_keys=True))
             if near_wall.get("wallBlend", 0) < 0.5:
                 raise RuntimeError(f"Weapon did not enter low-ready near the wall: {near_wall}")
             command(sock, cmd="teleport", x=0, y=0, z=-10.5, yaw=0)
-            time.sleep(0.6)
-            away = command(sock, cmd="state")
+            away = wait_for_state(sock, lambda state: state.get("wallBlend", 1) <= 0.2)
             if away.get("wallBlend", 1) > 0.2:
                 raise RuntimeError(f"Weapon did not leave low-ready away from the wall: {away}")
             command(sock, cmd="kill_player")
-            time.sleep(2.3)
-            dead = command(sock, cmd="state")
+            dead = wait_for_state(sock, lambda state:
+                state.get("recordingStopped") and state.get("deathSequenceStarted") and
+                state.get("deathCameraDetached") and state.get("deathCameraFallDistance", 0.0) > 0.08,
+                timeout=15.0)
             print("SHOUTER_BRIDGE_DEATH_CAMERA=" + json.dumps(dead, sort_keys=True))
-            if not dead.get("recordingStopped"):
-                raise RuntimeError(f"Bodycam did not stop recording after death: {dead}")
+            if (not dead.get("recordingStopped") or not dead.get("deathSequenceStarted") or
+                    not dead.get("deathCameraDetached") or dead.get("deathCameraFallDistance", 0.0) <= 0.08):
+                raise RuntimeError(f"Bodycam death fall/detach/REC STOPPED sequence was not fully verified: {dead}")
             command(sock, cmd="stop")
             print("SHOUTER_AUTOMATED_COMBAT_BRIDGE_TEST=PASSED")
     except Exception as exc:
