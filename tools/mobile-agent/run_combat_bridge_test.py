@@ -72,39 +72,6 @@ def main():
                 # Touchscreen coordinates are bottom-left-origin; TouchHudLayout anchors store y/1080.
                 return (width * ref_x / 2400.0, height * ref_y / 1080.0)
 
-            # Lean buttons must drive both bodycam roll and shoulder translation.
-            lean_left = point(420, 720)
-            command(sock, cmd="touch", phase="Began", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
-            leaned_left = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) <= -0.55)
-            if leaned_left.get("cameraMotionLocalRoll", 0.0) >= -2.0:
-                raise RuntimeError(f"Left lean did not roll the bodycam: {leaned_left}")
-            command(sock, cmd="touch", phase="Ended", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
-            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
-
-            lean_right = point(580, 720)
-            command(sock, cmd="touch", phase="Began", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
-            leaned_right = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) >= 0.55)
-            if leaned_right.get("cameraMotionLocalRoll", 0.0) <= 2.0:
-                raise RuntimeError(f"Right lean did not roll the bodycam: {leaned_right}")
-            command(sock, cmd="touch", phase="Ended", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
-            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
-
-            # Crouch is a toggle; verify the chest camera moves down and rises again.
-            standing_height = command(sock, cmd="state").get("cameraHeight", 1.4)
-            crouch = point(2250, 140)
-            command(sock, cmd="touch", phase="Began", slot=6, touchId=208, x=crouch[0], y=crouch[1])
-            crouched = wait_for_state(sock,
-                lambda state: state.get("cameraHeight", standing_height) < standing_height - 0.2)
-            command(sock, cmd="touch", phase="Ended", slot=6, touchId=208, x=crouch[0], y=crouch[1])
-            if crouched.get("cameraHeight", standing_height) >= standing_height - 0.2:
-                raise RuntimeError(f"Crouch did not lower the bodycam mount: {crouched}")
-            command(sock, cmd="touch", phase="Began", slot=6, touchId=209, x=crouch[0], y=crouch[1])
-            stood = wait_for_state(sock,
-                lambda state: state.get("cameraHeight", 0.0) >= standing_height - 0.12)
-            command(sock, cmd="touch", phase="Ended", slot=6, touchId=209, x=crouch[0], y=crouch[1])
-            if stood.get("cameraHeight", 0.0) < standing_height - 0.12:
-                raise RuntimeError(f"Camera did not return to standing height after crouch: {stood}")
-
             # Six simultaneous virtual contacts are sent through Unity's Input System.
             # The six independent roles are move, fire-drag aim, ADS, sprint and both leans.
             controls = [
@@ -217,6 +184,40 @@ def main():
             command(sock, cmd="layout_toggle")
 
             print("SHOUTER_BRIDGE_HUD_SIX_FINGER_ACCEPTANCE=PASS", flush=True)
+
+            # Lean buttons must drive both bodycam roll and shoulder translation.
+            lean_left = point(420, 720)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
+            leaned_left = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) <= -0.55)
+            if leaned_left.get("cameraMotionLocalRoll", 0.0) >= -2.0:
+                raise RuntimeError(f"Left lean did not roll the bodycam: {leaned_left}")
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
+            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
+
+            lean_right = point(580, 720)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
+            leaned_right = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) >= 0.55)
+            if leaned_right.get("cameraMotionLocalRoll", 0.0) <= 2.0:
+                raise RuntimeError(f"Right lean did not roll the bodycam: {leaned_right}")
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
+            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
+
+            # Crouch is a toggle; verify the chest camera moves down and rises again.
+            standing_height = command(sock, cmd="state").get("cameraHeight", 1.4)
+            crouch = point(2250, 140)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=208, x=crouch[0], y=crouch[1])
+            crouched = wait_for_state(sock,
+                lambda state: state.get("cameraHeight", standing_height) < standing_height - 0.2)
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=208, x=crouch[0], y=crouch[1])
+            if crouched.get("cameraHeight", standing_height) >= standing_height - 0.2:
+                raise RuntimeError(f"Crouch did not lower the bodycam mount: {crouched}")
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=209, x=crouch[0], y=crouch[1])
+            stood = wait_for_state(sock,
+                lambda state: state.get("cameraHeight", 0.0) >= standing_height - 0.12)
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=209, x=crouch[0], y=crouch[1])
+            if stood.get("cameraHeight", 0.0) < standing_height - 0.12:
+                raise RuntimeError(f"Camera did not return to standing height after crouch: {stood}")
+
 
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
             if not initial.get("cameraChestMounted"):
