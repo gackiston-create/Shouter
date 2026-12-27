@@ -546,17 +546,30 @@ namespace Shouter.Editor
             if (!File.Exists(modelPath))
                 throw new InvalidOperationException("The reviewed FieldOperator.fbx asset is missing.");
 
+            // FBX import exposes hidden "__preview__" clips as well as the real
+            // named animation clips. Preview clips can be incomplete/near-static;
+            // selecting the first substring match also accidentally picks
+            // "Crouch idle" for the neutral Idle state. Use only authored clips
+            // and prefer exact clip names before any fallback substring match.
             var clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
                 .OfType<AnimationClip>()
                 .Where(clip => clip && clip.length > 0.05f)
+                .Where(clip => !clip.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
                 .ToArray();
 
-            AnimationClip FindClip(string token) =>
-                clips.FirstOrDefault(clip => clip.name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0);
+            AnimationClip FindClip(string token, bool excludeCrouch = false) =>
+                clips.FirstOrDefault(clip =>
+                    (!excludeCrouch || clip.name.IndexOf("crouch", StringComparison.OrdinalIgnoreCase) < 0) &&
+                    clip.name.IndexOf(token, StringComparison.OrdinalIgnoreCase) >= 0);
 
-            var idle = FindClip("idle");
-            var walk = FindClip("walk");
-            var run = FindClip("run");
+            AnimationClip FindExactClip(string name) =>
+                clips.FirstOrDefault(clip =>
+                    clip.name.Equals(name, StringComparison.OrdinalIgnoreCase) ||
+                    clip.name.EndsWith("|" + name, StringComparison.OrdinalIgnoreCase));
+
+            var idle = FindExactClip("Idle") ?? FindClip("idle", true);
+            var walk = FindExactClip("Walk") ?? FindClip("walk");
+            var run = FindExactClip("Run") ?? FindClip("run");
             var crouch = FindClip("crouch");
             if (!idle || !walk || !run)
                 throw new InvalidOperationException(
@@ -598,6 +611,10 @@ namespace Shouter.Editor
 
             AssetDatabase.SaveAssets();
             Debug.Log("SHOUTER_FIELD_OPERATOR_CLIPS=" + string.Join(", ", clips.Select(clip => clip.name)));
+            Debug.Log("SHOUTER_FIELD_OPERATOR_CLIPS_SELECTED idle=" + idle.name + ":" + idle.length.ToString("F2") +
+                " walk=" + walk.name + ":" + walk.length.ToString("F2") +
+                " run=" + run.name + ":" + run.length.ToString("F2") +
+                " crouch=" + (crouch ? crouch.name : "NONE"));
             return controller;
         }
 
