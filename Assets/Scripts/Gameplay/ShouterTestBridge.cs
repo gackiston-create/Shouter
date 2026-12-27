@@ -81,7 +81,9 @@ namespace Shouter.Gameplay
             public bool lensTracksPlayerRoot, hasMuzzle;
             public bool deathSequenceStarted;
             public bool deathCameraDetached;
-            public float deathCameraFallDistance;
+            public float deathCameraFallDistance, deathCameraMass, deathSequenceElapsed;
+            public bool deathCameraStatic;
+            public float chestRotationErrorDegrees;
             public float chestFollowError;
             public int footContactCount;
             public bool footBonesReady;
@@ -354,6 +356,10 @@ namespace Shouter.Gameplay
                 deathSequenceStarted = cameraEffects && cameraEffects.DeathSequenceStarted,
                 deathCameraDetached = cameraEffects && cameraEffects.DeathCameraDetached,
                 deathCameraFallDistance = cameraEffects ? cameraEffects.DeathCameraFallDistance : 0f,
+                deathCameraMass = cameraEffects ? cameraEffects.DeathCameraMass : -1f,
+                deathCameraStatic = cameraEffects && cameraEffects.DeathCameraStatic,
+                deathSequenceElapsed = cameraEffects ? cameraEffects.DeathSequenceElapsed : -1f,
+                chestRotationErrorDegrees = cameraEffects ? cameraEffects.ChestRotationErrorDegrees : -1f,
                 chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
                 footContactCount = cameraEffects ? cameraEffects.FootContactCount : 0,
                 footBonesReady = cameraEffects && cameraEffects.FootBonesReady,

@@ -108,7 +108,8 @@ def main():
     xs=[q.get("cameraMotionLocalX",0) for q in movement_samples]
     rolls=[abs(q.get("cameraMotionLocalRoll",0)) for q in movement_samples]
     require(moved.get("footBonesReady") and moved.get("footContactCount",0)>=1 and
-        moved.get("chestFollowError",99)<=0.06 and 1.35<=moved.get("cameraMountHeight",-1)<=1.45,
+        moved.get("chestFollowError",99)<=0.06 and moved.get("chestRotationErrorDegrees",99)<=3.0 and
+        1.35<=moved.get("cameraMountHeight",-1)<=1.45,
         f"Foot contacts/chest mount failed: {moved}")
     require(max(ys)-min(ys)>=0.01 and max(xs)-min(xs)>=0.004 and max(rolls)>=0.2,
         f"Real foot-contact camera impulses were not visible: y={max(ys)-min(ys):.4f}, x={max(xs)-min(xs):.4f}, roll={max(rolls):.3f}")
@@ -174,7 +175,10 @@ def main():
     command(s,cmd="teleport",x=0,y=0,z=-10.5,yaw=0); wait(s,lambda q:q.get("wallBlend",1)<=0.2)
     command(s,cmd="kill_player")
     dead=wait(s,lambda q:q.get("recordingStopped") and q.get("deathSequenceStarted") and q.get("deathCameraDetached") and q.get("deathCameraFallDistance",0)>0.08,timeout=16)
-    require(dead.get("recordingStopped") and dead.get("deathCameraDetached") and dead.get("deathCameraFallDistance",0)>0.08,f"Death camera/REC STOPPED failed: {dead}")
+    require(dead.get("recordingStopped") and dead.get("deathCameraDetached") and
+        dead.get("deathCameraStatic") and abs(dead.get("deathCameraMass",-1)-1.0)<=0.05 and
+        dead.get("deathSequenceElapsed",0)>=2.0 and dead.get("deathCameraFallDistance",0)>0.08,
+        f"Death camera 1 kg fall/2 s hold/static/REC STOPPED failed: {dead}")
     print("SHOUTER_CAMERA_DEATH="+json.dumps(dead,sort_keys=True),flush=True)
     print("SHOUTER_CAMERA_ACCEPTANCE=PASSED",flush=True)
 

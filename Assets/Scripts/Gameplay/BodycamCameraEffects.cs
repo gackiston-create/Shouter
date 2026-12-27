@@ -45,6 +45,7 @@ namespace Shouter.Gameplay
         public bool LeftFootGrounded => leftFootGrounded;
         public bool RightFootGrounded => rightFootGrounded;
         private Vector3 mountPositionVelocity;
+        private Vector3 bodyMountAngularVelocity;
         private Vector3 baseMotionPosition;
         private float mountY;
         private float mountYVelocity;
@@ -73,6 +74,11 @@ namespace Shouter.Gameplay
         public bool DeathSequenceStarted => deathSequence;
         public bool DeathCameraDetached => deathSequence && deathRig && !deathRig.parent;
         public float DeathCameraFallDistance => deathRig ? Mathf.Max(0f, deathCameraStartY - deathRig.position.y) : 0f;
+        public float DeathCameraMass => deathBody ? deathBody.mass : -1f;
+        public bool DeathCameraStatic => deathBody && deathBody.isKinematic;
+        public float DeathSequenceElapsed => deathSequence ? Mathf.Max(0f, Time.time - (deathStopTime - 2f)) : -1f;
+        public float ChestRotationErrorDegrees => bodyMount && chestBone
+            ? Quaternion.Angle(bodyMount.rotation, chestBone.rotation) : -1f;
         public Vector3 CameraMotionLocalPosition =>
             cameraMotion ? cameraMotion.localPosition : bodyCamera ? bodyCamera.transform.localPosition : Vector3.zero;
         public float CameraMotionLocalRoll
@@ -198,8 +204,15 @@ namespace Shouter.Gameplay
                     Vector3 mountPosition = bodyMount.position;
                     Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
                     bodyMount.position = mountPosition;
-                    float follow = 1f - Mathf.Exp(-2f * Mathf.PI * mountHz * dt);
-                    bodyMount.rotation = Quaternion.Slerp(bodyMount.rotation, chestBone.rotation, follow);
+                    Quaternion relative = Quaternion.Inverse(chestBone.rotation) * bodyMount.rotation;
+                    relative.ToAngleAxis(out float angle, out Vector3 axis);
+                    if (angle > 180f) angle -= 360f;
+                    Vector3 rotationError = axis * angle;
+                    Spring(ref rotationError, ref bodyMountAngularVelocity, Vector3.zero, mountHz, 1f, dt);
+                    Quaternion rotationOffset = rotationError.sqrMagnitude > 0.000001f
+                        ? Quaternion.AngleAxis(rotationError.magnitude, rotationError.normalized)
+                        : Quaternion.identity;
+                    bodyMount.rotation = chestBone.rotation * rotationOffset;
                 }
                 else
                 {
