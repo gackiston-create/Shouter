@@ -337,3 +337,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Updated the HUD layout editor with an explicit 6-FINGER preset. It keeps the left-fire and both lean controls visible and places sprint in a dedicated position.
 - Replaced the previous five-contact automation scenario with a six-contact scenario on the Android virtual touchscreen. It simultaneously holds movement, fire-drag look, ADS, sprint, left lean and right lean; it asserts six independent owners and verifies clean release.
 - These are implementation/test-harness changes only. They are not accepted until the next Android emulator run passes the six-contact and HUD edit/persistence checks. Camera testing follows only after that gate passes.
+
+
+### 2026-12-27 — Test ordering correction
+
+- Reordered the live Android acceptance script so six-touch ownership/release and HUD editor size, opacity, position, persistence and range round-trip execute before lean/crouch and camera-rig assertions.
+- The six-touch probe still verifies fire-drag look while all six contacts are held; camera mount, breathing, look restoration, lean and crouch checks are sequenced after the HUD acceptance marker.
+- Commit `9295082b804f2616b3adac490cc01d6f10694ad6` contains the ordering correction. Android runtime result is pending; no acceptance gate is marked passed.
