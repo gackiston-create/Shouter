@@ -170,3 +170,7 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 
 
 - Acceptance script order corrected: HUD/six-finger and layout persistence now run before lean/crouch and camera-rig checks. The updated Android run is pending; this is not a pass.
+
+## Active six-touch geometry check — 2026-12-27
+
+- Source geometry review found Sprint/Joystick hitbox overlap in the previous 6-FINGER preset. Fixed by moving Sprint to normalized x=0.26 and updating automation coordinates. Awaiting fresh Android run 278; prior run 276 was superseded before the six-touch probe. No HUD pass claimed.
