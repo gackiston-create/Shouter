@@ -117,11 +117,17 @@ def main():
                     six.get("activeLeanRightTouches", 0) != 1 or
                     not six.get("aiming")):
                 raise RuntimeError(f"Six simultaneous independent touch owners were not retained: {six}")
+            # Stop the held fire input after the simultaneous six-finger assertion.
+            fire_x, fire_y = controls[1]
+            command(sock, cmd="touch", phase="Ended", slot=1, touchId=202, x=fire_x, y=fire_y)
+            wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 5 and
+                state.get("activeFireTouches", 0) == 0)
             # Both opposing lean controls must work, not merely own a touch.
             right_x, right_y = controls[5]
             command(sock, cmd="touch", phase="Ended", slot=5, touchId=206, x=right_x, y=right_y)
             left_only = wait_for_state(sock, lambda state:
-                state.get("touchOwners", 0) == 5 and
+                state.get("touchOwners", 0) == 4 and
                 state.get("activeLeanLeftTouches", 0) == 1 and
                 state.get("activeLeanRightTouches", 0) == 0 and
                 state.get("leanAmount", 0) < -0.05)
@@ -131,12 +137,12 @@ def main():
             wait_for_state(sock, lambda state: state.get("activeLeanLeftTouches", 0) == 0)
             command(sock, cmd="touch", phase="Began", slot=5, touchId=206, x=right_x, y=right_y)
             right_only = wait_for_state(sock, lambda state:
-                state.get("touchOwners", 0) == 5 and
+                state.get("touchOwners", 0) == 4 and
                 state.get("activeLeanLeftTouches", 0) == 0 and
                 state.get("activeLeanRightTouches", 0) == 1 and
                 state.get("leanAmount", 0) > 0.05)
             print("SHOUTER_BRIDGE_LEAN_RIGHT=" + json.dumps(right_only, sort_keys=True))
-            for slot in (0, 1, 2, 3, 5):
+            for slot in (0, 2, 3, 5):
                 x, y = controls[slot]
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=201 + slot, x=x, y=y)
             released = wait_for_state(sock, lambda state:
@@ -265,15 +271,18 @@ def main():
                 raise RuntimeError("Vertical look did not change camera pitch")
 
             # Fire at the target after movement and verified ADS release.
+            before_fire = command(sock, cmd="state")
+            if before_fire["enemyHealth"] <= 0:
+                raise RuntimeError(f"Enemy was already defeated before the controlled fire test: {before_fire}")
             for _ in range(5):
                 command(sock, cmd="fire")
                 time.sleep(0.18)
             time.sleep(1.0)
             after_fire = command(sock, cmd="state")
             print("SHOUTER_BRIDGE_AFTER_FIRE=" + json.dumps(after_fire, sort_keys=True))
-            if after_fire["magazine"] >= initial["magazine"]:
+            if after_fire["magazine"] >= before_fire["magazine"]:
                 raise RuntimeError("Firing did not consume ammunition")
-            if after_fire["enemyHealth"] >= initial["enemyHealth"]:
+            if after_fire["enemyHealth"] >= before_fire["enemyHealth"]:
                 raise RuntimeError("No verified damage reached the enemy")
 
             command(sock, cmd="reload")
