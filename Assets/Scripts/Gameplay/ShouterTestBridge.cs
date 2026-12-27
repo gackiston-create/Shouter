@@ -63,6 +63,7 @@ namespace Shouter.Gameplay
             public float wallBlend;
             public bool recordingStopped;
             public int touchOwners;
+            public int activeMoveTouches;
             public int activeFireTouches;
             public int activeReloadTouches;
             public int activeAdsTouches;
@@ -262,6 +263,7 @@ namespace Shouter.Gameplay
                 wallBlend = weapon ? weapon.WallProximityBlend : 0f,
                 recordingStopped = cameraEffects && cameraEffects.RecordingStopped,
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
+                activeMoveTouches = touchInput ? touchInput.ActiveMoveTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
                 activeReloadTouches = touchInput ? touchInput.ActiveReloadTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
