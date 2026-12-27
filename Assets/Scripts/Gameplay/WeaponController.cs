@@ -18,7 +18,7 @@ namespace Shouter.Gameplay
         [SerializeField] private float boreHeightAboveGrip = 0.07f;
         [SerializeField] private float effectivePitchInertia = 0.09f;
         [SerializeField] private float recoilTranslationScale = 2f;
-        [SerializeField] private float cameraRecoilDelay = 0.04f;
+        [SerializeField] private float cameraRecoilDelay = 0.02f;
         [SerializeField] private float fireInterval = 0.105f;
         [SerializeField] private int magazineSize = 30;
         [SerializeField] private int reserveAmmo = 120;
@@ -127,6 +127,13 @@ namespace Shouter.Gameplay
 
         private void Update()
         {
+            // Apply the delayed chest impulse in Update so the camera's later LateUpdate
+            // sees it in the same frame; this keeps the total delay inside 20–60 ms at 30 FPS.
+            if (cameraKickPending && Time.time >= cameraKickApplyTime)
+            {
+                cameraKick += pendingCameraKick;
+                cameraKickPending = false;
+            }
             UpdateImpactPool();
             if (!Application.isMobilePlatform)
             {
@@ -170,11 +177,6 @@ namespace Shouter.Gameplay
                 weaponPivot.localRotation = cameraMotion.localRotation;
             }
             float dt = Mathf.Min(Time.deltaTime, 0.05f);
-            if (cameraKickPending && Time.time >= cameraKickApplyTime)
-            {
-                cameraKick += pendingCameraKick;
-                cameraKickPending = false;
-            }
             float massFrequencyScale = Mathf.Sqrt(3.8f / Mathf.Max(0.7f, weaponMass));
             float positionFrequency = positionSpringFrequency * massFrequencyScale;
             float rotationFrequency = rotationSpringFrequency * massFrequencyScale;
