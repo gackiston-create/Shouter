@@ -257,14 +257,14 @@ namespace Shouter.Gameplay
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
             float targetPitch = explorer.CameraPitch - breathing * breathPitch * comfort -
                                 idleNoise * comfort - kick.x * comfort;
-            // Camera yaw comes from the chest/body turn; the residual aim belongs to the gun.
-            float targetYaw = kick.y * comfort;
-            currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.12f);
-            currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.12f);
+            float targetYaw = explorer.CameraYawOffset + kick.y * comfort;
+            // Aim yaw/pitch already use the v7 0.12 s SmoothDampAngle in FirstPersonExplorer.
+            // Apply this camera motion directly to avoid stacking a second smoothing filter.
+            currentPitch = targetPitch;
+            currentYaw = targetYaw;
             Quaternion target = Quaternion.Euler(currentPitch, currentYaw,
                 currentRoll + springRoll * comfort + kick.z * comfort);
-            motion.localRotation = Quaternion.Slerp(motion.localRotation,
-                target, 1f - Mathf.Exp(-18f * dt));
+            motion.localRotation = target;
 
             float hipFov = bodycamSettings ? bodycamSettings.camera.hipFov : 70f;
             float adsFov = bodycamSettings ? bodycamSettings.camera.adsFov : 60f;
