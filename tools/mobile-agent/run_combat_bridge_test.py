@@ -46,6 +46,16 @@ def angle_delta(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def wait_for_state(sock, predicate, timeout=2.5, interval=0.15):
+    """Poll across real Unity frames; fixed sleeps are unreliable on slow emulators."""
+    deadline = time.monotonic() + timeout
+    state = command(sock, cmd="state")
+    while not predicate(state) and time.monotonic() < deadline:
+        time.sleep(interval)
+        state = command(sock, cmd="state")
+    return state
+
+
 def main():
     try:
         with connect_bridge() as sock:
@@ -112,8 +122,8 @@ def main():
                 )
 
             command(sock, cmd="look", x=35, y=0)
-            time.sleep(0.35)
-            after_yaw = command(sock, cmd="state")
+            after_yaw = wait_for_state(
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) >= 1.0)
             yaw_delta = angle_delta(after_yaw["cameraYaw"], after_move["cameraYaw"])
             body_delta = angle_delta(after_yaw["playerYaw"], after_move["playerYaw"])
             print(f"SHOUTER_BRIDGE_YAW camera_delta={yaw_delta:.3f} body_delta={body_delta:.3f}")
@@ -121,15 +131,15 @@ def main():
                 raise RuntimeError(f"Horizontal look did not rotate the camera: {yaw_delta:.3f} degrees")
 
             command(sock, cmd="look", x=-35, y=0)
-            time.sleep(0.35)
-            after_yaw_restore = command(sock, cmd="state")
+            after_yaw_restore = wait_for_state(
+                sock, lambda state: angle_delta(state["cameraYaw"], after_move["cameraYaw"]) <= 1.0)
             yaw_restore_error = angle_delta(after_yaw_restore["cameraYaw"], after_move["cameraYaw"])
             if yaw_restore_error > 1.0:
                 raise RuntimeError(f"Horizontal look did not restore the camera direction: {yaw_restore_error:.3f} degrees")
 
             command(sock, cmd="look", x=0, y=-40)
-            time.sleep(0.3)
-            after_look = command(sock, cmd="state")
+            after_look = wait_for_state(
+                sock, lambda state: abs(state["cameraPitch"] - after_yaw_restore["cameraPitch"]) >= 0.5)
             pitch_delta = abs(after_look["cameraPitch"] - after_yaw_restore["cameraPitch"])
             print(f"SHOUTER_BRIDGE_LOOK pitch_delta={pitch_delta:.3f}")
             if pitch_delta < 0.5:
