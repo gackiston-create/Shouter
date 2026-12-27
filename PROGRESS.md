@@ -325,3 +325,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - The six-finger scenario releases the Fire finger immediately after the simultaneous-hold proof, preventing the held button from consuming the magazine during later HUD setup. The controlled combat test now compares ammunition and enemy health against a fresh pre-fire baseline.
 - Restored chest-mount, chest-follow, and sibling-weapon camera assertions after the HUD/touch section. This preserves the required order: HUD and six fingers first, camera system second.
 - Latest source commit: `95c098d39cace4f8b646b1b645d4bad9798891f6`; latest camera-gate follow-up: `d5d4c1cb274c3c8c7cf5a0a8d270278a7f8e2539`. Run 288 reached the Unity build stage and was superseded by the final joystick-response assertion. Current validation run: 52115581893 (run 289). Runtime acceptance remains unverified until its emulator test finishes.
+
+
+## 2026-12-27 — Unity compile failure isolated and corrected
+
+- Android workflow run 52115581893 (run 289) completed Blender preparation but failed at Unity C# compilation before APK generation. The exact compiler errors were CS0023 and CS0019 in ShouterTestBridge.cs: UnityEngine.InputSystem.Touchscreen is a UnityEngine.Object and cannot be tested with implicit boolean operators.
+- Replaced both virtual-touchscreen truthiness checks with explicit null comparisons. This is committed as fbb37f9511d007ca83f20c438f81eafca818397a.
+- Tightened the six-finger gate: Move is now distinguished from a touch that actually owns the Joystick HUD control. Added joystick-specific owner tracking and bridge telemetry; the Python acceptance test now requires exactly one active joystick owner during the six-finger hold and zero after release.
+- These are source corrections only. The next Unity compile and Android emulator run must pass before HUD acceptance can close. Camera work remains deferred.
