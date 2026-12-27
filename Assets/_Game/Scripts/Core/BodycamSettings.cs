@@ -32,6 +32,7 @@ namespace Shouter.Gameplay
             [Range(0.01f, 0.08f)] public float sprintStepImpulse = 0.045f;
             [Range(3f, 12f)] public float cameraSpringFrequency = 7f;
             [Range(0.5f, 1.2f)] public float cameraSpringDamping = 0.85f;
+            [Range(0f, 1f)] public float cameraShakeComfort = 1f;
             [Range(5f, 20f)] public float maximumLeanDegrees = 15f;
             [Range(0.1f, 0.35f)] public float leanOffset = 0.25f;
         }
