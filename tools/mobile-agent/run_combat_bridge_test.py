@@ -82,6 +82,11 @@ def main():
                 point(420, 720),   # Lean left
                 point(580, 720),   # Lean right
             ]
+            magazine_before_reload = initial["magazine"]
+            command(sock, cmd="fire")
+            spent_round = wait_for_state(sock, lambda state:
+                state.get("magazine", magazine_before_reload) < magazine_before_reload, timeout=5.0)
+            reload_start_magazine = spent_round["magazine"]
             before_six = command(sock, cmd="state")
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=201 + slot, x=x, y=y)
@@ -125,6 +130,10 @@ def main():
             wait_for_state(sock, lambda state:
                 state.get("touchOwners", 0) == 5 and
                 state.get("activeFireTouches", 0) == 0)
+            reload_complete = wait_for_state(sock, lambda state:
+                not state.get("reloading") and state.get("magazine", 0) > reload_start_magazine,
+                timeout=8.0)
+            print("SHOUTER_BRIDGE_TOUCH_RELOAD=" + json.dumps(reload_complete, sort_keys=True))
             move_response = wait_for_state(sock, lambda state:
                 state.get("activeMoveTouches", 0) == 1 and distance(before_six, state) > 0.05)
             print("SHOUTER_BRIDGE_JOYSTICK_RESPONSE=" + json.dumps(move_response, sort_keys=True))
@@ -159,8 +168,9 @@ def main():
                 state.get("activeAdsTouches", -1) == 0 and
                 state.get("activeLeanLeftTouches", -1) == 0 and
                 state.get("activeLeanRightTouches", -1) == 0)
-            if released.get("touchOwners", -1) != 0 or released.get("activeMoveTouches", -1) != 0 or
-                    released.get("activeJoystickTouches", -1) != 0:
+            if (released.get("touchOwners", -1) != 0 or
+                    released.get("activeMoveTouches", -1) != 0 or
+                    released.get("activeJoystickTouches", -1) != 0):
                 raise RuntimeError(f"Six touch owners did not release cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
@@ -172,7 +182,8 @@ def main():
             command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
             adjusted = command(sock, cmd="state")
             if (adjusted.get("layoutSelectedSize", 0) <= fire_editor.get("layoutSelectedSize", 0) or
-                    adjusted.get("layoutSelectedOpacity", 1) >= fire_editor.get("layoutSelectedOpacity", 1)):
+                    adjusted.get("layoutSelectedOpacity", 1) >= fire_editor.get("layoutSelectedOpacity", 1) or
+                    adjusted.get("layoutSelectedEffectiveAlpha", 1) >= fire_editor.get("layoutSelectedEffectiveAlpha", 1)):
                 raise RuntimeError(f"Fire button size/opacity controls did not update: before={fire_editor} after={adjusted}")
             command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
             moved_layout = command(sock, cmd="state")
@@ -184,19 +195,22 @@ def main():
             command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.2)
             joystick_after = command(sock, cmd="state")
             if (joystick_after.get("layoutSelectedSize", 0) <= joystick_before.get("layoutSelectedSize", 0) or
-                    joystick_after.get("layoutSelectedOpacity", 1) >= joystick_before.get("layoutSelectedOpacity", 1)):
+                    joystick_after.get("layoutSelectedOpacity", 1) >= joystick_before.get("layoutSelectedOpacity", 1) or
+                    joystick_after.get("layoutSelectedEffectiveAlpha", 1) >= joystick_before.get("layoutSelectedEffectiveAlpha", 1)):
                 raise RuntimeError(f"Joystick-specific size/opacity did not update: before={joystick_before} after={joystick_after}")
             command(sock, cmd="layout_toggle")
             wait_for_state(sock, lambda state: not state.get("layoutEditorOpen"))
             command(sock, cmd="layout_toggle")
             reopened = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
             if (abs(reopened.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
-                    abs(reopened.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001):
+                    abs(reopened.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(reopened.get("layoutSelectedEffectiveAlpha", 0) - joystick_after.get("layoutSelectedEffectiveAlpha", 0)) > 0.001):
                 raise RuntimeError(f"Joystick settings did not persist after editor reopen: {reopened}")
             command(sock, cmd="layout_select", control="Fire")
             fire_reopened = command(sock, cmd="state")
             if (abs(fire_reopened.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
                     abs(fire_reopened.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutSelectedEffectiveAlpha", 0) - moved_layout.get("layoutSelectedEffectiveAlpha", 0)) > 0.001 or
                     abs(fire_reopened.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001 or
                     abs(fire_reopened.get("layoutAnchorY", 0) - moved_layout.get("layoutAnchorY", 0)) > 0.0001):
                 raise RuntimeError(f"Fire size/opacity/position did not persist after editor reopen: {fire_reopened}")
@@ -211,6 +225,7 @@ def main():
                 raise RuntimeError(f"Range did not return to the layout editor: {returned}")
             if (abs(returned.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
                     abs(returned.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedEffectiveAlpha", 0) - joystick_after.get("layoutSelectedEffectiveAlpha", 0)) > 0.001 or
                     abs(returned.get("layoutAnchorX", 0) - joystick_after.get("layoutAnchorX", 0)) > 0.0001 or
                     abs(returned.get("layoutAnchorY", 0) - joystick_after.get("layoutAnchorY", 0)) > 0.0001):
                 raise RuntimeError(f"Range round-trip did not preserve Joystick layout edits: {returned}")

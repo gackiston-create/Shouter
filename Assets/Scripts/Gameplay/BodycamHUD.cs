@@ -291,13 +291,15 @@ namespace Shouter.Gameplay
                 Vector2 origin = touchInput.MoveOrigin;
                 stick.center = new Vector2(origin.x, Screen.height - origin.y);
             }
-            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * TouchHudLayout.GlobalOpacity);
+            GUI.color = new Color(0.82f, 0.9f, 0.95f,
+                0.24f * TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Joystick));
             GUI.DrawTexture(stick, joystickRing);
             Vector2 stickOffset = explorer.MoveInput * (stick.width * 0.27f);
             float knobSize = stick.width * 0.27f;
             Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
                 stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
-            GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f * TouchHudLayout.GlobalOpacity);
+            GUI.color = new Color(0.92f, 0.96f, 1f,
+                0.58f * TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Joystick));
             GUI.DrawTexture(knob, recDot);
             DrawLayoutButton(TouchHudLayout.ControlId.Sprint, "SPRINT", new Color(0.10f, 0.16f, 0.21f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Crouch, touchInput && touchInput.CrouchToggled ? "STAND" : "CROUCH", new Color(0.10f, 0.16f, 0.21f, 1f), false);

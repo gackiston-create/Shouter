@@ -77,6 +77,7 @@ namespace Shouter.Gameplay
             public bool layoutEditorOpen;
             public float layoutSelectedSize;
             public float layoutSelectedOpacity;
+            public float layoutSelectedEffectiveAlpha;
             public float layoutAnchorX;
             public float layoutAnchorY;
             public int screenWidth;
@@ -279,6 +280,7 @@ namespace Shouter.Gameplay
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
                 layoutSelectedSize = TouchHudLayout.SelectedSize,
                 layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutSelectedEffectiveAlpha = TouchHudLayout.GetAlpha(TouchHudLayout.SelectedControl),
                 layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
                 layoutAnchorY = TouchHudLayout.SelectedAnchor.y,
                 screenWidth = Screen.width,

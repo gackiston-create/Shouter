@@ -414,6 +414,24 @@ namespace Shouter.Editor
 
         public static void BuildAndroidRelease() => BuildAndroidInternal(false, "Shouter-Release.apk", false);
 
+        // Input-handler changes alter compilation defines. Configure them in a
+        // separate Editor process, then restart before compiling/building URP.
+        public static void ConfigureProjectInputBackends()
+        {
+            try
+            {
+                Debug.Log("SHOUTER_INPUT_BACKENDS_SETUP=START");
+                EnsureInputSystemBackends();
+                Debug.Log("SHOUTER_INPUT_BACKENDS_SETUP=COMPLETE restart_required=true");
+                EditorApplication.Exit(0);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static void BuildAndroidInternal(bool enableAutomation, string apkFileName, bool runM4Audit)
         {
             try
@@ -615,9 +633,10 @@ namespace Shouter.Editor
             var serialized = new SerializedObject(playerSettings);
             var activeInputHandler = serialized.FindProperty("activeInputHandler");
             if (activeInputHandler == null) throw new InvalidOperationException("PlayerSettings.activeInputHandler is unavailable.");
+            int previous = activeInputHandler.intValue;
             activeInputHandler.intValue = 2;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            Debug.Log("SHOUTER_INPUT_BACKENDS=Both");
+            bool changed = serialized.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log($"SHOUTER_INPUT_BACKENDS=Both previous={previous} changed={changed}");
         }
 
         private static Animator AddPlayerFieldOperator(GameObject playerRoot, AnimatorController controller)

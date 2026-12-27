@@ -336,3 +336,13 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 
 - Source review found one remaining HUD defect before acceptance: the Joystick ring and knob currently multiply only by global opacity, ignoring the Joystick's own per-control opacity. This means the editor can save a joystick opacity value that is not reflected in the rendered control. The rendering path and test telemetry will be corrected and included in a subsequent Android run; HUD acceptance remains open.
+
+
+## 2026-12-27 — Run 293: C# compiles; Unity Android player build blocked by input-backend define mismatch
+
+- The explicit Touchscreen null-check fix compiled successfully. Unity generated the scene and completed 462 build graph tasks, including player script assemblies; the earlier CS0023/CS0019 errors are resolved.
+- Android player build then failed with Unity's class-layout compatibility error for URP Core's `UnityEngine.Rendering.DebugActionDesc`: Editor serialization expected `axisTrigger`, while the Android player assembly contained `buttonAction`. The build log shows `EnsureInputSystemBackends` changed `PlayerSettings.activeInputHandler` to Both inside the already-running Editor process. This changed player compilation defines without restarting the Editor that had compiled the Editor-side URP assembly.
+- Added a dedicated first Editor invocation to configure Both and exit; the actual Android build now starts in a fresh Editor process with matching defines. This is a root-cause fix, not a build-error suppression.
+- Also corrected the discovered Joystick per-control opacity rendering defect: ring and knob now use effective Joystick alpha (per-control × global). The bridge exposes effective alpha and the acceptance test verifies Fire and Joystick effective alpha persistence.
+- The six-finger test now spends one round before the simultaneous hold and requires the Reload finger to replenish ammunition, so Reload is tested as an action rather than only an owner count.
+- Run 293 produced no APK and did not reach emulator testing. Next run must pass the two-stage Unity build, then the Android six-finger/HUD test. Camera acceptance remains after the HUD gate.

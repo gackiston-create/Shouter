@@ -212,3 +212,8 @@ The HUD and six-finger milestone is the first acceptance gate. The Android test 
 - Release the Fire touch after confirming all six roles are simultaneously active, so the acceptance sequence tests touch concurrency without accidentally draining ammunition before the separate combat test.
 - Compare the later combat result to a fresh state captured immediately before controlled firing, because the six-finger Reload action may legitimately change the magazine before that point.
 - Verify Fire and Joystick settings independently after editor reopen; preserve the selected Joystick state through the range round-trip. Keep all camera gates after HUD/touch acceptance.
+
+
+## 2026-12-27 — Configure Unity input backends before the build Editor starts
+
+Run 293 proved that changing `PlayerSettings.activeInputHandler` to Both during scene generation creates a URP Core editor/player serialized-class mismatch. Keep the setting at Both, but set it in a dedicated Unity Editor process that exits before the actual build. The build must start in a fresh Editor process so package assemblies and the Android player share the same compilation defines.
