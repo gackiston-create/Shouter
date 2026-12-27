@@ -344,3 +344,9 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Reordered the live Android acceptance script so six-touch ownership/release and HUD editor size, opacity, position, persistence and range round-trip execute before lean/crouch and camera-rig assertions.
 - The six-touch probe still verifies fire-drag look while all six contacts are held; camera mount, breathing, look restoration, lean and crouch checks are sequenced after the HUD acceptance marker.
 - Commit `9295082b804f2616b3adac490cc01d6f10694ad6` contains the ordering correction. Android runtime result is pending; no acceptance gate is marked passed.
+
+### 2026-12-27 — Six-touch hitbox collision correction
+
+- Reviewed actual 1280×720 hitbox geometry and found the previous Sprint anchor overlapped the Joystick rectangle. The control hit-test checks Joystick first, so Sprint input could be consumed as movement.
+- Moved Sprint to normalized x=0.26 in the 6-FINGER preset and moved the automation contact to the corresponding reference coordinate. Commits: `a39e464` (layout), `e74eab4` (test coordinates).
+- Fresh Android run 278 is pending. This is a source-level correction, not a verified runtime pass.
