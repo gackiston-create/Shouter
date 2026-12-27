@@ -370,3 +370,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Confirmed in the initial live state: chest camera is bound; follow position error 0.00085 m; chest rotation error 0.168°; near clip 0.03 m; hip FOV 70°; lens driver tracks CameraMotion; M4 muzzle socket and sibling weapon pivot exist; app is rendering normally.
 - Not verified because the first assertion stopped the run: 5°/1° dead-zone transitions, ADS sight alignment, 30/60 FPS recoil equivalence, foot-contact impulses, landing dip, lean/wall blocking, wall low-ready and death-camera 1 kg / 2 s hold / REC STOPPED.
 - The workflow's APK-upload step was skipped after the camera test failure. No APK has been delivered. Run conclusion: failure at initial camera calibration, not a Unity compile/build failure.
+
+
+
+## 2026-12-27 — Latest release build and downloadable artifact
+
+- Latest run `52136838104` on commit `7cb06194cc90c2779e9919fcc8d53a56073ee23d`: Unity build succeeded, clean ARM64 release APK build succeeded, and the APK contents audit succeeded. The Android emulator camera acceptance did not pass; it stopped at the standing mount forward-offset check.
+- Runtime telemetry from that run also reports player visual height 1.913 m and hostile visual height 1.901 m (not the 1.80 m target); standing mount height 1.416 m and forward offset 0.069 m. Treat these as remaining camera/character calibration defects, not completed acceptance.
+- APK upload had been guarded by `if: success()`, so it was skipped when camera acceptance failed even though the clean release APK was built. The upload condition is changed to `if: always()` so the most recent built APK can be delivered for owner evaluation while the remaining acceptance items stay open.

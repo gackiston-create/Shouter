@@ -191,3 +191,11 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - A more serious discrepancy: editor validation reported both visual models at 1.800 m, but live bridge measured player 1.9128 m and hostile 1.9005 m; hostile renderer feet were 0.240 m above its ground/root anchor. Must fix the runtime measurement/normalization after skinned animation and explicitly verify foot grounding.
 - Live positive checks: chest mount exists, position follow error 0.00085 m, rotation error 0.168°, camera near clip 0.03 m, hip FOV 70°, lens is attached to CameraMotion, M4 muzzle and weapon-pivot sibling present, rendered startup frame healthy.
 - The test terminated at initial calibration, so all later dynamic camera assertions remain unverified. APK artifact upload was skipped. Do not merge PR #20 or issue the APK as validated until a rerun passes.
+
+
+
+## B45 — Latest build available, camera acceptance not yet passed
+
+- Run `52136838104`: Unity build, clean ARM64 APK build, and APK content audit succeeded. Android 15 camera acceptance failed at the initial standing mount forward-offset assertion (measured 0.0686 m versus the then-tested 0.08–0.12 m band).
+- Same runtime snapshot: player rendered height 1.9128 m and hostile 1.9005 m, above the 1.80 m ±0.05 m target; camera mount height 1.416 m, chest position follow error 0.00085 m, chest rotation error 0.168°, near clip 0.03 m. Later camera checks were not reached in this run.
+- APK upload was skipped solely because workflow used `if: success()` after the camera test failure. Workflow now always uploads the already-built clean release APK; this is a test build for owner evaluation, not a fully camera-accepted release.
