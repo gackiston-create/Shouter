@@ -178,15 +178,32 @@ def main():
             editor = command(sock, cmd="state")
             if not editor.get("layoutEditorOpen"):
                 raise RuntimeError(f"Touch layout editor did not open: {editor}")
+            command(sock, cmd="layout_select", control="Fire")
+            fire_editor = command(sock, cmd="state")
             command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
             adjusted = command(sock, cmd="state")
-            if adjusted.get("layoutSelectedSize", 0) <= editor.get("layoutSelectedSize", 0) or adjusted.get("layoutSelectedOpacity", 1) >= editor.get("layoutSelectedOpacity", 1):
-                raise RuntimeError(f"Per-button size/opacity controls did not update: before={editor} after={adjusted}")
+            if (adjusted.get("layoutSelectedSize", 0) <= fire_editor.get("layoutSelectedSize", 0) or
+                    adjusted.get("layoutSelectedOpacity", 1) >= fire_editor.get("layoutSelectedOpacity", 1)):
+                raise RuntimeError(f"Fire button size/opacity controls did not update: before={fire_editor} after={adjusted}")
             command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
             moved_layout = command(sock, cmd="state")
             if (abs(moved_layout.get("layoutAnchorX", 0) - adjusted.get("layoutAnchorX", 0)) < 0.0001 and
                     abs(moved_layout.get("layoutAnchorY", 0) - adjusted.get("layoutAnchorY", 0)) < 0.0001):
                 raise RuntimeError(f"Normalized button position did not change: {moved_layout}")
+            command(sock, cmd="layout_select", control="Joystick")
+            joystick_before = command(sock, cmd="state")
+            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.2)
+            joystick_after = command(sock, cmd="state")
+            if (joystick_after.get("layoutSelectedSize", 0) <= joystick_before.get("layoutSelectedSize", 0) or
+                    joystick_after.get("layoutSelectedOpacity", 1) >= joystick_before.get("layoutSelectedOpacity", 1)):
+                raise RuntimeError(f"Joystick-specific size/opacity did not update: before={joystick_before} after={joystick_after}")
+            command(sock, cmd="layout_toggle")
+            wait_for_state(sock, lambda state: not state.get("layoutEditorOpen"))
+            command(sock, cmd="layout_toggle")
+            reopened = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
+            if (abs(reopened.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(reopened.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001):
+                raise RuntimeError(f"Joystick settings did not persist after editor reopen: {reopened}")
             command(sock, cmd="range_begin")
             range_state = command(sock, cmd="state")
             if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
