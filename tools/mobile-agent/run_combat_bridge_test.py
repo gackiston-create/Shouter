@@ -117,7 +117,27 @@ def main():
                     six.get("activeLeanRightTouches", 0) != 1 or
                     not six.get("aiming")):
                 raise RuntimeError(f"Six simultaneous independent touch owners were not retained: {six}")
-            for slot, (x, y) in enumerate(controls):
+            # Both opposing lean controls must work, not merely own a touch.
+            right_x, right_y = controls[5]
+            command(sock, cmd="touch", phase="Ended", slot=5, touchId=206, x=right_x, y=right_y)
+            left_only = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 5 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 0 and
+                state.get("leanAmount", 0) < -0.05)
+            print("SHOUTER_BRIDGE_LEAN_LEFT=" + json.dumps(left_only, sort_keys=True))
+            left_x, left_y = controls[4]
+            command(sock, cmd="touch", phase="Ended", slot=4, touchId=205, x=left_x, y=left_y)
+            wait_for_state(sock, lambda state: state.get("activeLeanLeftTouches", 0) == 0)
+            command(sock, cmd="touch", phase="Began", slot=5, touchId=206, x=right_x, y=right_y)
+            right_only = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 5 and
+                state.get("activeLeanLeftTouches", 0) == 0 and
+                state.get("activeLeanRightTouches", 0) == 1 and
+                state.get("leanAmount", 0) > 0.05)
+            print("SHOUTER_BRIDGE_LEAN_RIGHT=" + json.dumps(right_only, sort_keys=True))
+            for slot in (0, 1, 2, 3, 5):
+                x, y = controls[slot]
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=201 + slot, x=x, y=y)
             released = wait_for_state(sock, lambda state:
                 state.get("touchOwners", -1) == 0 and
