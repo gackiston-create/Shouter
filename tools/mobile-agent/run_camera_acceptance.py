@@ -134,7 +134,9 @@ def main():
     print(f"SHOUTER_CAMERA_LANDING_DIP={dip:.4f}",flush=True)
 
     command(s,cmd="crouch",enabled=True); crouch=wait(s,lambda q:0.92<=q.get("cameraMountHeight",-1)<=1.08)
-    require(0.92<=crouch.get("cameraMountHeight",-1)<=1.08,f"Crouch mount is not 1.00 m: {crouch}")
+    require(0.92<=crouch.get("cameraMountHeight",-1)<=1.08 and
+        crouch.get("chestFollowError",99)<=0.06 and crouch.get("chestRotationErrorDegrees",99)<=3.0,
+        f"Crouch mount must stay chest-bound at 1.00 m: {crouch}")
     command(s,cmd="crouch",enabled=False); wait(s,lambda q:1.35<=q.get("cameraMountHeight",-1)<=1.45)
     lean_base=command(s,cmd="state").get("cameraMotionLocalX",0)
     command(s,cmd="lean",x=1); right=wait(s,lambda q:q.get("leanAmount",0)>=0.85 and

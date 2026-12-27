@@ -22,7 +22,6 @@ namespace Shouter.Gameplay
         private Transform cameraMotion;
         [SerializeField] private Transform chestBone;
         [SerializeField] private Transform playerRoot;
-        [SerializeField] private float chestHeightOffset;
         private Animator bodyAnimator;
         private Transform leftFoot;
         private Transform rightFoot;
@@ -131,9 +130,10 @@ namespace Shouter.Gameplay
                 ? bodycamSettings
                 : Resources.Load<BodycamSettings>("BodycamSettings");
             float forward = settings ? settings.camera.bodyMountForward : 0.1f;
-            float mountHeight = settings ? settings.camera.bodyMountHeight : 1.4f;
+            Transform root = playerRoot ? playerRoot : movement.transform;
+            Vector3 chestLocal = root.InverseTransformPoint(chestBone.position);
             Vector3 target = chestBone.position + chestBone.forward * forward +
-                             Vector3.up * (chestHeightOffset + movement.CameraHeight - mountHeight);
+                             root.up * (movement.CameraHeight - chestLocal.y);
             return Vector3.Distance(mount.position, target);
         }
         public void BindChest(Transform bone, Transform root)
@@ -143,8 +143,6 @@ namespace Shouter.Gameplay
             chestBone = bone;
             playerRoot = root;
             bodycamSettings = Resources.Load<BodycamSettings>("BodycamSettings");
-            float mountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
-            chestHeightOffset = mountHeight - root.InverseTransformPoint(bone.position).y;
             Debug.Log("SHOUTER_CAMERA_CHEST_BONE_BOUND=" + bone.name + " mountHeight=1.40 forward=0.10");
         }
 
@@ -207,9 +205,9 @@ namespace Shouter.Gameplay
                 float mountForward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
                 if (chestBone)
                 {
-                    float configuredMountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
+                    Vector3 chestLocal = playerRoot.InverseTransformPoint(chestBone.position);
                     Vector3 targetMount = chestBone.position + chestBone.forward * mountForward +
-                                          Vector3.up * (chestHeightOffset + explorer.CameraHeight - configuredMountHeight);
+                                          playerRoot.up * (explorer.CameraHeight - chestLocal.y);
                     Vector3 mountPosition = bodyMount.position;
                     Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
                     bodyMount.position = mountPosition;
