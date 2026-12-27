@@ -117,34 +117,62 @@ def main():
             if pitch_delta < 0.5:
                 raise RuntimeError("Vertical look did not change camera pitch")
 
-            # Five simultaneous virtual contacts are sent through Unity's Input System.
+            # Six simultaneous virtual fingers: move, fire-drag, ADS, reload, left lean, right lean.
             width, height = initial["screenWidth"], initial["screenHeight"]
             def point(ref_x, ref_y):
-                # Touchscreen coordinates are bottom-left-origin; TouchHudLayout anchors store y/1080.
+                # Touchscreen coordinates are bottom-left-origin; HUD anchors use top-left normalization.
                 return (width * ref_x / 2400.0, height * ref_y / 1080.0)
-            controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
+            controls = [
+                point(300, 300),   # Move joystick
+                point(2100, 320),  # Fire + drag-to-look
+                point(2250, 560),  # ADS
+                point(1880, 170),  # Reload
+                point(420, 720),   # Lean left
+                point(580, 720),   # Lean right
+            ]
+            before_six = command(sock, cmd="state")
             for slot, (x, y) in enumerate(controls):
-                command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            # Move the left joystick and drag the fire finger; both owners must remain stable.
+                command(sock, cmd="touch", phase="Began", slot=slot, touchId=201 + slot, x=x, y=y)
+            wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 6 and
+                state.get("activeFireTouches", 0) == 1 and
+                state.get("activeReloadTouches", 0) == 1 and
+                state.get("activeAdsTouches", 0) == 1 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 1)
             move_x, move_y = controls[0]
             fire_x, fire_y = controls[1]
-            command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
-            command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
-            time.sleep(0.2)
-            five = command(sock, cmd="state")
-            print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
-            if (five.get("touchOwners", 0) < 5 or
-                    five.get("activeAdsTouches", 0) < 1 or
-                    five.get("activeFireTouches", 0) < 1 or
-                    not five.get("aiming")):
-                raise RuntimeError(f"Five simultaneous touch owners were not retained: {five}")
+            command(sock, cmd="touch", phase="Moved", slot=0, touchId=201, x=move_x, y=move_y + 70, dx=0, dy=70)
+            command(sock, cmd="touch", phase="Moved", slot=1, touchId=202, x=fire_x + 18, y=fire_y, dx=18, dy=0)
+            six = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 6 and
+                state.get("activeReloadTouches", 0) == 1 and
+                state.get("activeAdsTouches", 0) == 1 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 1 and
+                state.get("aiming") and
+                angle_delta(state.get("cameraYaw", before_six["cameraYaw"]),
+                            before_six["cameraYaw"]) >= 0.3)
+            print("SHOUTER_BRIDGE_SIX_TOUCHES=" + json.dumps(six, sort_keys=True))
+            if (six.get("touchOwners", 0) != 6 or
+                    six.get("activeFireTouches", 0) != 1 or
+                    six.get("activeReloadTouches", 0) != 1 or
+                    six.get("activeAdsTouches", 0) != 1 or
+                    six.get("activeLeanLeftTouches", 0) != 1 or
+                    six.get("activeLeanRightTouches", 0) != 1 or
+                    not six.get("aiming")):
+                raise RuntimeError(f"Six simultaneous independent touch owners were not retained: {six}")
             for slot, (x, y) in enumerate(controls):
-                command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            released = command(sock, cmd="state")
+                command(sock, cmd="touch", phase="Ended", slot=slot, touchId=201 + slot, x=x, y=y)
+            released = wait_for_state(sock, lambda state:
+                state.get("touchOwners", -1) == 0 and
+                state.get("activeFireTouches", -1) == 0 and
+                state.get("activeReloadTouches", -1) == 0 and
+                state.get("activeAdsTouches", -1) == 0 and
+                state.get("activeLeanLeftTouches", -1) == 0 and
+                state.get("activeLeanRightTouches", -1) == 0)
             if released.get("touchOwners", -1) != 0:
-                raise RuntimeError(f"Touch owners were not released cleanly: {released}")
+                raise RuntimeError(f"Six touch owners did not release cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
             editor = command(sock, cmd="state")
