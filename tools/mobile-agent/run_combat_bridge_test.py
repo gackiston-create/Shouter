@@ -116,9 +116,11 @@ def main():
                 state.get("activeAdsTouches", -1) == 0 and
                 state.get("activeLeanLeftTouches", -1) == 0 and
                 state.get("activeLeanRightTouches", -1) == 0 and
+                state.get("activeSprintTouches", -1) == 0 and
                 not state.get("moveTouchActive", True))
-            if released.get("touchOwners", -1) != 0:
-                raise RuntimeError(f"Touch owners were not released cleanly: {released}")
+            if (released.get("touchOwners", -1) != 0 or
+                    released.get("activeSprintTouches", -1) != 0):
+                raise RuntimeError(f"Touch owners or sprint state were not released cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
             editor = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
