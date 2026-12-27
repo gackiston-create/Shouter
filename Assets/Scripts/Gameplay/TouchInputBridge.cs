@@ -19,6 +19,7 @@ namespace Shouter.Gameplay
         private readonly HashSet<int> seen = new HashSet<int>();
         private readonly List<int> stale = new List<int>(10);
         private readonly HashSet<int> fire = new HashSet<int>();
+        private readonly HashSet<int> reload = new HashSet<int>();
         private readonly HashSet<int> ads = new HashSet<int>();
         private readonly HashSet<int> sprint = new HashSet<int>();
         private readonly HashSet<int> leanLeft = new HashSet<int>();
@@ -37,6 +38,7 @@ namespace Shouter.Gameplay
         public bool CrouchToggled => crouchToggled;
         public int OwnedTouchCount => owners.Count;
         public int ActiveFireTouchCount => fire.Count;
+        public int ActiveReloadTouchCount => reload.Count;
         public int ActiveAdsTouchCount => ads.Count;
         public int ActiveSprintTouchCount => sprint.Count;
         public int ActiveLeanLeftTouchCount => leanLeft.Count;
@@ -157,7 +159,7 @@ namespace Shouter.Gameplay
                     case TouchHudLayout.ControlId.LeftFire:
                         owners[id] = Owner.Fire; fire.Add(id); fireBufferUntil = Time.unscaledTime + 0.15f; return;
                     case TouchHudLayout.ControlId.Ads: owners[id] = Owner.Ads; ads.Add(id); return;
-                    case TouchHudLayout.ControlId.Reload: owners[id] = Owner.Reload; weapon?.RequestReload(); return;
+                    case TouchHudLayout.ControlId.Reload: owners[id] = Owner.Reload; reload.Add(id); weapon?.RequestReload(); return;
                     case TouchHudLayout.ControlId.Crouch: owners[id] = Owner.Crouch; crouchToggled = !crouchToggled; return;
                     case TouchHudLayout.ControlId.Sprint: owners[id] = Owner.Sprint; sprint.Add(id); return;
                     case TouchHudLayout.ControlId.LeanLeft: owners[id] = Owner.LeanLeft; leanLeft.Add(id); return;
@@ -204,6 +206,7 @@ namespace Shouter.Gameplay
                     if (moveFinger == id) { moveFinger = -1; explorer.SetMoveInput(Vector2.zero); }
                     break;
                 case Owner.Fire: fire.Remove(id); break;
+                case Owner.Reload: reload.Remove(id); break;
                 case Owner.Ads: ads.Remove(id); break;
                 case Owner.Sprint: sprint.Remove(id); break;
                 case Owner.LeanLeft: leanLeft.Remove(id); break;
