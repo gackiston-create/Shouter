@@ -66,6 +66,17 @@ namespace Shouter.Gameplay
         public Vector3 CameraKick => cameraKick;
         public float WeaponMass => weaponMass;
         public float WallProximityBlend => wallBlend;
+        public bool HasSightAlignmentPoint => m4CarbineAnimator && m4CarbineAnimator.AimPoint;
+        public float SightAlignmentErrorDegrees
+        {
+            get
+            {
+                if (!aimCamera || !HasSightAlignmentPoint) return -1f;
+                Vector3 sightDirection = m4CarbineAnimator.AimPoint.position - aimCamera.transform.position;
+                if (sightDirection.sqrMagnitude < 0.000001f) return -1f;
+                return Vector3.Angle(aimCamera.transform.forward, sightDirection);
+            }
+        }
         public bool HasSiblingWeaponPivot => cameraMotion && weaponPivot && cameraMotion.parent == weaponPivot.parent && weaponPivot.parent && weaponPivot.parent.name == "BodyMount";
 
         private void Awake()
