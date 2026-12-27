@@ -43,7 +43,9 @@ namespace Shouter.Gameplay
         public static bool EditorOpen { get; private set; }
         public static float SelectedSize => Get(selected).size;
         public static float SelectedOpacity => Get(selected).opacity;
+        public static float SelectedAlpha => GetAlpha(selected);
         public static Vector2 SelectedAnchor => Get(selected).anchor;
+        public static string SelectedControlName => selected.ToString();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static void AdjustSelectedForTest(float sizeDelta, float opacityDelta)
@@ -58,6 +60,11 @@ namespace Shouter.Gameplay
             item.anchor = new Vector2(Mathf.Clamp01(item.anchor.x + normalizedDelta.x),
                                       Mathf.Clamp01(item.anchor.y + normalizedDelta.y));
             Save();
+        }
+        public static void SelectForTest(ControlId id)
+        {
+            Ensure();
+            selected = id;
         }
 #endif
         public static float GlobalOpacity { get { Ensure(); return Active.globalOpacity; } }
