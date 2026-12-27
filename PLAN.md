@@ -237,3 +237,18 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## Focused milestone — HUD and six-finger touch (2026-12-27)
+
+This milestone is first in the requested order. Camera work is explicitly deferred until the HUD/touch acceptance gate passes.
+
+Acceptance requirements:
+1. Six independent concurrent touch owners: Move, Fire with drag-to-look, ADS, Reload, Lean Left, Lean Right.
+2. Assert exactly six retained owners and one active owner for each role; move and fire-drag must produce movement/look response; all six must release without stuck input.
+3. Exercise HUD editor selection, per-control size, opacity and normalized position for Fire and Joystick independently.
+4. Verify editor close/reopen persistence and Test → Range → Return preserving the selected layout.
+5. Build and run the Android emulator bridge test. Source inspection alone does not close this milestone.
+6. Only after all HUD/touch gates pass, proceed to the Bodycam camera milestone.
+
+The existing five-finger v7 acceptance test is superseded by this six-finger acceptance requirement.
