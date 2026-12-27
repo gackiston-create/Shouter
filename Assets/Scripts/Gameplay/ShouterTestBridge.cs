@@ -82,6 +82,7 @@ namespace Shouter.Gameplay
             public int screenHeight;
             public bool aiming;
             public float health, maxHealth;
+            public float leanAmount;
             public int magazine, reserveAmmo;
             public bool reloading;
             public float enemyHealth;
@@ -281,6 +282,7 @@ namespace Shouter.Gameplay
                 screenWidth = Screen.width,
                 screenHeight = Screen.height,
                 aiming = weapon && weapon.IsAiming,
+                leanAmount = player.LeanAmount,
                 health = vitals.Health,
                 maxHealth = vitals.MaximumHealth,
                 magazine = weapon.Magazine,
