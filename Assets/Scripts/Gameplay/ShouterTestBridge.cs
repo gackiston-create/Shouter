@@ -64,6 +64,10 @@ namespace Shouter.Gameplay
             public int touchOwners;
             public int activeFireTouches;
             public int activeAdsTouches;
+            public int activeSprintTouches;
+            public int activeLeanLeftTouches;
+            public int activeLeanRightTouches;
+            public string layoutSelectedControl;
             public bool rangeActive;
             public int rangeTargetCount;
             public bool layoutEditorOpen;
@@ -187,6 +191,9 @@ namespace Shouter.Gameplay
                     vitals.SetAutomationInvulnerable(false);
                     vitals.ApplyDamage(vitals.MaximumHealth);
                     return "{\"ok\":true}";
+                case "layout_select":
+                    TouchHudLayout.SelectForTest((TouchHudLayout.ControlId)Enum.Parse(typeof(TouchHudLayout.ControlId), command.control, true));
+                    return "{\\\"ok\\\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
                     return "{\"ok\":true}";
@@ -255,6 +262,10 @@ namespace Shouter.Gameplay
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
+                activeSprintTouches = touchInput ? touchInput.ActiveSprintTouchCount : 0,
+                activeLeanLeftTouches = touchInput ? touchInput.ActiveLeanLeftTouchCount : 0,
+                activeLeanRightTouches = touchInput ? touchInput.ActiveLeanRightTouchCount : 0,
+                layoutSelectedControl = TouchHudLayout.SelectedControl.ToString(),
                 rangeActive = rangeSession && rangeSession.IsActive,
                 rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
