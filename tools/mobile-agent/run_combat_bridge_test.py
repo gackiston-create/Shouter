@@ -46,6 +46,17 @@ def angle_delta(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def wait_for_state(sock, predicate, timeout=5.0, interval=0.05):
+    deadline = time.monotonic() + timeout
+    last_state = None
+    while time.monotonic() < deadline:
+        last_state = command(sock, cmd="state")
+        if predicate(last_state):
+            return last_state
+        time.sleep(interval)
+    raise RuntimeError(f"Timed out waiting for bridge state; last state: {last_state}")
+
+
 def main():
     try:
         with connect_bridge() as sock:
@@ -135,6 +146,7 @@ def main():
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=201 + slot, x=x, y=y)
             wait_for_state(sock, lambda state:
                 state.get("touchOwners", 0) == 6 and
+                state.get("activeMoveTouches", 0) == 1 and
                 state.get("activeFireTouches", 0) == 1 and
                 state.get("activeReloadTouches", 0) == 1 and
                 state.get("activeAdsTouches", 0) == 1 and
@@ -146,6 +158,7 @@ def main():
             command(sock, cmd="touch", phase="Moved", slot=1, touchId=202, x=fire_x + 18, y=fire_y, dx=18, dy=0)
             six = wait_for_state(sock, lambda state:
                 state.get("touchOwners", 0) == 6 and
+                state.get("activeMoveTouches", 0) == 1 and
                 state.get("activeReloadTouches", 0) == 1 and
                 state.get("activeAdsTouches", 0) == 1 and
                 state.get("activeLeanLeftTouches", 0) == 1 and
@@ -155,6 +168,7 @@ def main():
                             before_six["cameraYaw"]) >= 0.3)
             print("SHOUTER_BRIDGE_SIX_TOUCHES=" + json.dumps(six, sort_keys=True))
             if (six.get("touchOwners", 0) != 6 or
+                    six.get("activeMoveTouches", 0) != 1 or
                     six.get("activeFireTouches", 0) != 1 or
                     six.get("activeReloadTouches", 0) != 1 or
                     six.get("activeAdsTouches", 0) != 1 or
@@ -166,12 +180,13 @@ def main():
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=201 + slot, x=x, y=y)
             released = wait_for_state(sock, lambda state:
                 state.get("touchOwners", -1) == 0 and
+                state.get("activeMoveTouches", -1) == 0 and
                 state.get("activeFireTouches", -1) == 0 and
                 state.get("activeReloadTouches", -1) == 0 and
                 state.get("activeAdsTouches", -1) == 0 and
                 state.get("activeLeanLeftTouches", -1) == 0 and
                 state.get("activeLeanRightTouches", -1) == 0)
-            if released.get("touchOwners", -1) != 0:
+            if released.get("touchOwners", -1) != 0 or released.get("activeMoveTouches", -1) != 0:
                 raise RuntimeError(f"Six touch owners did not release cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
