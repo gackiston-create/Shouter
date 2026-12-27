@@ -25,9 +25,13 @@ namespace Shouter.Gameplay
         private bool hasSpeedParameter;
         private bool hasCrouchParameter;
         private float aimPitch;
-        private float pitch;
-        private float bodyYawVelocity;
+        private float goalPitch;
+        private float camPitch;
+        private float camPitchVelocity;
         private float aimYawOffset;
+        private float goalYaw;
+        private float camYaw;
+        private float camYawVelocity;
         private float verticalVelocity;
         private float cameraHeightVelocity;
         private float cameraHeight = 1.4f;
@@ -55,8 +59,10 @@ namespace Shouter.Gameplay
         public bool IsCrouching => crouchInput;
         public bool IsMoving => PlanarSpeed > 0.12f;
         public float CameraHeight => cameraHeight;
-        public float CameraPitch => pitch;
-        public float CameraYawOffset => 0f;
+        public float CameraPitch => camPitch;
+        public float CameraYawOffset => camYaw;
+        public float WeaponAimYawOffset => Mathf.DeltaAngle(camYaw, aimYawOffset);
+        public float WeaponAimPitchOffset => Mathf.DeltaAngle(camPitch, aimPitch);
         public Vector2 MoveInput => moveInput;
         public float LeanAmount => leanAmount;
         public bool IsGrounded => controller && controller.isGrounded;
@@ -133,32 +139,34 @@ namespace Shouter.Gameplay
 
             var aimWeapon = playerCamera ? playerCamera.GetComponent<WeaponController>() : null;
             float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
-            // v7 decoupled aim: gun keeps the residual angle; the body/chest camera
-            // continuously follows the amount outside the dead zone, even after touch ends.
-            float yawError = Mathf.DeltaAngle(0f, aimYawOffset);
-            float bodyTurnGoal = yawError - Mathf.Clamp(yawError, -yawDeadZone, yawDeadZone);
-            float currentBodyYaw = transform.eulerAngles.y;
-            float targetBodyYaw = currentBodyYaw + bodyTurnGoal;
-            float smoothedBodyYaw = Mathf.SmoothDampAngle(currentBodyYaw, targetBodyYaw,
-                ref bodyYawVelocity, 0.12f);
+            // Exact v7 decoupled-aim rule: aim -> dead-zone goal -> damped camera yaw.
+            float dYaw = Mathf.DeltaAngle(goalYaw, aimYawOffset);
+            goalYaw += dYaw - Mathf.Clamp(dYaw, -yawDeadZone, yawDeadZone);
+            camYaw = Mathf.SmoothDampAngle(camYaw, goalYaw, ref camYawVelocity, 0.12f);
+
+            // The body catches the chest camera at its turn-rate cap. Convert aim and
+            // camera targets into the body's local frame as the root rotates.
             float turnRate = IsSprinting ? 180f : 360f;
-            float desiredBodyTurn = Mathf.DeltaAngle(currentBodyYaw, smoothedBodyYaw);
-            float appliedBodyTurn = Mathf.Clamp(desiredBodyTurn,
-                -turnRate * Time.deltaTime, turnRate * Time.deltaTime);
+            float dt = Mathf.Max(0.0001f, Time.deltaTime);
+            float appliedBodyTurn = Mathf.Clamp(camYaw, -turnRate * dt, turnRate * dt);
             if (Mathf.Abs(appliedBodyTurn) > 0.0001f)
             {
                 transform.Rotate(Vector3.up, appliedBodyTurn, Space.World);
                 aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset - appliedBodyTurn);
+                goalYaw = Mathf.DeltaAngle(0f, goalYaw - appliedBodyTurn);
+                camYaw = Mathf.DeltaAngle(0f, camYaw - appliedBodyTurn);
+                camYawVelocity -= appliedBodyTurn / dt;
             }
 
             float pitchDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 3f;
-            pitch = Mathf.Abs(aimPitch) > pitchDeadZone
-                ? aimPitch - Mathf.Sign(aimPitch) * pitchDeadZone
-                : 0f;
+            float dPitch = Mathf.DeltaAngle(goalPitch, aimPitch);
+            goalPitch += dPitch - Mathf.Clamp(dPitch, -pitchDeadZone, pitchDeadZone);
+            camPitch = Mathf.SmoothDampAngle(camPitch, goalPitch, ref camPitchVelocity, 0.12f);
+
             if (playerCamera)
             {
                 if (!playerCamera.transform.parent || playerCamera.transform.parent.name != "CameraMotion")
-                    playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+                    playerCamera.transform.localRotation = Quaternion.Euler(camPitch, camYaw, 0f);
                 if (aimWeapon && hasLookInput) aimWeapon.AddLookDelta(frameLook);
             }
             lookInput = Vector2.zero;

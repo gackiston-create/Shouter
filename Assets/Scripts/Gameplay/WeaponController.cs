@@ -332,45 +332,14 @@ namespace Shouter.Gameplay
             return Mathf.Lerp(minimum, maximum, unit);
         }
 
-        private static void Spring(ref float value, ref float velocity, float target,
-            float frequency, float damping, float dt)
+        private static void Spring(ref float x, ref float v, float target, float f, float z, float dt)
         {
-            if (dt <= 0f || frequency <= 0f) return;
-            float omega = 2f * Mathf.PI * frequency;
-            float zeta = Mathf.Max(0f, damping);
-            float offset = value - target;
-            if (zeta < 0.9999f)
-            {
-                float dampedOmega = omega * Mathf.Sqrt(1f - zeta * zeta);
-                float phase = dampedOmega * dt;
-                float decay = Mathf.Exp(-zeta * omega * dt);
-                float cosine = Mathf.Cos(phase);
-                float sine = Mathf.Sin(phase);
-                float coefficient = (velocity + zeta * omega * offset) / dampedOmega;
-                float nextOffset = decay * (offset * cosine + coefficient * sine);
-                float nextVelocity = decay * (velocity * cosine -
-                    (zeta * omega * velocity + omega * omega * offset) / dampedOmega * sine);
-                value = target + nextOffset;
-                velocity = nextVelocity;
-                return;
-            }
-            if (zeta <= 1.0001f)
-            {
-                float decay = Mathf.Exp(-omega * dt);
-                float coefficient = velocity + omega * offset;
-                value = target + decay * (offset + coefficient * dt);
-                velocity = decay * (velocity - omega * coefficient * dt);
-                return;
-            }
-            float root = Mathf.Sqrt(zeta * zeta - 1f);
-            float r1 = -omega * (zeta - root);
-            float r2 = -omega * (zeta + root);
-            float a = (velocity - r2 * offset) / (r1 - r2);
-            float b = offset - a;
-            float e1 = Mathf.Exp(r1 * dt);
-            float e2 = Mathf.Exp(r2 * dt);
-            value = target + a * e1 + b * e2;
-            velocity = a * r1 * e1 + b * r2 * e2;
+            float w = 2f * Mathf.PI * f;
+            float det = 1f + 2f * dt * z * w + dt * dt * w * w;
+            float nx = (x * (1f + 2f * dt * z * w) + dt * v +
+                        dt * dt * w * w * target) / det;
+            v = (v + dt * w * w * (target - x)) / det;
+            x = nx;
         }
 
         private static AudioClip CreateGunshotClip()
