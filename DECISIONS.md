@@ -220,3 +220,11 @@ This file records implementation choices made under the autonomous rule in the s
 ## 2026-12-27 — Virtual touchscreen phase encoding
 
 - Unity Input System's virtual `TouchControl.phase` is a one-byte control. The test bridge must queue `(byte)TouchPhase`, not the four-byte C# enum representation. Keep the virtual touchscreen state injection aligned to the control's declared byte width; do not change production touch ownership code to compensate for a test-driver serialization error.
+
+
+## Decision — six-finger mobile control acceptance (2026-12-27)
+
+- The user's explicit requirement supersedes the v7 five-finger count: Shouter must support and be tested with six simultaneous independent touches.
+- The acceptance combination is movement joystick + fire-drag aiming + ADS + sprint + left lean + right lean. The test checks all six owners concurrently and verifies all are released cleanly.
+- Add a dedicated 6-FINGER HUD preset; keep existing 2-, 3- and 4-finger presets available. Do not count a preset or source-code capability as completion without Android runtime verification.
+- Work order is strict: HUD/six-finger first, bodycam camera second; no art tasks before both pass.
