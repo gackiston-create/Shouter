@@ -258,3 +258,5 @@ Additional six-finger acceptance detail (2026-12-27): verify the Move finger is 
 
 
 Additional HUD acceptance gate: per-control opacity must affect the rendered Joystick ring and knob as well as ordinary buttons; verify the effective alpha, not only the saved opacity value. The Joystick's size, opacity and position must persist independently.
+
+Additional six-finger action gate: exercise Reload with a non-full magazine and confirm that the Reload finger starts a real reload, not merely a touch-owner counter. Keep Fire released before waiting for reload completion so the held-fire control cannot consume the replenished rounds.
