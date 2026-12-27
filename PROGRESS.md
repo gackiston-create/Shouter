@@ -329,3 +329,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Run 52091307855 compiled the project, completed Blender character export, built the clean ARM64 release APK and passed the APK content audit. Android 15 startup screenshot validation passed; the bridge connected and verified camera chest binding, low follow error, 70°→62.69° ADS transition, breathing, foot diagnostics, movement, camera yaw and pitch.
 - The run then stopped in the test harness while injecting the sixth virtual finger for the lean-control probe: `TouchPhase` was queued as a 4-byte enum into a 1-byte Input System control. This is a test-driver encoding defect, not evidence of a gameplay touch failure.
 - Corrected the injection to queue `(byte)phase` in `ShouterTestBridge`. The full Android acceptance must be rerun; no five-touch, HUD persistence, wall low-ready or death-fall pass is claimed from run 270.
+
+
+## 2026-12-27 — HUD-first, six-finger acceptance update
+
+- User reprioritized the remaining work: finish HUD settings and six-finger controls first, then complete camera acceptance. No character or weapon art work is in scope until these two gates pass.
+- Updated the HUD layout editor with an explicit 6-FINGER preset. It keeps the left-fire and both lean controls visible and places sprint in a dedicated position.
+- Replaced the previous five-contact automation scenario with a six-contact scenario on the Android virtual touchscreen. It simultaneously holds movement, fire-drag look, ADS, sprint, left lean and right lean; it asserts six independent owners and verifies clean release.
+- These are implementation/test-harness changes only. They are not accepted until the next Android emulator run passes the six-contact and HUD edit/persistence checks. Camera testing follows only after that gate passes.
