@@ -206,36 +206,42 @@ def main():
             if stood.get("cameraHeight", 0.0) < standing_height - 0.12:
                 raise RuntimeError(f"Camera did not return to standing height after crouch: {stood}")
 
-            # Five simultaneous virtual contacts are sent through Unity's Input System.
-            controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
-            before_five = command(sock, cmd="state")
+            # Six simultaneous virtual contacts are sent through Unity's Input System.
+            # The six independent roles are move, fire-drag aim, ADS, sprint and both leans.
+            controls = [
+                point(300, 300), point(2100, 320), point(2250, 560),
+                point(420, 720), point(580, 720), point(440, 300)
+            ]
+            before_six = command(sock, cmd="state")
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
-            # Move the left joystick and drag the fire finger while all five owners remain held.
+            # Move the left joystick and drag the fire finger while all six owners remain held.
             move_x, move_y = controls[0]
             fire_x, fire_y = controls[1]
             command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
             command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
-            five = wait_for_state(sock, lambda state:
-                state.get("touchOwners", 0) == 5 and
+            six = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 6 and
                 state.get("activeAdsTouches", 0) == 1 and
                 state.get("activeFireTouches", 0) == 1 and
+                state.get("activeSprintTouches", 0) == 1 and
                 state.get("activeLeanLeftTouches", 0) == 1 and
                 state.get("activeLeanRightTouches", 0) == 1 and
                 state.get("moveTouchActive", False) and
                 state.get("aiming", False) and
-                angle_delta(state.get("cameraYaw", before_five["cameraYaw"]),
-                            before_five["cameraYaw"]) >= 0.3)
-            print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
-            if (five.get("touchOwners", 0) != 5 or
-                    five.get("activeAdsTouches", 0) != 1 or
-                    five.get("activeFireTouches", 0) != 1 or
-                    five.get("activeLeanLeftTouches", 0) != 1 or
-                    five.get("activeLeanRightTouches", 0) != 1 or
-                    not five.get("moveTouchActive") or not five.get("aiming") or
-                    angle_delta(five.get("cameraYaw", before_five["cameraYaw"]),
-                                before_five["cameraYaw"]) < 0.3):
-                raise RuntimeError(f"Five simultaneous touch owners or fire-drag aim were not retained independently: {five}")
+                angle_delta(state.get("cameraYaw", before_six["cameraYaw"]),
+                            before_six["cameraYaw"]) >= 0.3)
+            print("SHOUTER_BRIDGE_SIX_TOUCHES=" + json.dumps(six, sort_keys=True))
+            if (six.get("touchOwners", 0) != 6 or
+                    six.get("activeAdsTouches", 0) != 1 or
+                    six.get("activeFireTouches", 0) != 1 or
+                    six.get("activeSprintTouches", 0) != 1 or
+                    six.get("activeLeanLeftTouches", 0) != 1 or
+                    six.get("activeLeanRightTouches", 0) != 1 or
+                    not six.get("moveTouchActive") or not six.get("aiming") or
+                    angle_delta(six.get("cameraYaw", before_six["cameraYaw"]),
+                                before_six["cameraYaw"]) < 0.3):
+                raise RuntimeError(f"Six simultaneous touch owners or fire-drag aim were not retained independently: {six}")
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)
             released = wait_for_state(sock, lambda state:
