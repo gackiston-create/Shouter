@@ -68,7 +68,22 @@ namespace Shouter.Gameplay
         private bool deathSequence;
         private float deathStopTime;
         private Rigidbody deathBody;
+        private Transform deathRig;
+        private float deathCameraStartY;
         public bool RecordingStopped { get; private set; }
+        public bool DeathSequenceStarted => deathSequence;
+        public bool DeathCameraDetached => deathSequence && deathRig && !deathRig.parent;
+        public float DeathCameraFallDistance => deathRig ? Mathf.Max(0f, deathCameraStartY - deathRig.position.y) : 0f;
+        public Vector3 CameraMotionLocalPosition =>
+            cameraMotion ? cameraMotion.localPosition : bodyCamera ? bodyCamera.transform.localPosition : Vector3.zero;
+        public float CameraMotionLocalRoll
+        {
+            get
+            {
+                Transform source = cameraMotion ? cameraMotion : bodyCamera ? bodyCamera.transform : null;
+                return source ? Mathf.DeltaAngle(0f, source.localEulerAngles.z) : 0f;
+            }
+        }
         public bool HasChestMount => chestBone;
         public float ChestFollowError => MeasureChestFollowError();
 
@@ -217,6 +232,8 @@ namespace Shouter.Gameplay
             deathSequence = true;
             deathStopTime = Time.time + 2f;
             Transform fallingRig = cameraMotion ? cameraMotion : bodyCamera.transform;
+            deathRig = fallingRig;
+            deathCameraStartY = fallingRig.position.y;
             fallingRig.SetParent(null, true);
             var sphere = fallingRig.GetComponent<SphereCollider>();
             if (!sphere) sphere = fallingRig.gameObject.AddComponent<SphereCollider>();
