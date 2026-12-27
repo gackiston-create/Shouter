@@ -350,3 +350,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Reviewed actual 1280×720 hitbox geometry and found the previous Sprint anchor overlapped the Joystick rectangle. The control hit-test checks Joystick first, so Sprint input could be consumed as movement.
 - Moved Sprint to normalized x=0.26 in the 6-FINGER preset and moved the automation contact to the corresponding reference coordinate. Commits: `a39e464` (layout), `e74eab4` (test coordinates).
 - Fresh Android run 278 is pending. This is a source-level correction, not a verified runtime pass.
+
+
+## 2026-12-27 — Camera-first branch audit and implementation baseline
+
+- Branch audit: `fix/camera-touch-acceptance-closure` is 42 commits ahead of `main`, 0 behind, and PR #20 is mergeable. It contains chest-mount/foot-contact diagnostics, separate Input System preflight, IL2CPP emulator build, launcher-ANR recovery, and wall/death camera work. Older camera/animator/emulator branches are earlier snapshots; their useful fixes are represented in this integration line. The newer six-finger HUD branch remains separate and untouched.
+- Previous Android run 52096093370 built a 41,718,862-byte ARM64 release APK and launched Android 15. It verified chest follow error below 4 mm, near clip 0.03 m, FOV 70→60, lens driver, Humanoid bones, foot contacts and the weapon-pivot sibling. It exposed a dead-zone mismatch: the camera rotated inside the 5-degree hip dead zone.
+- The same run measured both human visual bounds at approximately 1.07 m while gameplay capsules were 1.80 m. This confirms the user's observation. Both models are being normalized to 1.80 m with feet aligned to their ground anchors.
+- Camera implementation separates weapon aim from camera yaw, uses the v7 dead-zone follow rule, directs hitscan along the muzzle, uses stable frequency/damping springs for rifle handling, and applies 3.8 kg rifle recoil. Chest-mount baseline is 1.40 m (crouch target 1.00 m); saved camera-shake comfort scales procedural shake.
+- Camera-only Android acceptance and clean-release smoke tests have been added. No APK has yet been built for these changes. Camera completion and PR #20 merge remain pending one full automation + release smoke run. HUD/six-finger acceptance remains deferred.

@@ -27,6 +27,10 @@ namespace Shouter.Gameplay
         private ShootingRangeSession rangeSession;
         private Touchscreen virtualTouchscreen;
         private CombatTarget enemy;
+        private Transform playerModel;
+        private Transform enemyModel;
+        private Renderer[] playerModelRenderers = Array.Empty<Renderer>();
+        private Renderer[] enemyModelRenderers = Array.Empty<Renderer>();
         private bool hasAutomationAimOverride;
         private bool automationAimOverride;
 
@@ -55,12 +59,19 @@ namespace Shouter.Gameplay
             public bool ready;
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
+            public float weaponAimYawOffset, weaponAimPitchOffset;
+            public float muzzleYaw, muzzlePitch, muzzleCameraAlignmentDegrees;
+            public float lastShotMuzzleDirectionErrorDegrees, lastShotMuzzleOriginError;
+            public float weaponRecoilPitch, weaponRecoilPositionZ, cameraKickPitch;
             public float cameraFov;
             public float cameraNearClip;
             public float sightAlignmentErrorDegrees;
             public bool hasSightAlignmentPoint;
-            public float cameraHeight;
+            public float cameraHeight, cameraMountHeight, cameraShakeComfort;
             public float leanAmount;
+            public float playerModelHeight, enemyModelHeight, playerModelScale, enemyModelScale;
+            public bool isGrounded;
+            public int targetFrameRate;
             public float cameraMotionLocalY;
             public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
@@ -124,7 +135,14 @@ namespace Shouter.Gameplay
             touchInput = GetComponent<TouchInputBridge>();
             rangeSession = GetComponent<ShootingRangeSession>();
             if (vitals) vitals.SetAutomationInvulnerable(true);
+            playerModel = player.transform.Find("Player Field Operator Model");
+            if (playerModel) playerModelRenderers = playerModel.GetComponentsInChildren<Renderer>(true);
             enemy = FindFirstObjectByType<CombatTarget>();
+            if (enemy)
+            {
+                enemyModel = enemy.transform.Find("Field Operator Model");
+                if (enemyModel) enemyModelRenderers = enemyModel.GetComponentsInChildren<Renderer>(true);
+            }
             listener = new TcpListener(IPAddress.Loopback, Port);
             listener.Start(1);
             serverThread = new Thread(ServerLoop) { IsBackground = true, Name = "Shouter automation bridge" };
@@ -192,6 +210,19 @@ namespace Shouter.Gameplay
                 case "look":
                     player.AddLookInput(new Vector2(command.x, command.y));
                     return "{\"ok\":true}";
+                case "crouch":
+                    player.SetCrouchInput(command.enabled);
+                    return "{\"ok\":true}";
+                case "lean":
+                    player.SetLeanInput(command.x);
+                    return "{\"ok\":true}";
+                case "comfort":
+                    cameraEffects.SetCameraShakeComfort(command.x);
+                    return "{\"ok\":true}";
+                case "target_fps":
+                    Application.targetFrameRate = Mathf.Clamp(Mathf.RoundToInt(command.x), 15, 120);
+                    QualitySettings.vSyncCount = 0;
+                    return "{\"ok\":true}";
                 case "ads":
                     automationAimOverride = command.enabled;
                     hasAutomationAimOverride = command.enabled;
@@ -207,6 +238,9 @@ namespace Shouter.Gameplay
                     player.transform.SetPositionAndRotation(new Vector3(command.x, command.y, command.z),
                         Quaternion.Euler(0f, command.yaw, 0f));
                     player.SetMoveInput(Vector2.zero);
+                    player.SetSprintInput(false);
+                    player.SetCrouchInput(false);
+                    player.SetLeanInput(0f);
                     return "{\"ok\":true}";
                 case "kill_player":
                     vitals.SetAutomationInvulnerable(false);
@@ -237,6 +271,8 @@ namespace Shouter.Gameplay
                 case "stop":
                     player.SetMoveInput(Vector2.zero);
                     player.SetSprintInput(false);
+                    player.SetCrouchInput(false);
+                    player.SetLeanInput(0f);
                     return "{\"ok\":true}";
                 default:
                     return "{\"ok\":false,\"error\":\"unknown-command\"}";
@@ -264,6 +300,11 @@ namespace Shouter.Gameplay
         private BridgeState CaptureState()
         {
             if (!enemy) enemy = FindFirstObjectByType<CombatTarget>();
+            if (enemy && !enemyModel)
+            {
+                enemyModel = enemy.transform.Find("Field Operator Model");
+                if (enemyModel) enemyModelRenderers = enemyModel.GetComponentsInChildren<Renderer>(true);
+            }
             return new BridgeState
             {
                 ready = player && vitals && weapon && enemy && playerCamera,
@@ -274,12 +315,30 @@ namespace Shouter.Gameplay
                 cameraYaw = playerCamera ? playerCamera.transform.eulerAngles.y : 0f,
                 cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
+                weaponAimYawOffset = player.WeaponAimYawOffset,
+                weaponAimPitchOffset = player.WeaponAimPitchOffset,
+                muzzleYaw = weapon ? weapon.MuzzleYaw : 0f,
+                muzzlePitch = weapon ? weapon.MuzzlePitch : 0f,
+                muzzleCameraAlignmentDegrees = weapon ? weapon.MuzzleCameraAlignmentDegrees : -1f,
+                lastShotMuzzleDirectionErrorDegrees = weapon ? weapon.LastShotMuzzleDirectionErrorDegrees : -1f,
+                lastShotMuzzleOriginError = weapon ? weapon.LastShotMuzzleOriginError : -1f,
+                weaponRecoilPitch = weapon ? weapon.WeaponRecoilPitch : 0f,
+                weaponRecoilPositionZ = weapon ? weapon.WeaponRecoilPositionZ : 0f,
+                cameraKickPitch = weapon ? weapon.CameraKickPitch : 0f,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
                 cameraNearClip = playerCamera ? playerCamera.nearClipPlane : 0f,
                 sightAlignmentErrorDegrees = weapon ? weapon.SightAlignmentErrorDegrees : -1f,
                 hasSightAlignmentPoint = weapon && weapon.HasSightAlignmentPoint,
                 cameraHeight = player ? player.CameraHeight : 0f,
+                cameraMountHeight = cameraEffects ? cameraEffects.CameraMountHeight : -1f,
+                cameraShakeComfort = cameraEffects ? cameraEffects.CameraShakeComfort : -1f,
                 leanAmount = player ? player.LeanAmount : 0f,
+                playerModelHeight = MeasureRendererHeight(playerModelRenderers),
+                enemyModelHeight = MeasureRendererHeight(enemyModelRenderers),
+                playerModelScale = playerModel ? playerModel.lossyScale.x : 0f,
+                enemyModelScale = enemyModel ? enemyModel.lossyScale.x : 0f,
+                isGrounded = player && player.IsGrounded,
+                targetFrameRate = Application.targetFrameRate,
                 cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
                 cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
@@ -331,6 +390,15 @@ namespace Shouter.Gameplay
                 enemyDefeated = enemy && enemy.IsDefeated,
                 fps = 1f / Mathf.Max(Time.unscaledDeltaTime, 0.0001f)
             };
+        }
+
+        private static float MeasureRendererHeight(Renderer[] renderers)
+        {
+            if (renderers == null || renderers.Length == 0 || !renderers[0]) return -1f;
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                if (renderers[i]) bounds.Encapsulate(renderers[i].bounds);
+            return bounds.size.y;
         }
 
         private static string Quote(string value)

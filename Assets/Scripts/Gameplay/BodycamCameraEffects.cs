@@ -64,6 +64,7 @@ namespace Shouter.Gameplay
         private float currentYaw;
         private float currentRoll;
         private float noiseSeed;
+        private float cameraShakeComfort = 1f;
         private bool wasGrounded = true;
         private bool deathSequence;
         private float deathStopTime;
@@ -86,6 +87,19 @@ namespace Shouter.Gameplay
         }
         public bool HasChestMount => chestBone;
         public float ChestFollowError => MeasureChestFollowError();
+        public float CameraShakeComfort => cameraShakeComfort;
+        public float CameraMountHeight
+        {
+            get
+            {
+                Transform mount = bodyMount;
+                if (!mount && transform.parent && transform.parent.parent &&
+                    transform.parent.parent.name == "BodyMount")
+                    mount = transform.parent.parent;
+                Transform root = playerRoot ? playerRoot : explorer ? explorer.transform : null;
+                return mount && root ? Vector3.Dot(mount.position - root.position, root.up) : -1f;
+            }
+        }
 
         // Scene validation runs in the Unity Editor before Awake. Resolve the
         // hierarchy and player component lazily so validation measures the actual
@@ -104,8 +118,9 @@ namespace Shouter.Gameplay
                 ? bodycamSettings
                 : Resources.Load<BodycamSettings>("BodycamSettings");
             float forward = settings ? settings.camera.bodyMountForward : 0.1f;
+            float mountHeight = settings ? settings.camera.bodyMountHeight : 1.4f;
             Vector3 target = chestBone.position + chestBone.forward * forward +
-                             Vector3.up * (chestHeightOffset + movement.CameraHeight - 1.57f);
+                             Vector3.up * (chestHeightOffset + movement.CameraHeight - mountHeight);
             return Vector3.Distance(mount.position, target);
         }
         public void BindChest(Transform bone, Transform root)
@@ -114,7 +129,9 @@ namespace Shouter.Gameplay
             if (!root) throw new System.ArgumentNullException(nameof(root));
             chestBone = bone;
             playerRoot = root;
-            chestHeightOffset = 1.40f - root.InverseTransformPoint(bone.position).y;
+            bodycamSettings = Resources.Load<BodycamSettings>("BodycamSettings");
+            float mountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
+            chestHeightOffset = mountHeight - root.InverseTransformPoint(bone.position).y;
             Debug.Log("SHOUTER_CAMERA_CHEST_BONE_BOUND=" + bone.name + " mountHeight=1.40 forward=0.10");
         }
 
@@ -142,6 +159,11 @@ namespace Shouter.Gameplay
             if (!leftFoot || !rightFoot)
                 Debug.LogWarning("SHOUTER_CAMERA_FOOT_CONTACTS_UNAVAILABLE: Humanoid foot bones are required.");
             noiseSeed = Random.value * 100f;
+            float defaultComfort = bodycamSettings ? bodycamSettings.camera.cameraShakeComfort : 1f;
+            cameraShakeComfort = Mathf.Clamp01(PlayerPrefs.GetFloat("Shouter.CameraShakeComfort", defaultComfort));
+            Debug.Log("SHOUTER_BODYCAM_CAMERA_READY chest=" + (chestBone ? chestBone.name : "NONE") +
+                " mountHeight=" + CameraMountHeight.ToString("F3") +
+                " nearClip=" + (bodyCamera ? bodyCamera.nearClipPlane : 0f).ToString("F3"));
         }
 
         private void LateUpdate()
@@ -164,7 +186,7 @@ namespace Shouter.Gameplay
 
             UpdateFootContacts(dt);
             bool grounded = explorer.IsGrounded;
-            if (grounded && !wasGrounded) springY -= 0.06f;
+            if (grounded && !wasGrounded) springY -= 0.06f * cameraShakeComfort;
             wasGrounded = grounded;
             if (bodyMount)
             {
@@ -172,8 +194,9 @@ namespace Shouter.Gameplay
                 float mountForward = bodycamSettings ? bodycamSettings.camera.bodyMountForward : 0.1f;
                 if (chestBone)
                 {
+                    float configuredMountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
                     Vector3 targetMount = chestBone.position + chestBone.forward * mountForward +
-                                          Vector3.up * (chestHeightOffset + explorer.CameraHeight - 1.57f);
+                                          Vector3.up * (chestHeightOffset + explorer.CameraHeight - configuredMountHeight);
                     Vector3 mountPosition = bodyMount.position;
                     Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
                     bodyMount.position = mountPosition;
@@ -193,6 +216,7 @@ namespace Shouter.Gameplay
             float breathVertical = bodycamSettings ? bodycamSettings.camera.breathingVertical : breathingVertical;
             float breathing = Mathf.Sin(now * breathHz * Mathf.PI * 2f);
             float idleNoise = (Mathf.PerlinNoise(noiseSeed, now * 0.7f) - 0.5f) * 0.15f;
+            float comfort = cameraShakeComfort;
             float maxLean = bodycamSettings ? bodycamSettings.camera.maximumLeanDegrees : 15f;
             float leanOffset = bodycamSettings ? bodycamSettings.camera.leanOffset : 0.25f;
             float targetRoll = -explorer.MoveInput.x * Mathf.Lerp(1.2f, 2f, speed01) + explorer.LeanAmount * maxLean;
@@ -207,17 +231,20 @@ namespace Shouter.Gameplay
 
             Transform motion = cameraMotion ? cameraMotion : bodyCamera.transform;
             Vector3 local = motion.localPosition;
-            local.x = baseMotionPosition.x + springX + leanX;
-            local.y = baseMotionPosition.y + breathing * breathVertical + springY;
+            local.x = baseMotionPosition.x + springX * comfort + leanX;
+            local.y = baseMotionPosition.y + breathing * breathVertical * comfort + springY * comfort;
             local.z = baseMotionPosition.z;
             motion.localPosition = local;
 
             Vector3 kick = weapon ? weapon.CameraKick : Vector3.zero;
-            float targetPitch = explorer.CameraPitch - breathing * breathPitch - idleNoise - kick.x;
-            float targetYaw = explorer.CameraYawOffset + kick.y;
+            float targetPitch = explorer.CameraPitch - breathing * breathPitch * comfort -
+                                idleNoise * comfort - kick.x * comfort;
+            // Camera yaw comes from the chest/body turn; the residual aim belongs to the gun.
+            float targetYaw = kick.y * comfort;
             currentPitch = Mathf.SmoothDampAngle(currentPitch, targetPitch, ref pitchVelocity, 0.12f);
             currentYaw = Mathf.SmoothDampAngle(currentYaw, targetYaw, ref yawVelocity, 0.12f);
-            Quaternion target = Quaternion.Euler(currentPitch, currentYaw, currentRoll + springRoll + kick.z);
+            Quaternion target = Quaternion.Euler(currentPitch, currentYaw,
+                currentRoll + springRoll * comfort + kick.z * comfort);
             motion.localRotation = Quaternion.Slerp(motion.localRotation,
                 target, 1f - Mathf.Exp(-18f * dt));
 
@@ -225,6 +252,13 @@ namespace Shouter.Gameplay
             float adsFov = bodycamSettings ? bodycamSettings.camera.adsFov : 60f;
             float targetFov = weapon && weapon.IsAiming && !explorer.IsSprinting ? adsFov : hipFov;
             bodyCamera.fieldOfView = Mathf.SmoothDamp(bodyCamera.fieldOfView, targetFov, ref fovVelocity, 0.22f);
+        }
+
+        public void SetCameraShakeComfort(float value)
+        {
+            cameraShakeComfort = Mathf.Clamp01(value);
+            PlayerPrefs.SetFloat("Shouter.CameraShakeComfort", cameraShakeComfort);
+            PlayerPrefs.Save();
         }
 
         private void BeginDeathSequence()
@@ -292,9 +326,9 @@ namespace Shouter.Gameplay
                 float walkImpulse = bodycamSettings ? bodycamSettings.camera.walkStepImpulse : walkStepImpulse;
                 float sprintImpulse = bodycamSettings ? bodycamSettings.camera.sprintStepImpulse : sprintStepImpulse;
                 float impulse = explorer.IsSprinting ? sprintImpulse : walkImpulse;
-                springYVelocity -= impulse;
-                springXVelocity += side * impulse * 0.6f;
-                springRollVelocity += side * (explorer.IsSprinting ? 1.5f : 0.6f);
+                springYVelocity -= impulse * cameraShakeComfort;
+                springXVelocity += side * impulse * 0.6f * cameraShakeComfort;
+                springRollVelocity += side * (explorer.IsSprinting ? 1.5f : 0.6f) * cameraShakeComfort;
             }
             wasGrounded = grounded;
         }

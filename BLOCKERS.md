@@ -174,3 +174,11 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 ## Active six-touch geometry check — 2026-12-27
 
 - Source geometry review found Sprint/Joystick hitbox overlap in the previous 6-FINGER preset. Fixed by moving Sprint to normalized x=0.26 and updating automation coordinates. Awaiting fresh Android run 278; prior run 276 was superseded before the six-touch probe. No HUD pass claimed.
+
+
+## B44 — Bodycam camera acceptance and human visual scale (active)
+
+- Prior evidence: Android run 52096093370 launched the game but failed the old yaw test. It exposed that the camera consumed weapon aim inside the hip dead zone. v7 requires the weapon to lead and camera/body to follow only after the dead zone.
+- The same run measured player and hostile renderer bounds at approximately 1.07 m while gameplay capsules were 1.80 m. This explains the undersized human appearance. The selected integration line normalizes both models to 1.80 m and validates bounds/ground alignment.
+- New camera implementation and camera-only harness are committed but have not yet been compiled or run. Do not mark the camera or model scale verified until Android automation passes and the clean ARM64 release APK launches without a crash.
+- HUD layout, six-finger touch, physical-phone comfort/performance and thermal behavior are intentionally deferred.

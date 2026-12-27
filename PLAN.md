@@ -280,3 +280,12 @@ Six simultaneous fingers supersede the earlier five-finger requirement.
 
 - Geometry review found the 6-FINGER Sprint hitbox overlapped the Joystick hitbox at 1280×720. Because Joystick is checked first, Sprint could be misclassified as movement.
 - Moved Sprint from normalized anchor x=0.19 to x=0.26 and updated the virtual-touch probe to the matching point. The change is not accepted until Android emulator telemetry confirms all six independent owners.
+
+
+## 2026-12-27 — Camera-first completion order (supersedes the previous HUD-first queue)
+
+1. Audit branches against `main`; use `fix/camera-touch-acceptance-closure` as the camera integration line (42 commits ahead, 0 behind, PR #20 mergeable). Keep the six-finger HUD branch separate. Do not delete branches with unique unreviewed work.
+2. Complete the camera/weapon rig in one implementation pass: weapon-first dead-zone aim, stable 6-DOF rifle springs and recoil, muzzle-directed shots, chest mount height, comfort scaling, and runtime telemetry.
+3. Normalize both humanoid instances to 1.80 m and place boot soles on their ground anchors; validate player and hostile visual bounds.
+4. Build once after implementation. Run camera-only Android 15 acceptance, then smoke-test the clean ARM64 release APK in the same emulator session. HUD acceptance is deferred to the owner's APK test.
+5. Merge the validated camera integration PR into main; only then clean up branches proven redundant. Deliver only after automation and clean-release smoke checks pass.

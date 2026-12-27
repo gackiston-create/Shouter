@@ -26,6 +26,7 @@ namespace Shouter.Gameplay
         private bool hasCrouchParameter;
         private float aimPitch;
         private float pitch;
+        private float bodyYawVelocity;
         private float aimYawOffset;
         private float verticalVelocity;
         private float cameraHeightVelocity;
@@ -55,7 +56,7 @@ namespace Shouter.Gameplay
         public bool IsMoving => PlanarSpeed > 0.12f;
         public float CameraHeight => cameraHeight;
         public float CameraPitch => pitch;
-        public float CameraYawOffset => aimYawOffset;
+        public float CameraYawOffset => 0f;
         public Vector2 MoveInput => moveInput;
         public float LeanAmount => leanAmount;
         public bool IsGrounded => controller && controller.isGrounded;
@@ -123,17 +124,25 @@ namespace Shouter.Gameplay
         private void UpdateLook()
         {
             if (lookInput.sqrMagnitude < 0.000001f) return;
-            aimYawOffset += lookInput.x * lookSensitivity;
+            aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset + lookInput.x * lookSensitivity);
             var aimWeapon = playerCamera ? playerCamera.GetComponent<WeaponController>() : null;
             float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
-            float bodyTurn = Mathf.Abs(aimYawOffset) > yawDeadZone
-                ? aimYawOffset - Mathf.Sign(aimYawOffset) * yawDeadZone : 0f;
+            // v7 decoupled aim: the gun owns the residual angle; body/chest follow
+            // only the amount outside the dead zone through a 0.12 s damped turn.
+            float yawError = Mathf.DeltaAngle(0f, aimYawOffset);
+            float bodyTurnGoal = yawError - Mathf.Clamp(yawError, -yawDeadZone, yawDeadZone);
+            float currentBodyYaw = transform.eulerAngles.y;
+            float targetBodyYaw = currentBodyYaw + bodyTurnGoal;
+            float smoothedBodyYaw = Mathf.SmoothDampAngle(currentBodyYaw, targetBodyYaw,
+                ref bodyYawVelocity, 0.12f);
             float turnRate = IsSprinting ? 180f : 360f;
-            float appliedBodyTurn = Mathf.Clamp(bodyTurn, -turnRate * Time.deltaTime, turnRate * Time.deltaTime);
+            float desiredBodyTurn = Mathf.DeltaAngle(currentBodyYaw, smoothedBodyYaw);
+            float appliedBodyTurn = Mathf.Clamp(desiredBodyTurn,
+                -turnRate * Time.deltaTime, turnRate * Time.deltaTime);
             if (Mathf.Abs(appliedBodyTurn) > 0.0001f)
             {
                 transform.Rotate(Vector3.up, appliedBodyTurn, Space.World);
-                aimYawOffset -= appliedBodyTurn;
+                aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset - appliedBodyTurn);
             }
             aimPitch = Mathf.Clamp(aimPitch - lookInput.y * lookSensitivity, -80f, 80f);
             float pitchDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 3f;
@@ -157,8 +166,7 @@ namespace Shouter.Gameplay
             controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
 
             float standingMountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
-            float cameraOffsetY = playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.name == "CameraMotion" ? 0.17f : 0f;
-            float targetCameraHeight = crouchInput ? 1.0f - cameraOffsetY : standingMountHeight;
+            float targetCameraHeight = crouchInput ? 1.0f : standingMountHeight;
             cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
                 ref cameraHeightVelocity, 0.12f);
 

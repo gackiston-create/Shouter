@@ -233,3 +233,12 @@ This file records implementation choices made under the autonomous rule in the s
 
 - The 6-FINGER Sprint control must not overlap the Joystick hitbox. The joystick hit-test has priority, so overlap can steal Sprint touches.
 - Place Sprint at normalized x=0.26 for the 6-FINGER preset and keep the automation touch at the center of that button. Validate on the Android emulator before acceptance.
+
+
+## 2026-12-27 — Select one camera integration line and correct aim ownership
+
+- Use `fix/camera-touch-acceptance-closure` as the integration branch; do not merge the six-finger HUD branch into this pass. The selected line already contains camera chest-mount, foot self-collision, Animator AlwaysAnimate, IL2CPP x86_64 emulator, Input System preflight, and Pixel Launcher ANR fixes from older specialized branches.
+- v7 dead-zone rule: the weapon leads. Hip yaw stays inside ±5° and pitch inside ±3°; ADS uses ±1°. The old code incorrectly applied residual hip yaw to CameraMotion. Keep residual aim on WeaponMotion and smooth the body/chest turn toward the camera goal at 0.12 s, respecting 360°/s walk and 180°/s sprint caps.
+- Hitscan origin and direction both come from the Muzzle transform; camera-forward is only a fallback if a muzzle socket is absent.
+- Imported visual bounds were 1.07 m despite 1.80 m gameplay capsules. Normalize both rendered humanoids uniformly to 1.80 m and align soles with parent ground anchors.
+- Keep HUD layout and six-finger changes out of this pass. Camera-shake comfort is persisted and scales procedural shake; its user-facing slider remains part of the later settings/HUD pass.
