@@ -275,3 +275,8 @@ No unrelated game systems are in scope for this milestone.
 3. Do not begin character-size or art-polish tasks until both acceptance gates above pass.
 
 Six simultaneous fingers supersede the earlier five-finger requirement.
+
+## Six-touch layout collision correction — 2026-12-27
+
+- Geometry review found the 6-FINGER Sprint hitbox overlapped the Joystick hitbox at 1280×720. Because Joystick is checked first, Sprint could be misclassified as movement.
+- Moved Sprint from normalized anchor x=0.19 to x=0.26 and updated the virtual-touch probe to the matching point. The change is not accepted until Android emulator telemetry confirms all six independent owners.
