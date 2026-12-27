@@ -62,7 +62,7 @@ namespace Shouter.Gameplay
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
             public float weaponAimYawOffset, weaponAimPitchOffset;
             public float muzzleYaw, muzzlePitch, muzzleCameraAlignmentDegrees;
-            public float lastShotMuzzleDirectionErrorDegrees, lastShotMuzzleOriginError;
+            public float lastShotMuzzleDirectionErrorDegrees, lastShotMuzzleOriginError, timeSinceLastShot;
             public float weaponRecoilPitch, weaponRecoilPositionZ, cameraKickPitch;
             public float cameraFov;
             public float cameraNearClip;
@@ -325,6 +325,7 @@ namespace Shouter.Gameplay
                 muzzleCameraAlignmentDegrees = weapon ? weapon.MuzzleCameraAlignmentDegrees : -1f,
                 lastShotMuzzleDirectionErrorDegrees = weapon ? weapon.LastShotMuzzleDirectionErrorDegrees : -1f,
                 lastShotMuzzleOriginError = weapon ? weapon.LastShotMuzzleOriginError : -1f,
+                timeSinceLastShot = weapon ? weapon.TimeSinceLastShot : -1f,
                 weaponRecoilPitch = weapon ? weapon.WeaponRecoilPitch : 0f,
                 weaponRecoilPositionZ = weapon ? weapon.WeaponRecoilPositionZ : 0f,
                 cameraKickPitch = weapon ? weapon.CameraKickPitch : 0f,

@@ -125,13 +125,26 @@ def main():
     require(max(abs(v) for v in blocked_values)<0.2,f"Wall did not block lean: {blocked_values}")
     command(s,cmd="lean",x=0); command(s,cmd="teleport",x=0,y=0,z=-10.5,yaw=0)
 
-    before=command(s,cmd="state"); command(s,cmd="fire")
-    shot=wait(s,lambda q:q.get("magazine",before["magazine"])<before["magazine"],timeout=4,interval=0.025)
-    require(shot.get("lastShotMuzzleOriginError",99)<=0.001 and 0<=shot.get("lastShotMuzzleDirectionErrorDegrees",99)<=0.5,f"Shot was not muzzle-directed: {shot}")
-    require(shot.get("enemyHealth",before["enemyHealth"])<before["enemyHealth"],f"Muzzle shot missed opening hostile: {shot}")
-    require(shot.get("weaponRecoilPitch",0)<-0.25 and shot.get("weaponRecoilPositionZ",0)<-0.001,f"Rifle recoil missing: {shot}")
-    kicked=wait(s,lambda q:q.get("cameraKickPitch",0)>0.1,timeout=2,interval=0.02)
-    print("SHOUTER_CAMERA_MUZZLE_RECOIL="+json.dumps(kicked,sort_keys=True),flush=True)
+    command(s,cmd="target_fps",x=30)
+    before30=command(s,cmd="state"); command(s,cmd="fire")
+    shot30=wait(s,lambda q:q.get("magazine",before30["magazine"])<before30["magazine"] and
+        q.get("timeSinceLastShot",0)>=0.06 and q.get("cameraKickPitch",0)>0.1,timeout=4,interval=0.02)
+    require(shot30.get("lastShotMuzzleOriginError",99)<=0.001 and 0<=shot30.get("lastShotMuzzleDirectionErrorDegrees",99)<=0.5,f"Shot was not muzzle-directed: {shot30}")
+    require(shot30.get("enemyHealth",before30["enemyHealth"])<before30["enemyHealth"],f"Muzzle shot missed opening hostile: {shot30}")
+    require(shot30.get("weaponRecoilPitch",0)<-0.25 and shot30.get("weaponRecoilPositionZ",0)<-0.001,f"Rifle recoil missing at 30 FPS: {shot30}")
+    recoil30=abs(shot30["weaponRecoilPitch"]); position30=abs(shot30["weaponRecoilPositionZ"])
+    command(s,cmd="reload"); wait(s,lambda q:not q.get("reloading") and q.get("magazine",0)==30,timeout=8)
+    command(s,cmd="target_fps",x=60)
+    before60=command(s,cmd="state"); command(s,cmd="fire")
+    shot60=wait(s,lambda q:q.get("magazine",before60["magazine"])<before60["magazine"] and
+        q.get("timeSinceLastShot",0)>=0.06 and q.get("cameraKickPitch",0)>0.1,timeout=4,interval=0.02)
+    require(shot60.get("lastShotMuzzleOriginError",99)<=0.001 and 0<=shot60.get("lastShotMuzzleDirectionErrorDegrees",99)<=0.5,f"60 FPS shot was not muzzle-directed: {shot60}")
+    require(shot60.get("enemyHealth",before60["enemyHealth"])<before60["enemyHealth"],f"60 FPS muzzle shot missed: {shot60}")
+    recoil60=abs(shot60["weaponRecoilPitch"]); position60=abs(shot60["weaponRecoilPositionZ"])
+    require(abs(recoil30-recoil60)<=0.35 and abs(position30-position60)<=0.004,
+        f"Rifle recoil changed between 30/60 FPS: pitch={recoil30:.3f}/{recoil60:.3f}, position={position30:.4f}/{position60:.4f}")
+    print("SHOUTER_CAMERA_MUZZLE_RECOIL="+json.dumps({"30fps":shot30,"60fps":shot60,
+        "recoilPitchDelta":abs(recoil30-recoil60),"recoilPositionDelta":abs(position30-position60)},sort_keys=True),flush=True)
 
     command(s,cmd="teleport",x=0,y=0,z=13.1,yaw=0); near=wait(s,lambda q:q.get("wallBlend",0)>=0.5)
     require(near.get("wallBlend",0)>=0.5,f"Wall low-ready failed: {near}")

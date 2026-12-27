@@ -67,6 +67,7 @@ namespace Shouter.Gameplay
         private static AudioClip gunshotClip;
         private static AudioClip reloadClip;
         private bool hasFired;
+        private float lastShotTime;
         private Vector3 lastShotOrigin;
         private Vector3 lastShotMuzzlePosition;
         private Vector3 lastShotDirection;
@@ -107,6 +108,7 @@ namespace Shouter.Gameplay
             ? Vector3.Angle(lastShotDirection, lastShotMuzzleDirection) : -1f;
         public float LastShotMuzzleOriginError => hasFired
             ? Vector3.Distance(lastShotOrigin, lastShotMuzzlePosition) : -1f;
+        public float TimeSinceLastShot => hasFired ? Time.time - lastShotTime : -1f;
 
         private void Awake()
         {
@@ -262,6 +264,7 @@ namespace Shouter.Gameplay
                 Random.Range(-spread, spread), 0f) * muzzleDirection;
             Vector3 origin = muzzle ? muzzle.position : aimCamera.transform.position;
             hasFired = true;
+            lastShotTime = Time.time;
             lastShotOrigin = origin;
             lastShotMuzzlePosition = muzzle ? muzzle.position : origin;
             lastShotMuzzleDirection = muzzleDirection.normalized;
@@ -330,12 +333,42 @@ namespace Shouter.Gameplay
         private static void Spring(ref float value, ref float velocity, float target,
             float frequency, float damping, float dt)
         {
+            if (dt <= 0f || frequency <= 0f) return;
             float omega = 2f * Mathf.PI * frequency;
-            float denominator = 1f + 2f * dt * damping * omega + dt * dt * omega * omega;
-            float next = (value * (1f + 2f * dt * damping * omega) + dt * velocity +
-                          dt * dt * omega * omega * target) / denominator;
-            velocity = (velocity + dt * omega * omega * (target - value)) / denominator;
-            value = next;
+            float zeta = Mathf.Max(0f, damping);
+            float offset = value - target;
+            if (zeta < 0.9999f)
+            {
+                float dampedOmega = omega * Mathf.Sqrt(1f - zeta * zeta);
+                float phase = dampedOmega * dt;
+                float decay = Mathf.Exp(-zeta * omega * dt);
+                float cosine = Mathf.Cos(phase);
+                float sine = Mathf.Sin(phase);
+                float coefficient = (velocity + zeta * omega * offset) / dampedOmega;
+                float nextOffset = decay * (offset * cosine + coefficient * sine);
+                float nextVelocity = decay * (velocity * cosine -
+                    (zeta * omega * velocity + omega * omega * offset) / dampedOmega * sine);
+                value = target + nextOffset;
+                velocity = nextVelocity;
+                return;
+            }
+            if (zeta <= 1.0001f)
+            {
+                float decay = Mathf.Exp(-omega * dt);
+                float coefficient = velocity + omega * offset;
+                value = target + decay * (offset + coefficient * dt);
+                velocity = decay * (velocity - omega * coefficient * dt);
+                return;
+            }
+            float root = Mathf.Sqrt(zeta * zeta - 1f);
+            float r1 = -omega * (zeta - root);
+            float r2 = -omega * (zeta + root);
+            float a = (velocity - r2 * offset) / (r1 - r2);
+            float b = offset - a;
+            float e1 = Mathf.Exp(r1 * dt);
+            float e2 = Mathf.Exp(r2 * dt);
+            value = target + a * e1 + b * e2;
+            velocity = a * r1 * e1 + b * r2 * e2;
         }
 
         private static AudioClip CreateGunshotClip()
