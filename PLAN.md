@@ -266,3 +266,12 @@ Acceptance gates:
 5. Keep physical-phone acceptance explicitly open when no device is connected. Do not equate emulator input with real-device touch comfort.
 
 No unrelated game systems are in scope for this milestone.
+
+
+## Updated acceptance order — 2026-12-27
+
+1. Complete the mobile HUD and six-finger control acceptance first. Verify six concurrent independent touch owners (move, fire-drag look, ADS, sprint, left lean, right lean), release cleanup, HUD layout editor interaction, per-control size/opacity/position changes, and settings persistence on Android emulator.
+2. Only after HUD/six-finger acceptance passes, complete the bodycam camera acceptance: chest follow, breathing/footstep response, horizontal and vertical look, ADS alignment/FOV, lean, crouch, wall proximity, and death-camera sequence. Diagnose real gameplay behavior; do not loosen thresholds to hide failures.
+3. Do not begin character-size or art-polish tasks until both acceptance gates above pass.
+
+Six simultaneous fingers supersede the earlier five-finger requirement.
