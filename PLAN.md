@@ -254,14 +254,14 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
 
 
-## Focused milestone — Bodycam camera and five-finger HUD acceptance (2026-12-27)
+## Focused milestone — Bodycam camera and six-finger HUD acceptance (2026-12-27)
 
-Scope is deliberately limited to the two requested areas: complete the bodycam camera rig and verify touch HUD movement, sizing, opacity and five simultaneous fingers.
+Scope is deliberately limited to the two requested areas: complete the bodycam camera rig and verify touch HUD movement, sizing, opacity and six simultaneous fingers.
 
 Acceptance gates:
 1. Build the Android automation player and the clean ARM64 release; audit the release payload.
 2. Verify chest-bone binding, ≤60mm follow error, animated foot contacts, breathing, horizontal/vertical look, ADS FOV, lean, crouch mount, wall low-ready and death-camera detach/fall/REC STOPPED on Android.
-3. Verify five independent simultaneous Input System owners (move, fire, ADS, left lean and right lean), clean release, per-button position/size/opacity, effective joystick alpha, JSON persistence and Test → Range → Return preservation.
+3. Verify six independent simultaneous Input System owners (move, fire-drag look, ADS, sprint, left lean and right lean), clean release, per-button position/size/opacity, effective joystick alpha, JSON persistence and Test → Range → Return preservation.
 4. Keep screenshot validation strict. Retry late/empty capture frames, but require a valid post-gameplay render before the CI gate passes.
 5. Keep physical-phone acceptance explicitly open when no device is connected. Do not equate emulator input with real-device touch comfort.
 
