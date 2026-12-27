@@ -14,11 +14,12 @@ namespace Shouter.Gameplay
         [SerializeField] private float moveRadius = 90f;
         [SerializeField] private bool gyroAimEnabled;
         [SerializeField] private float gyroSensitivity = 1f;
-        private enum Owner { Move, Look, Fire, Ads, Reload, Crouch, Sprint, LeanLeft, LeanRight, Editor, LayoutToggle, RangeReturn, Ui }
+        private enum Owner { Move, Joystick, Look, Fire, Ads, Reload, Crouch, Sprint, LeanLeft, LeanRight, Editor, LayoutToggle, RangeReturn, Ui }
         private readonly Dictionary<int, Owner> owners = new Dictionary<int, Owner>(10);
         private readonly HashSet<int> seen = new HashSet<int>();
         private readonly List<int> stale = new List<int>(10);
         private readonly HashSet<int> fire = new HashSet<int>();
+        private readonly HashSet<int> joystick = new HashSet<int>();
         private readonly HashSet<int> reload = new HashSet<int>();
         private readonly HashSet<int> ads = new HashSet<int>();
         private readonly HashSet<int> sprint = new HashSet<int>();
@@ -38,6 +39,7 @@ namespace Shouter.Gameplay
         public bool CrouchToggled => crouchToggled;
         public int OwnedTouchCount => owners.Count;
         public int ActiveMoveTouchCount => moveFinger >= 0 ? 1 : 0;
+        public int ActiveJoystickTouchCount => joystick.Count;
         public int ActiveFireTouchCount => fire.Count;
         public int ActiveReloadTouchCount => reload.Count;
         public int ActiveAdsTouchCount => ads.Count;
@@ -155,7 +157,7 @@ namespace Shouter.Gameplay
             {
                 switch (control.Value)
                 {
-                    case TouchHudLayout.ControlId.Joystick: StartMove(id, position); return;
+                    case TouchHudLayout.ControlId.Joystick: StartMove(id, position, true); return;
                     case TouchHudLayout.ControlId.Fire:
                     case TouchHudLayout.ControlId.LeftFire:
                         owners[id] = Owner.Fire; fire.Add(id); fireBufferUntil = Time.unscaledTime + 0.15f; return;
@@ -168,20 +170,21 @@ namespace Shouter.Gameplay
                     default: owners[id] = Owner.Ui; return;
                 }
             }
-            if (position.x < Screen.width * 0.48f) { StartMove(id, position); return; }
+            if (position.x < Screen.width * 0.48f) { StartMove(id, position, false); return; }
             owners[id] = Owner.Look;
         }
-        private void StartMove(int id, Vector2 position)
+        private void StartMove(int id, Vector2 position, bool fromJoystick)
         {
             if (moveFinger >= 0) { owners[id] = Owner.Ui; return; }
             moveFinger = id;
             moveOrigin = position;
-            owners[id] = Owner.Move;
+            owners[id] = fromJoystick ? Owner.Joystick : Owner.Move;
+            if (fromJoystick) joystick.Add(id);
             explorer.SetMoveInput(Vector2.zero);
         }
         private void UpdateTouch(int id, Owner owner, Vector2 position, Vector2 delta)
         {
-            if (owner == Owner.Move && id == moveFinger)
+            if ((owner == Owner.Move || owner == Owner.Joystick) && id == moveFinger)
             {
                 explorer.SetMoveInput(Vector2.ClampMagnitude((position - moveOrigin) / moveRadius, 1f));
                 return;
@@ -204,6 +207,8 @@ namespace Shouter.Gameplay
             switch (owner)
             {
                 case Owner.Move:
+                case Owner.Joystick:
+                    joystick.Remove(id);
                     if (moveFinger == id) { moveFinger = -1; explorer.SetMoveInput(Vector2.zero); }
                     break;
                 case Owner.Fire: fire.Remove(id); break;
