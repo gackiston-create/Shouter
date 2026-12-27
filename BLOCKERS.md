@@ -150,10 +150,10 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 ## 2026-12-27 — Camera and touch closure work
 
 - B05's chest-bone mount claim is no longer accurate: run 268 logged SHOUTER_CAMERA_CHEST_BONE_BOUND=Spine1, validated the camera hierarchy, and reported approximately 2mm follow error while moving. B05 now tracks only the remaining full-body visual work.
-- B08's missing Input System claim is no longer accurate: Input System 1.20.2 and EnhancedTouch are present. Independent five-finger ownership still needs the expanded Android acceptance run; physical touch acceptance remains blocked by B03.
+- B08's missing Input System claim is no longer accurate: Input System 1.20.2 and EnhancedTouch are present. Independent six-finger ownership still needs the expanded Android acceptance run; physical touch acceptance remains blocked by B03.
 - B10's missing camera features claim is no longer accurate. Core spring/breath/foot/lean/crouch/ADS/death/wall systems exist; run 268 verified foot contacts and ADS. The expanded live behaviour suite is still pending.
 - A blank first screenshot in run 269 prevented the interactive bridge from running, despite a live Unity process and successful APK build/audit. The startup screenshot gate now retries slow frames, but still requires a valid post-gameplay screenshot to pass; this is not a waiver of render validation.
-- The focused branch adds camera/touch telemetry, a stricter 60mm chest-follow requirement, lean/crouch tests, exact five-role ownership/release, per-control effective alpha, persistence/range round-trip and measured death-camera fall/detach assertions.
+- The focused branch adds camera/touch telemetry, a stricter 60mm chest-follow requirement, lean/crouch tests, exact six-role ownership/release, per-control effective alpha, persistence/range round-trip and measured death-camera fall/detach assertions.
 
 
 ## 2026-12-27 — B08/B10 acceptance rerun
@@ -167,3 +167,6 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - HUD/six-finger gate: pending fresh Android emulator run after replacing the five-touch scenario with six simultaneous controls. Must verify all six owners, fire-drag aim, sprint and clean release, then editor adjustment/position/persistence and range round-trip.
 - Camera gate: pending; previous emulator run stopped at horizontal-look restoration error (1.133 degrees against a 1.0-degree threshold), before touch tests. Do not treat camera as accepted and do not relax the threshold without diagnosing the source.
 - CI SwiftShader performance is very low (about 1–2 FPS in the prior run); timing-sensitive input assertions must distinguish actual gameplay defects from emulator scheduling artifacts, with evidence.
+
+
+- Acceptance script order corrected: HUD/six-finger and layout persistence now run before lean/crouch and camera-rig checks. The updated Android run is pending; this is not a pass.
