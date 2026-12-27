@@ -157,32 +157,79 @@ def main():
             if pitch_delta < 0.5:
                 raise RuntimeError("Vertical look did not change camera pitch")
 
-            # Five simultaneous virtual contacts are sent through Unity's Input System.
+            # All touch probes use the same normalized HUD-to-touchscreen conversion.
             width, height = initial["screenWidth"], initial["screenHeight"]
             def point(ref_x, ref_y):
                 # Touchscreen coordinates are bottom-left-origin; TouchHudLayout anchors store y/1080.
                 return (width * ref_x / 2400.0, height * ref_y / 1080.0)
+
+            # Lean buttons must drive both bodycam roll and shoulder translation.
+            lean_left = point(420, 720)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
+            leaned_left = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) <= -0.55)
+            if leaned_left.get("cameraMotionLocalRoll", 0.0) >= -2.0:
+                raise RuntimeError(f"Left lean did not roll the bodycam: {leaned_left}")
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=206, x=lean_left[0], y=lean_left[1])
+            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
+
+            lean_right = point(580, 720)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
+            leaned_right = wait_for_state(sock, lambda state: state.get("leanAmount", 0.0) >= 0.55)
+            if leaned_right.get("cameraMotionLocalRoll", 0.0) <= 2.0:
+                raise RuntimeError(f"Right lean did not roll the bodycam: {leaned_right}")
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=207, x=lean_right[0], y=lean_right[1])
+            wait_for_state(sock, lambda state: abs(state.get("leanAmount", 1.0)) <= 0.2)
+
+            # Crouch is a toggle; verify the chest camera moves down and rises again.
+            standing_height = command(sock, cmd="state").get("cameraHeight", 1.4)
+            crouch = point(2250, 140)
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=208, x=crouch[0], y=crouch[1])
+            crouched = wait_for_state(sock,
+                lambda state: state.get("cameraHeight", standing_height) < standing_height - 0.2)
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=208, x=crouch[0], y=crouch[1])
+            if crouched.get("cameraHeight", standing_height) >= standing_height - 0.2:
+                raise RuntimeError(f"Crouch did not lower the bodycam mount: {crouched}")
+            command(sock, cmd="touch", phase="Began", slot=6, touchId=209, x=crouch[0], y=crouch[1])
+            stood = wait_for_state(sock,
+                lambda state: state.get("cameraHeight", 0.0) >= standing_height - 0.12)
+            command(sock, cmd="touch", phase="Ended", slot=6, touchId=209, x=crouch[0], y=crouch[1])
+            if stood.get("cameraHeight", 0.0) < standing_height - 0.12:
+                raise RuntimeError(f"Camera did not return to standing height after crouch: {stood}")
+
+            # Five simultaneous virtual contacts are sent through Unity's Input System.
             controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            # Move the left joystick and drag the fire finger; both owners must remain stable.
+            # Move the left joystick and drag the fire finger while all five owners remain held.
             move_x, move_y = controls[0]
             fire_x, fire_y = controls[1]
             command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
             command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
-            time.sleep(0.2)
-            five = command(sock, cmd="state")
+            five = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 5 and
+                state.get("activeAdsTouches", 0) == 1 and
+                state.get("activeFireTouches", 0) == 1 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 1 and
+                state.get("moveTouchActive", False) and
+                state.get("aiming", False))
             print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
-            if (five.get("touchOwners", 0) < 5 or
-                    five.get("activeAdsTouches", 0) < 1 or
-                    five.get("activeFireTouches", 0) < 1 or
-                    not five.get("aiming")):
-                raise RuntimeError(f"Five simultaneous touch owners were not retained: {five}")
+            if (five.get("touchOwners", 0) != 5 or
+                    five.get("activeAdsTouches", 0) != 1 or
+                    five.get("activeFireTouches", 0) != 1 or
+                    five.get("activeLeanLeftTouches", 0) != 1 or
+                    five.get("activeLeanRightTouches", 0) != 1 or
+                    not five.get("moveTouchActive") or not five.get("aiming")):
+                raise RuntimeError(f"Five simultaneous touch owners were not retained independently: {five}")
             for slot, (x, y) in enumerate(controls):
                 command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            released = command(sock, cmd="state")
+            released = wait_for_state(sock, lambda state:
+                state.get("touchOwners", -1) == 0 and
+                state.get("activeFireTouches", -1) == 0 and
+                state.get("activeAdsTouches", -1) == 0 and
+                state.get("activeLeanLeftTouches", -1) == 0 and
+                state.get("activeLeanRightTouches", -1) == 0 and
+                not state.get("moveTouchActive", True))
             if released.get("touchOwners", -1) != 0:
                 raise RuntimeError(f"Touch owners were not released cleanly: {released}")
 
