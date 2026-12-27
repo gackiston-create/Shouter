@@ -297,3 +297,14 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## 2026-12-27 — HUD and six-finger acceptance pass (active)
+
+- User requested strict order: complete and test HUD + six-finger input first; only then resume camera acceptance.
+- Preserved the user's newer fix/v7-touch-test-and-hud work as the base for this focused branch.
+- Input telemetry now distinguishes Reload, Sprint, Lean Left and Lean Right owners in addition to Move, Fire and ADS.
+- Test bridge can select a HUD control by ID; selected control is exposed in state for deterministic verification.
+- Android bridge scenario upgraded from five to six simultaneous fingers: Move, Fire/drag-look, ADS, Reload, Lean Left and Lean Right. It waits for all six owners and all six role counters, checks fire-drag camera yaw response, then verifies complete release.
+- HUD acceptance independently edits Fire and Joystick size/opacity, moves Fire, closes/reopens the editor to verify persistence, and retains the existing Test → Range → Return check.
+- No Unity/Android run has yet been produced for this branch. The HUD milestone remains open until the new six-finger test passes in the Android emulator. Camera work is intentionally deferred.
