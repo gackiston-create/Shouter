@@ -381,7 +381,7 @@ namespace Shouter.Gameplay
                 Get(ControlId.Sprint).visible = true;
                 Get(ControlId.Ads).anchor = new Vector2(0.91f, 0.72f);
                 Get(ControlId.Fire).anchor = new Vector2(0.91f, 0.31f);
-                Get(ControlId.Sprint).anchor = new Vector2(0.19f, 0.31f);
+                Get(ControlId.Sprint).anchor = new Vector2(0.26f, 0.31f);
             }
             Save();
         }
