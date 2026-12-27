@@ -123,6 +123,9 @@ def main():
             wait_for_state(sock, lambda state:
                 state.get("touchOwners", 0) == 5 and
                 state.get("activeFireTouches", 0) == 0)
+            move_response = wait_for_state(sock, lambda state:
+                state.get("activeMoveTouches", 0) == 1 and distance(before_six, state) > 0.05)
+            print("SHOUTER_BRIDGE_JOYSTICK_RESPONSE=" + json.dumps(move_response, sort_keys=True))
             # Both opposing lean controls must work, not merely own a touch.
             right_x, right_y = controls[5]
             command(sock, cmd="touch", phase="Ended", slot=5, touchId=206, x=right_x, y=right_y)
