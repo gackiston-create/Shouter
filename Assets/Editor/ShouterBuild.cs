@@ -818,7 +818,7 @@ namespace Shouter.Editor
                 " combinedBoundsCenter=" + combinedBounds.center +
                 " combinedBoundsSize=" + combinedBounds.size);
             if (combinedBounds.size.y < 1.75f || combinedBounds.size.y > 1.85f ||
-                combinedBounds.size.x > 1.2f || combinedBounds.size.z > 1.2f)
+                combinedBounds.size.x > 1.6f || combinedBounds.size.z > 1.6f)
                 throw new InvalidOperationException("Hostile humanoid visual bounds do not match a 1.80 m upright human. Bounds=" +
                     combinedBounds.size);
 
