@@ -266,17 +266,17 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 | Requirement | Status | Evidence / remaining gate |
 |---|---|---|
-| Camera hierarchy and independent weapon pivot | implemented, CI pending | RuntimeWorldBuilder creates Player/BodyMount/CameraMotion/Camera; WeaponController creates a sibling WeaponPivot. ShouterBuild now validates the scene hierarchy. Requires Unity build and runtime log verification. |
-| Bodycam camera motion | implemented, runtime verification pending | Spring-damped mount/camera motion, breathing, sensor idle noise, foot-distance contact impulses, strafe/lean roll, crouch height, ADS FOV and yaw dead zones are implemented. Requires emulator video review at 30/60 target profiles. |
-| Camera settings data | implemented, CI pending | BodycamSettings now owns mount height/forward offset, mount spring, FOV, breathing, foot impulses, camera spring and lean tuning. |
-| Chest-bone mount / visible full player body | blocked (B05) | Current Player has no full-body Humanoid mesh/Animator or chest bone. BodyMount is a root-mounted fallback, not a chest-bone mount. |
-| Death camera fall and REC STOPPED | implemented, runtime verification pending | Camera rig detaches on player death, falls under a 1 kg Rigidbody, holds for two seconds, freezes and changes HUD to REC STOPPED. Requires a scripted death test and emulator video review. |
-| Wall proximity low-ready | implemented, runtime verification pending | Allocation-free spherecast probes 0.78 m ahead and smoothly blends the independent weapon pivot down/back over 0.15 s. Requires wall-distance emulator scenarios. |
-| Touch HUD drag editor | implemented, runtime verification pending | Direct finger drag, normalized anchors, safe-area clamp and persistent JSON layout are implemented. |
-| Button size and opacity | implemented, runtime verification pending | Per-control 60–160% size and 10–100% opacity, plus global opacity. |
+| Camera hierarchy and independent weapon pivot | verified in Unity/Android build | Run 268 generated and launched the Android player; bridge state confirms CameraMotion and WeaponPivot are sibling children under BodyMount. |
+| Bodycam camera motion | partially verified; expanded acceptance pending | Run 268 verified live left/right foot animation and 3 foot-contact impulses, ADS FOV 70°→60°, chest follow and camera yaw movement. Breathing, lean, crouch and full settle/death/wall scenarios are added to the next bridge acceptance run. |
+| Camera settings data | Unity build verified | The settings asset and lens driver load in run 268; the next bridge run now explicitly asserts lens-driver readiness and idle breathing motion. |
+| Chest-bone mount / visible full player body | chest mount verified; full-body visual acceptance remains open | Run 268 binds BodyMount to the player's Humanoid Spine1 chest reference (1.40m calibrated height, 0.10m forward offset); measured follow error was ~0.002m while moving. This closes the missing chest-bone mount fact; separate first-person body/arms/shadow polish remains outside this focused task. |
+| Death camera fall and REC STOPPED | implemented; enhanced runtime assertion pending | The bridge now reports sequence start, detached-rig state, measured fall distance and REC STOPPED; the next emulator gate requires all four, not merely the HUD flag. |
+| Wall proximity low-ready | implemented; runtime assertion pending | The bridge test now waits for the required low-ready blend near the wall and for the weapon to return to normal away from it. |
+| Touch HUD drag editor | implemented; physical gesture acceptance pending | Direct-finger drag, normalized anchors, safe-area clamp and JSON persistence are present. The Android workflow captures the editor and drag states; the expanded bridge test checks normalized movement and persistence. |
+| Button size and opacity | implemented; effective-alpha acceptance pending | Per-control size and opacity plus global opacity are implemented. This pass also fixes the joystick ring/knob ignoring its own alpha/visibility; bridge checks the effective alpha and persisted Fire/Joystick edits. |
 | Presets and profiles | implemented, runtime verification pending | Two/three/four-finger presets, three editable profiles, profile copy, reset, hide/show, undo, 8 px snap and overlap warning. |
-| Five-touch Input System routing | blocked (B08) | Touch routing still uses legacy Input.touches; controls have configurable hit ownership but the required Input System package/action map and five-touch owner model are not implemented. |
-| Layout test-range round trip | blocked (B09/B25) | No shooting-range mode or menu flow exists yet, so the editor's Test → Range → Return loop is unavailable. |
+| Five-touch Input System routing | EnhancedTouch implementation present; five-owner runtime test pending | Input System 1.20.2 and EnhancedTouch assign independent per-finger owners. The next emulator scenario requires exactly five owners simultaneously for move, fire, ADS, left lean and right lean, followed by complete release. Physical-phone touch acceptance remains blocked by B03. |
+| Layout test-range round trip | implemented; runtime round-trip pending | ShootingRangeSession creates 8 static + 4 moving targets and returns to the editor. The expanded bridge run checks both Fire and Joystick values after editor close/reopen and Test → Range → Return. |
 | Final touch/editor acceptance | pending | Requires successful Unity CI, screenshots and direct emulator interaction on at least 16:9 and 20:9 layouts. |
 
 
@@ -312,3 +312,13 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Run `51921310455` verified the separate Input System preflight: Unity logged `SHOUTER_INPUT_BACKENDS_CONFIGURED=Both`, exited, and the fresh build process logged `SHOUTER_INPUT_BACKENDS=Both`. The chest mount was bound to `Spine1`, the player model/animator loaded, the camera rig hierarchy validated, and the Android scene was generated.
 - The automation build then failed with `UnityException: Target architecture not specified` after selecting Mono + x86_64. Unity's scripting-backend documentation lists Android Mono support for ARMv7 only; x86_64 requires IL2CPP. The test build is therefore changed to IL2CPP x86_64, while the distributable remains IL2CPP ARM64. M4 audit is skipped in the automation build because the workflow already performs it earlier.
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
+
+
+## 2026-12-27 — Camera and touch acceptance closure pass
+
+- Run 268 evidence: Unity build and clean ARM64 APK build/audit succeeded. Android bridge confirmed the Spine1 chest mount, a low measured chest-follow error, animated foot bones, 3 detected foot contacts, sibling WeaponPivot and ADS FOV 70°→60°. The run stopped at the yaw-return sample before the touch tests; the subsequent frame-aware test in run 269 was not reached because the startup screenshot was uniformly dark.
+- The authored locomotion clip fix is confirmed by Unity logs: Idle, Walk and Run are selected from the real FBX clips, excluding hidden preview clips and crouch-idle as the standing idle.
+- This branch adds explicit bridge telemetry for idle camera breathing, chest follow, camera roll/height, death-rig detach/fall, five distinct touch roles, selected control and effective alpha.
+- The bridge acceptance test now covers camera lens readiness, breathing, foot contacts, ≤60mm chest follow, yaw/pitch, left/right lean, crouch/stand mount height, five simultaneous touch roles and release, Fire/Joystick size-opacity-position, editor persistence, range round-trip, wall low-ready and detached death fall/REC STOPPED.
+- The joystick ring and knob now respect the joystick's own opacity and visibility. Screenshot validation retries slow/empty frames, but automation cannot pass without a valid post-gameplay render.
+- New branch CI/runtime evidence is required before marking these gates verified. Emulator input is not a substitute for physical Android touch/thermal/performance acceptance.
