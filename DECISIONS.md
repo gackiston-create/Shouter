@@ -215,3 +215,8 @@ This file records implementation choices made under the autonomous rule in the s
 - Run `51921310455` verified the separate Input System preflight: Unity logged `SHOUTER_INPUT_BACKENDS_CONFIGURED=Both`, exited, and the fresh build process logged `SHOUTER_INPUT_BACKENDS=Both`. The chest mount was bound to `Spine1`, the player model/animator loaded, the camera rig hierarchy validated, and the Android scene was generated.
 - The automation build then failed with `UnityException: Target architecture not specified` after selecting Mono + x86_64. Unity's scripting-backend documentation lists Android Mono support for ARMv7 only; x86_64 requires IL2CPP. The test build is therefore changed to IL2CPP x86_64, while the distributable remains IL2CPP ARM64. M4 audit is skipped in the automation build because the workflow already performs it earlier.
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
+
+
+## 2026-12-27 — Virtual touchscreen phase encoding
+
+- Unity Input System's virtual `TouchControl.phase` is a one-byte control. The test bridge must queue `(byte)TouchPhase`, not the four-byte C# enum representation. Keep the virtual touchscreen state injection aligned to the control's declared byte width; do not change production touch ownership code to compensate for a test-driver serialization error.
