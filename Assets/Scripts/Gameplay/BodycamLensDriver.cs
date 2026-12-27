@@ -9,19 +9,19 @@ namespace Shouter.Gameplay
 
         private Material lensMaterial;
         private BodycamSettings settings;
-        private Transform playerRoot;
+        private Transform cameraMotion;
         private float nextNoiseUpdate;
         private float previousYaw;
         private float yawRate;
-        public bool TracksPlayerRoot => playerRoot && playerRoot.GetComponent<FirstPersonExplorer>();
+        public bool TracksCameraMotion => cameraMotion && cameraMotion == transform.parent;
+        public float YawRateDegreesPerSecond => yawRate;
 
         private void Awake()
         {
             lensMaterial = Resources.Load<Material>("BodycamLensMaterial");
             settings = Resources.Load<BodycamSettings>("BodycamSettings");
-            var explorer = GetComponentInParent<FirstPersonExplorer>();
-            playerRoot = explorer ? explorer.transform : transform.root;
-            if (playerRoot) previousYaw = playerRoot.eulerAngles.y;
+            cameraMotion = transform.parent;
+            previousYaw = transform.eulerAngles.y;
 
             if (!lensMaterial)
             {
@@ -39,13 +39,10 @@ namespace Shouter.Gameplay
         {
             if (!lensMaterial) return;
 
-            if (playerRoot)
-            {
-                float yaw = playerRoot.eulerAngles.y;
-                float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
-                yawRate = Mathf.DeltaAngle(previousYaw, yaw) / dt;
-                previousYaw = yaw;
-            }
+            float yaw = transform.eulerAngles.y;
+            float dt = Mathf.Max(Time.unscaledDeltaTime, 0.0001f);
+            yawRate = Mathf.DeltaAngle(previousYaw, yaw) / dt;
+            previousYaw = yaw;
 
             float roll = Mathf.Clamp(-yawRate * 0.00004f, -0.012f, 0.012f);
             lensMaterial.SetFloat("_Roll", roll);

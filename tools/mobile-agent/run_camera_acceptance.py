@@ -41,7 +41,7 @@ def main():
   with connect_bridge() as s:
     print("SHOUTER_CAMERA_BRIDGE_CONNECTED",flush=True)
     base=command(s,cmd="state")
-    require(base.get("ready") and base.get("cameraChestMounted") and base.get("bodycamLensReady") and base.get("weaponPivotSibling") and base.get("lensTracksPlayerRoot") and base.get("hasMuzzle"),f"Camera rig/lens/muzzle not ready: {base}")
+    require(base.get("ready") and base.get("cameraChestMounted") and base.get("bodycamLensReady") and base.get("weaponPivotSibling") and base.get("lensTracksCameraMotion") and base.get("hasMuzzle"),f"Camera rig/lens/muzzle not ready: {base}")
     require(abs(base.get("cameraNearClip",0)-0.03)<=0.003 and abs(base.get("cameraFov",0)-70)<=1,f"Camera clip/FOV incorrect: {base}")
     require(1.35<=base.get("cameraMountHeight",-1)<=1.45 and
         0.08<=base.get("cameraMountForward",-1)<=0.12,f"Standing mount height/forward offset is not 1.40/0.10 m: {base}")

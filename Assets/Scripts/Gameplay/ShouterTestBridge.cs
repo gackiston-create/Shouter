@@ -78,7 +78,8 @@ namespace Shouter.Gameplay
             public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
             public bool bodycamLensReady;
-            public bool lensTracksPlayerRoot, hasMuzzle, cameraKickPending;
+            public bool lensTracksCameraMotion, hasMuzzle, cameraKickPending;
+            public float lensYawRate;
             public bool deathSequenceStarted;
             public bool deathCameraDetached;
             public float deathCameraFallDistance, deathCameraMass, deathSequenceElapsed;
@@ -353,7 +354,8 @@ namespace Shouter.Gameplay
                 cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
                 bodycamLensReady = lensDriver && lensDriver.enabled,
-                lensTracksPlayerRoot = lensDriver && lensDriver.TracksPlayerRoot,
+                lensTracksCameraMotion = lensDriver && lensDriver.TracksCameraMotion,
+                lensYawRate = lensDriver ? lensDriver.YawRateDegreesPerSecond : 0f,
                 hasMuzzle = weapon && weapon.HasMuzzle,
                 deathSequenceStarted = cameraEffects && cameraEffects.DeathSequenceStarted,
                 deathCameraDetached = cameraEffects && cameraEffects.DeathCameraDetached,
