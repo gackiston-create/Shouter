@@ -256,7 +256,7 @@ namespace Shouter.Gameplay
             InputSystem.QueueDeltaStateEvent(control.touchId, command.touchId);
             InputSystem.QueueDeltaStateEvent(control.position, new Vector2(command.x, command.y));
             InputSystem.QueueDeltaStateEvent(control.delta, new Vector2(command.dx, command.dy));
-            InputSystem.QueueDeltaStateEvent(control.phase, phase);
+            InputSystem.QueueDeltaStateEvent(control.phase, (byte)phase);
             InputSystem.QueueDeltaStateEvent(control.press,
                 phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled ? 0f : 1f);
         }
