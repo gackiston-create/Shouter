@@ -43,7 +43,8 @@ def main():
     base=command(s,cmd="state")
     require(base.get("ready") and base.get("cameraChestMounted") and base.get("bodycamLensReady") and base.get("weaponPivotSibling") and base.get("lensTracksPlayerRoot") and base.get("hasMuzzle"),f"Camera rig/lens/muzzle not ready: {base}")
     require(abs(base.get("cameraNearClip",0)-0.03)<=0.003 and abs(base.get("cameraFov",0)-70)<=1,f"Camera clip/FOV incorrect: {base}")
-    require(1.35<=base.get("cameraMountHeight",-1)<=1.45,f"Standing mount is not 1.40 m: {base}")
+    require(1.35<=base.get("cameraMountHeight",-1)<=1.45 and
+        0.08<=base.get("cameraMountForward",-1)<=0.12,f"Standing mount height/forward offset is not 1.40/0.10 m: {base}")
     require(1.75<=base.get("playerModelHeight",-1)<=1.85 and 1.75<=base.get("enemyModelHeight",-1)<=1.85,f"Humanoid scale is not 1.80 m: {base}")
     print("SHOUTER_CAMERA_INITIAL="+json.dumps(base,sort_keys=True),flush=True)
 
@@ -103,7 +104,8 @@ def main():
     movement_samples=[]
     for _ in range(12):
         time.sleep(0.25); movement_samples.append(command(s,cmd="state"))
-    command(s,cmd="stop"); moved=wait(s,lambda q:distance(start,q)>=1)
+    command(s,cmd="stop"); moved=wait(s,lambda q:distance(start,q)>=1 and
+        q.get("chestFollowError",99)<=0.06 and q.get("chestRotationErrorDegrees",99)<=3.0,timeout=10)
     ys=[q.get("cameraMotionLocalY",0) for q in movement_samples]
     xs=[q.get("cameraMotionLocalX",0) for q in movement_samples]
     rolls=[abs(q.get("cameraMotionLocalRoll",0)) for q in movement_samples]
@@ -126,7 +128,7 @@ def main():
 
     landing_base=command(s,cmd="state"); command(s,cmd="teleport",x=0,y=1.15,z=-10.5,yaw=0)
     samples=[]; deadline=time.monotonic()+2.5
-    while time.monotonic()<deadline: samples.append(command(s,cmd="state")); time.sleep(0.05)
+    while time.monotonic()<deadline: samples.append(command(s,cmd="state")); time.sleep(0.015)
     dip=min((q.get("cameraMotionLocalY",0) for q in samples),default=0)-landing_base.get("cameraMotionLocalY",0)
     require(dip<=-0.04,f"Landing camera dip too small for the 6 cm impulse: {dip:.4f} m")
     print(f"SHOUTER_CAMERA_LANDING_DIP={dip:.4f}",flush=True)

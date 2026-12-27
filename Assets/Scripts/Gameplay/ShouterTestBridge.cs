@@ -68,7 +68,7 @@ namespace Shouter.Gameplay
             public float cameraNearClip;
             public float sightAlignmentErrorDegrees;
             public bool hasSightAlignmentPoint;
-            public float cameraHeight, cameraMountHeight, cameraShakeComfort;
+            public float cameraHeight, cameraMountHeight, cameraMountForward, cameraShakeComfort;
             public float leanAmount;
             public float playerModelHeight, enemyModelHeight, playerModelScale, enemyModelScale;
             public bool isGrounded;
@@ -338,6 +338,7 @@ namespace Shouter.Gameplay
                 hasSightAlignmentPoint = weapon && weapon.HasSightAlignmentPoint,
                 cameraHeight = player ? player.CameraHeight : 0f,
                 cameraMountHeight = cameraEffects ? cameraEffects.CameraMountHeight : -1f,
+                cameraMountForward = cameraEffects ? cameraEffects.CameraMountForward : -1f,
                 cameraShakeComfort = cameraEffects ? cameraEffects.CameraShakeComfort : -1f,
                 leanAmount = player ? player.LeanAmount : 0f,
                 playerModelHeight = MeasureRendererHeight(playerModelRenderers),

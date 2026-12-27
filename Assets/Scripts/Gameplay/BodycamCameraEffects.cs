@@ -104,6 +104,15 @@ namespace Shouter.Gameplay
                 return mount && root ? Vector3.Dot(mount.position - root.position, root.up) : -1f;
             }
         }
+        public float CameraMountForward
+        {
+            get
+            {
+                Transform mount = bodyMount;
+                Transform root = playerRoot ? playerRoot : explorer ? explorer.transform : null;
+                return mount && root ? Vector3.Dot(mount.position - root.position, root.forward) : -1f;
+            }
+        }
 
         // Scene validation runs in the Unity Editor before Awake. Resolve the
         // hierarchy and player component lazily so validation measures the actual
