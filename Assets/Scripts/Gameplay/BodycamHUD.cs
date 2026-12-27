@@ -285,20 +285,24 @@ namespace Shouter.Gameplay
             TouchHudLayout.Ensure();
             if (TouchHudLayout.EditorOpen) return;
             Color previous = GUI.color;
-            Rect stick = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Joystick);
-            if (touchInput && touchInput.HasMoveTouch)
+            if (TouchHudLayout.IsVisible(TouchHudLayout.ControlId.Joystick))
             {
-                Vector2 origin = touchInput.MoveOrigin;
-                stick.center = new Vector2(origin.x, Screen.height - origin.y);
+                Rect stick = TouchHudLayout.GetRect(TouchHudLayout.ControlId.Joystick);
+                if (touchInput && touchInput.HasMoveTouch)
+                {
+                    Vector2 origin = touchInput.MoveOrigin;
+                    stick.center = new Vector2(origin.x, Screen.height - origin.y);
+                }
+                float joystickAlpha = TouchHudLayout.GetAlpha(TouchHudLayout.ControlId.Joystick);
+                GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * joystickAlpha);
+                GUI.DrawTexture(stick, joystickRing);
+                Vector2 stickOffset = explorer.MoveInput * (stick.width * 0.27f);
+                float knobSize = stick.width * 0.27f;
+                Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
+                    stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
+                GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f * joystickAlpha);
+                GUI.DrawTexture(knob, recDot);
             }
-            GUI.color = new Color(0.82f, 0.9f, 0.95f, 0.24f * TouchHudLayout.GlobalOpacity);
-            GUI.DrawTexture(stick, joystickRing);
-            Vector2 stickOffset = explorer.MoveInput * (stick.width * 0.27f);
-            float knobSize = stick.width * 0.27f;
-            Rect knob = new Rect(stick.center.x + stickOffset.x - knobSize * 0.5f,
-                stick.center.y - stickOffset.y - knobSize * 0.5f, knobSize, knobSize);
-            GUI.color = new Color(0.92f, 0.96f, 1f, 0.58f * TouchHudLayout.GlobalOpacity);
-            GUI.DrawTexture(knob, recDot);
             DrawLayoutButton(TouchHudLayout.ControlId.Sprint, "SPRINT", new Color(0.10f, 0.16f, 0.21f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Crouch, touchInput && touchInput.CrouchToggled ? "STAND" : "CROUCH", new Color(0.10f, 0.16f, 0.21f, 1f), false);
             DrawLayoutButton(TouchHudLayout.ControlId.Ads, "ADS", new Color(0.10f, 0.16f, 0.21f, 1f), false);
