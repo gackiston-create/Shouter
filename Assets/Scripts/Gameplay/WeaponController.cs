@@ -171,11 +171,18 @@ namespace Shouter.Gameplay
                 Mathf.Lerp(-0.205f, -0.34f, wallBlend),
                 Mathf.Lerp(0.43f, 0.16f, wallBlend));
             if (aiming && m4CarbineAnimator && m4CarbineAnimator.AimPoint &&
-                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false))
+                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false) && wallBlend < 0.2f)
             {
+                // Place the imported M4 Aim_Point directly on the camera's forward
+                // line. Calculate the target in WeaponMotion space because WeaponPivot
+                // is a sibling of CameraMotion, not a child of the Camera.
                 Vector3 sightOffset = weaponRoot.InverseTransformPoint(m4CarbineAnimator.AimPoint.position);
-                basePosition.x -= sightOffset.x;
-                basePosition.y -= sightOffset.y;
+                Vector3 sightOffsetInMotion = weaponRoot.localRotation * sightOffset;
+                Vector3 sightPointInMotion = weaponMotion.InverseTransformPoint(m4CarbineAnimator.AimPoint.position);
+                Vector3 cameraOriginInMotion = weaponMotion.InverseTransformPoint(aimCamera.transform.position);
+                Vector3 cameraForwardInMotion = weaponMotion.InverseTransformDirection(aimCamera.transform.forward).normalized;
+                Vector3 cameraLineAtSightDepth = cameraOriginInMotion + cameraForwardInMotion * sightPointInMotion.z;
+                basePosition = cameraLineAtSightDepth - sightOffsetInMotion;
             }
             weaponRoot.localPosition = basePosition + positionOffset;
             weaponRoot.localRotation = Quaternion.Euler(rotationOffset);
