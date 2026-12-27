@@ -200,3 +200,8 @@ This file records implementation choices made under the autonomous rule in the s
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## 2026-12-27 — HUD/touch acceptance order and evidence
+
+The HUD and six-finger milestone is the first acceptance gate. The Android test must establish each finger's intended role, prove both opposing lean controls independently, confirm all fingers release, then exercise per-control size/opacity/position and persistence. Camera checks are deliberately sequenced after these checks so a camera failure cannot prevent HUD acceptance evidence from being collected.
