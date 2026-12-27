@@ -76,18 +76,26 @@ def main():
             print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
 
             # Verify ADS before the enemy can damage the player during movement.
-            if initial["cameraFov"] <= 0:
-                raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
+            if abs(initial.get("cameraFov", 0.0) - 70.0) > 0.5:
+                raise RuntimeError(f"Bodycam hip FOV must start at 70 degrees: {initial}")
+            if abs(initial.get("cameraNearClip", 0.0) - 0.03) > 0.001:
+                raise RuntimeError(f"Bodycam near clip must be 0.03m: {initial}")
+            if not initial.get("hasSightAlignmentPoint"):
+                raise RuntimeError(f"The user M4 has no valid SightAlign/Aim_Point helper: {initial}")
             command(sock, cmd="ads", enabled=True)
             after_ads = wait_for_state(sock, lambda state:
                 state.get("aiming") and
-                initial["cameraFov"] - state.get("cameraFov", initial["cameraFov"]) >= 6.0)
+                initial["cameraFov"] - state.get("cameraFov", initial["cameraFov"]) >= 6.0 and
+                state.get("hasSightAlignmentPoint") and
+                0.0 <= state.get("sightAlignmentErrorDegrees", -1.0) <= 1.5)
             fov_reduction = initial["cameraFov"] - after_ads["cameraFov"]
             print("SHOUTER_BRIDGE_ADS=" + json.dumps(after_ads, sort_keys=True))
             if not after_ads["aiming"] or fov_reduction < 6.0:
                 raise RuntimeError(
                     f"ADS did not enter aiming state and reduce camera FOV enough: {fov_reduction:.3f} degrees"
                 )
+            if after_ads.get("sightAlignmentErrorDegrees", 999.0) > 1.5:
+                raise RuntimeError(f"M4 SightAlign did not settle on the camera line: {after_ads}")
             command(sock, cmd="ads", enabled=False)
             after_ads_release = wait_for_state(sock, lambda state: not state.get("aiming"))
             if after_ads_release["aiming"]:
