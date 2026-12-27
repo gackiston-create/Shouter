@@ -88,6 +88,7 @@ def main():
             wait_for_state(sock, lambda state:
                 state.get("touchOwners", 0) == 6 and
                 state.get("activeMoveTouches", 0) == 1 and
+                state.get("activeJoystickTouches", 0) == 1 and
                 state.get("activeFireTouches", 0) == 1 and
                 state.get("activeReloadTouches", 0) == 1 and
                 state.get("activeAdsTouches", 0) == 1 and
@@ -110,6 +111,7 @@ def main():
             print("SHOUTER_BRIDGE_SIX_TOUCHES=" + json.dumps(six, sort_keys=True))
             if (six.get("touchOwners", 0) != 6 or
                     six.get("activeMoveTouches", 0) != 1 or
+                    six.get("activeJoystickTouches", 0) != 1 or
                     six.get("activeFireTouches", 0) != 1 or
                     six.get("activeReloadTouches", 0) != 1 or
                     six.get("activeAdsTouches", 0) != 1 or
@@ -151,12 +153,14 @@ def main():
             released = wait_for_state(sock, lambda state:
                 state.get("touchOwners", -1) == 0 and
                 state.get("activeMoveTouches", -1) == 0 and
+                state.get("activeJoystickTouches", -1) == 0 and
                 state.get("activeFireTouches", -1) == 0 and
                 state.get("activeReloadTouches", -1) == 0 and
                 state.get("activeAdsTouches", -1) == 0 and
                 state.get("activeLeanLeftTouches", -1) == 0 and
                 state.get("activeLeanRightTouches", -1) == 0)
-            if released.get("touchOwners", -1) != 0 or released.get("activeMoveTouches", -1) != 0:
+            if released.get("touchOwners", -1) != 0 or released.get("activeMoveTouches", -1) != 0 or
+                    released.get("activeJoystickTouches", -1) != 0:
                 raise RuntimeError(f"Six touch owners did not release cleanly: {released}")
 
             command(sock, cmd="layout_toggle")
