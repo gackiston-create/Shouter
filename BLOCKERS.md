@@ -130,3 +130,28 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## B41 — Unity C# compile failure in virtual touchscreen checks
+
+- First observed in Android workflow run 52115581893 (run 289), before scene build/APK/emulator.
+- Errors: ShouterTestBridge.cs lines 230 and 308 used !virtualTouchscreen and virtualTouchscreen && ..., but Touchscreen does not define implicit bool conversion.
+- Corrected to explicit virtualTouchscreen == null and virtualTouchscreen != null checks in commit fbb37f9511d007ca83f20c438f81eafca818397a.
+- Status: awaiting a fresh Unity compile. No runtime acceptance is claimed.
+
+
+## B42 — Unity URP DebugActionDesc editor/player class layout mismatch
+
+- Observed in run 52116612829 (run 293), after C# compilation and scene generation; Android player build stopped before APK output.
+- Exact mismatch: Editor-side `UnityEngine.Rendering.DebugActionDesc` serialized `axisTrigger`, while player-side class contained `buttonAction`; Unity reported script class layout incompatibility.
+- Root cause: `ShouterBuild.CreateFirstPlayableScene` changed `PlayerSettings.activeInputHandler` to Both inside the already-loaded Editor process. The player compile used the new input defines while the Editor-side URP assembly had been compiled under the previous setting.
+- Correction: configure Input System backends in a separate Unity Editor invocation, exit cleanly, then launch a fresh Editor process for the Android build. This lets Editor and player assemblies compile with the same defines.
+- Status: fix committed; fresh Unity compile/build and emulator runtime are pending.
+
+
+## B43 — Development-only automationBridge referenced in release compilation
+
+- Observed in run 52118576291 (run 294) during the clean ARM64 non-development build.
+- `TouchInputBridge.automationBridge` is declared only under `UNITY_EDITOR || DEVELOPMENT_BUILD`, but Update referenced it outside that conditional. Release player compilation failed with CS0103 at line 122.
+- Corrected by compiling the automation override check only in Editor/Development builds and directly forwarding ADS input in release builds.
+- Status: fix committed; fresh clean ARM64 build and Android emulator validation pending.

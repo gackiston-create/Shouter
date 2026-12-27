@@ -46,6 +46,17 @@ def angle_delta(a, b):
     return abs((a - b + 180.0) % 360.0 - 180.0)
 
 
+def wait_for_state(sock, predicate, timeout=5.0, interval=0.05):
+    deadline = time.monotonic() + timeout
+    last_state = None
+    while time.monotonic() < deadline:
+        last_state = command(sock, cmd="state")
+        if predicate(last_state):
+            return last_state
+        time.sleep(interval)
+    raise RuntimeError(f"Timed out waiting for bridge state; last state: {last_state}")
+
+
 def main():
     try:
         with connect_bridge() as sock:
@@ -55,15 +66,179 @@ def main():
                 raise RuntimeError(f"Unity bridge is not ready: {initial}")
             if initial["health"] <= 0 or initial["magazine"] <= 0:
                 raise RuntimeError(f"Player or weapon is not combat-ready: {initial}")
+            print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
+
+            # HUD layout and six-finger input are accepted before camera-system gates.
+            # Six simultaneous virtual fingers: move, fire-drag, ADS, reload, left lean, right lean.
+            width, height = initial["screenWidth"], initial["screenHeight"]
+            def point(ref_x, ref_y):
+                # Touchscreen coordinates are bottom-left-origin; HUD anchors use top-left normalization.
+                return (width * ref_x / 2400.0, height * ref_y / 1080.0)
+            controls = [
+                point(300, 300),   # Move joystick
+                point(2100, 320),  # Fire + drag-to-look
+                point(2250, 560),  # ADS
+                point(1880, 170),  # Reload
+                point(420, 720),   # Lean left
+                point(580, 720),   # Lean right
+            ]
+            magazine_before_reload = initial["magazine"]
+            command(sock, cmd="fire")
+            spent_round = wait_for_state(sock, lambda state:
+                state.get("magazine", magazine_before_reload) < magazine_before_reload, timeout=5.0)
+            reload_start_magazine = spent_round["magazine"]
+            before_six = command(sock, cmd="state")
+            for slot, (x, y) in enumerate(controls):
+                command(sock, cmd="touch", phase="Began", slot=slot, touchId=201 + slot, x=x, y=y)
+            wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 6 and
+                state.get("activeMoveTouches", 0) == 1 and
+                state.get("activeJoystickTouches", 0) == 1 and
+                state.get("activeFireTouches", 0) == 1 and
+                state.get("activeReloadTouches", 0) == 1 and
+                state.get("activeAdsTouches", 0) == 1 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 1)
+            move_x, move_y = controls[0]
+            fire_x, fire_y = controls[1]
+            command(sock, cmd="touch", phase="Moved", slot=0, touchId=201, x=move_x, y=move_y + 70, dx=0, dy=70)
+            command(sock, cmd="touch", phase="Moved", slot=1, touchId=202, x=fire_x + 18, y=fire_y, dx=18, dy=0)
+            six = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 6 and
+                state.get("activeMoveTouches", 0) == 1 and
+                state.get("activeReloadTouches", 0) == 1 and
+                state.get("activeAdsTouches", 0) == 1 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 1 and
+                state.get("aiming") and
+                angle_delta(state.get("cameraYaw", before_six["cameraYaw"]),
+                            before_six["cameraYaw"]) >= 0.3)
+            print("SHOUTER_BRIDGE_SIX_TOUCHES=" + json.dumps(six, sort_keys=True))
+            if (six.get("touchOwners", 0) != 6 or
+                    six.get("activeMoveTouches", 0) != 1 or
+                    six.get("activeJoystickTouches", 0) != 1 or
+                    six.get("activeFireTouches", 0) != 1 or
+                    six.get("activeReloadTouches", 0) != 1 or
+                    six.get("activeAdsTouches", 0) != 1 or
+                    six.get("activeLeanLeftTouches", 0) != 1 or
+                    six.get("activeLeanRightTouches", 0) != 1 or
+                    not six.get("aiming")):
+                raise RuntimeError(f"Six simultaneous independent touch owners were not retained: {six}")
+            # Stop the held fire input after the simultaneous six-finger assertion.
+            fire_x, fire_y = controls[1]
+            command(sock, cmd="touch", phase="Ended", slot=1, touchId=202, x=fire_x, y=fire_y)
+            wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 5 and
+                state.get("activeFireTouches", 0) == 0)
+            reload_complete = wait_for_state(sock, lambda state:
+                not state.get("reloading") and state.get("magazine", 0) > reload_start_magazine,
+                timeout=8.0)
+            print("SHOUTER_BRIDGE_TOUCH_RELOAD=" + json.dumps(reload_complete, sort_keys=True))
+            move_response = wait_for_state(sock, lambda state:
+                state.get("activeMoveTouches", 0) == 1 and distance(before_six, state) > 0.05)
+            print("SHOUTER_BRIDGE_JOYSTICK_RESPONSE=" + json.dumps(move_response, sort_keys=True))
+            # Both opposing lean controls must work, not merely own a touch.
+            right_x, right_y = controls[5]
+            command(sock, cmd="touch", phase="Ended", slot=5, touchId=206, x=right_x, y=right_y)
+            left_only = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 4 and
+                state.get("activeLeanLeftTouches", 0) == 1 and
+                state.get("activeLeanRightTouches", 0) == 0 and
+                state.get("leanAmount", 0) < -0.05)
+            print("SHOUTER_BRIDGE_LEAN_LEFT=" + json.dumps(left_only, sort_keys=True))
+            left_x, left_y = controls[4]
+            command(sock, cmd="touch", phase="Ended", slot=4, touchId=205, x=left_x, y=left_y)
+            wait_for_state(sock, lambda state: state.get("activeLeanLeftTouches", 0) == 0)
+            command(sock, cmd="touch", phase="Began", slot=5, touchId=206, x=right_x, y=right_y)
+            right_only = wait_for_state(sock, lambda state:
+                state.get("touchOwners", 0) == 4 and
+                state.get("activeLeanLeftTouches", 0) == 0 and
+                state.get("activeLeanRightTouches", 0) == 1 and
+                state.get("leanAmount", 0) > 0.05)
+            print("SHOUTER_BRIDGE_LEAN_RIGHT=" + json.dumps(right_only, sort_keys=True))
+            for slot in (0, 2, 3, 5):
+                x, y = controls[slot]
+                command(sock, cmd="touch", phase="Ended", slot=slot, touchId=201 + slot, x=x, y=y)
+            released = wait_for_state(sock, lambda state:
+                state.get("touchOwners", -1) == 0 and
+                state.get("activeMoveTouches", -1) == 0 and
+                state.get("activeJoystickTouches", -1) == 0 and
+                state.get("activeFireTouches", -1) == 0 and
+                state.get("activeReloadTouches", -1) == 0 and
+                state.get("activeAdsTouches", -1) == 0 and
+                state.get("activeLeanLeftTouches", -1) == 0 and
+                state.get("activeLeanRightTouches", -1) == 0)
+            if (released.get("touchOwners", -1) != 0 or
+                    released.get("activeMoveTouches", -1) != 0 or
+                    released.get("activeJoystickTouches", -1) != 0):
+                raise RuntimeError(f"Six touch owners did not release cleanly: {released}")
+
+            command(sock, cmd="layout_toggle")
+            editor = command(sock, cmd="state")
+            if not editor.get("layoutEditorOpen"):
+                raise RuntimeError(f"Touch layout editor did not open: {editor}")
+            command(sock, cmd="layout_select", control="Fire")
+            fire_editor = command(sock, cmd="state")
+            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
+            adjusted = command(sock, cmd="state")
+            if (adjusted.get("layoutSelectedSize", 0) <= fire_editor.get("layoutSelectedSize", 0) or
+                    adjusted.get("layoutSelectedOpacity", 1) >= fire_editor.get("layoutSelectedOpacity", 1) or
+                    adjusted.get("layoutSelectedEffectiveAlpha", 1) >= fire_editor.get("layoutSelectedEffectiveAlpha", 1)):
+                raise RuntimeError(f"Fire button size/opacity controls did not update: before={fire_editor} after={adjusted}")
+            command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
+            moved_layout = command(sock, cmd="state")
+            if (abs(moved_layout.get("layoutAnchorX", 0) - adjusted.get("layoutAnchorX", 0)) < 0.0001 and
+                    abs(moved_layout.get("layoutAnchorY", 0) - adjusted.get("layoutAnchorY", 0)) < 0.0001):
+                raise RuntimeError(f"Normalized button position did not change: {moved_layout}")
+            command(sock, cmd="layout_select", control="Joystick")
+            joystick_before = command(sock, cmd="state")
+            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.2)
+            joystick_after = command(sock, cmd="state")
+            if (joystick_after.get("layoutSelectedSize", 0) <= joystick_before.get("layoutSelectedSize", 0) or
+                    joystick_after.get("layoutSelectedOpacity", 1) >= joystick_before.get("layoutSelectedOpacity", 1) or
+                    joystick_after.get("layoutSelectedEffectiveAlpha", 1) >= joystick_before.get("layoutSelectedEffectiveAlpha", 1)):
+                raise RuntimeError(f"Joystick-specific size/opacity did not update: before={joystick_before} after={joystick_after}")
+            command(sock, cmd="layout_toggle")
+            wait_for_state(sock, lambda state: not state.get("layoutEditorOpen"))
+            command(sock, cmd="layout_toggle")
+            reopened = wait_for_state(sock, lambda state: state.get("layoutEditorOpen"))
+            if (abs(reopened.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(reopened.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(reopened.get("layoutSelectedEffectiveAlpha", 0) - joystick_after.get("layoutSelectedEffectiveAlpha", 0)) > 0.001):
+                raise RuntimeError(f"Joystick settings did not persist after editor reopen: {reopened}")
+            command(sock, cmd="layout_select", control="Fire")
+            fire_reopened = command(sock, cmd="state")
+            if (abs(fire_reopened.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutSelectedEffectiveAlpha", 0) - moved_layout.get("layoutSelectedEffectiveAlpha", 0)) > 0.001 or
+                    abs(fire_reopened.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001 or
+                    abs(fire_reopened.get("layoutAnchorY", 0) - moved_layout.get("layoutAnchorY", 0)) > 0.0001):
+                raise RuntimeError(f"Fire size/opacity/position did not persist after editor reopen: {fire_reopened}")
+            command(sock, cmd="layout_select", control="Joystick")
+            command(sock, cmd="range_begin")
+            range_state = command(sock, cmd="state")
+            if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
+                raise RuntimeError(f"Range did not create 8 static + 4 moving targets: {range_state}")
+            command(sock, cmd="range_return")
+            returned = command(sock, cmd="state")
+            if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
+                raise RuntimeError(f"Range did not return to the layout editor: {returned}")
+            if (abs(returned.get("layoutSelectedSize", 0) - joystick_after.get("layoutSelectedSize", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedOpacity", 0) - joystick_after.get("layoutSelectedOpacity", 0)) > 0.001 or
+                    abs(returned.get("layoutSelectedEffectiveAlpha", 0) - joystick_after.get("layoutSelectedEffectiveAlpha", 0)) > 0.001 or
+                    abs(returned.get("layoutAnchorX", 0) - joystick_after.get("layoutAnchorX", 0)) > 0.0001 or
+                    abs(returned.get("layoutAnchorY", 0) - joystick_after.get("layoutAnchorY", 0)) > 0.0001):
+                raise RuntimeError(f"Range round-trip did not preserve Joystick layout edits: {returned}")
+            command(sock, cmd="layout_toggle")
+
+
+            # Verify ADS before the enemy can damage the player during movement.
             if not initial.get("cameraChestMounted"):
                 raise RuntimeError(f"Camera is not bound to the Humanoid chest bone: {initial}")
             if initial.get("chestFollowError", 999) > 0.18:
                 raise RuntimeError(f"Chest camera spring is not settled on its 1.40m mount: {initial}")
             if not initial.get("weaponPivotSibling"):
                 raise RuntimeError(f"WeaponPivot is not a sibling of CameraMotion under BodyMount: {initial}")
-            print("SHOUTER_BRIDGE_INITIAL=" + json.dumps(initial, sort_keys=True))
-
-            # Verify ADS before the enemy can damage the player during movement.
             if initial["cameraFov"] <= 0:
                 raise RuntimeError(f"Camera FOV was not exposed by the TestDriver: {initial}")
             command(sock, cmd="ads", enabled=True)
@@ -117,72 +292,19 @@ def main():
             if pitch_delta < 0.5:
                 raise RuntimeError("Vertical look did not change camera pitch")
 
-            # Five simultaneous virtual contacts are sent through Unity's Input System.
-            width, height = initial["screenWidth"], initial["screenHeight"]
-            def point(ref_x, ref_y):
-                # Touchscreen coordinates are bottom-left-origin; TouchHudLayout anchors store y/1080.
-                return (width * ref_x / 2400.0, height * ref_y / 1080.0)
-            controls = [point(300, 300), point(2100, 320), point(2250, 560), point(420, 720), point(580, 720)]
-            for slot, (x, y) in enumerate(controls):
-                command(sock, cmd="touch", phase="Began", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            # Move the left joystick and drag the fire finger; both owners must remain stable.
-            move_x, move_y = controls[0]
-            fire_x, fire_y = controls[1]
-            command(sock, cmd="touch", phase="Moved", slot=0, touchId=101, x=move_x, y=move_y + 70, dx=0, dy=70)
-            command(sock, cmd="touch", phase="Moved", slot=1, touchId=102, x=fire_x + 18, y=fire_y, dx=18, dy=0)
-            time.sleep(0.2)
-            five = command(sock, cmd="state")
-            print("SHOUTER_BRIDGE_FIVE_TOUCHES=" + json.dumps(five, sort_keys=True))
-            if (five.get("touchOwners", 0) < 5 or
-                    five.get("activeAdsTouches", 0) < 1 or
-                    five.get("activeFireTouches", 0) < 1 or
-                    not five.get("aiming")):
-                raise RuntimeError(f"Five simultaneous touch owners were not retained: {five}")
-            for slot, (x, y) in enumerate(controls):
-                command(sock, cmd="touch", phase="Ended", slot=slot, touchId=101 + slot, x=x, y=y)
-            time.sleep(0.3)
-            released = command(sock, cmd="state")
-            if released.get("touchOwners", -1) != 0:
-                raise RuntimeError(f"Touch owners were not released cleanly: {released}")
-
-            command(sock, cmd="layout_toggle")
-            editor = command(sock, cmd="state")
-            if not editor.get("layoutEditorOpen"):
-                raise RuntimeError(f"Touch layout editor did not open: {editor}")
-            command(sock, cmd="layout_adjust", sizeDelta=0.1, opacityDelta=-0.1)
-            adjusted = command(sock, cmd="state")
-            if adjusted.get("layoutSelectedSize", 0) <= editor.get("layoutSelectedSize", 0) or adjusted.get("layoutSelectedOpacity", 1) >= editor.get("layoutSelectedOpacity", 1):
-                raise RuntimeError(f"Per-button size/opacity controls did not update: before={editor} after={adjusted}")
-            command(sock, cmd="layout_move", x=8.0 / width, y=8.0 / height)
-            moved_layout = command(sock, cmd="state")
-            if (abs(moved_layout.get("layoutAnchorX", 0) - adjusted.get("layoutAnchorX", 0)) < 0.0001 and
-                    abs(moved_layout.get("layoutAnchorY", 0) - adjusted.get("layoutAnchorY", 0)) < 0.0001):
-                raise RuntimeError(f"Normalized button position did not change: {moved_layout}")
-            command(sock, cmd="range_begin")
-            range_state = command(sock, cmd="state")
-            if not range_state.get("rangeActive") or range_state.get("rangeTargetCount") != 12:
-                raise RuntimeError(f"Range did not create 8 static + 4 moving targets: {range_state}")
-            command(sock, cmd="range_return")
-            returned = command(sock, cmd="state")
-            if returned.get("rangeActive") or not returned.get("layoutEditorOpen"):
-                raise RuntimeError(f"Range did not return to the layout editor: {returned}")
-            if (abs(returned.get("layoutSelectedSize", 0) - moved_layout.get("layoutSelectedSize", 0)) > 0.001 or
-                    abs(returned.get("layoutSelectedOpacity", 0) - moved_layout.get("layoutSelectedOpacity", 0)) > 0.001 or
-                    abs(returned.get("layoutAnchorX", 0) - moved_layout.get("layoutAnchorX", 0)) > 0.0001):
-                raise RuntimeError(f"Range round-trip did not preserve layout edits: {returned}")
-            command(sock, cmd="layout_toggle")
-
             # Fire at the target after movement and verified ADS release.
+            before_fire = command(sock, cmd="state")
+            if before_fire["enemyHealth"] <= 0:
+                raise RuntimeError(f"Enemy was already defeated before the controlled fire test: {before_fire}")
             for _ in range(5):
                 command(sock, cmd="fire")
                 time.sleep(0.18)
             time.sleep(1.0)
             after_fire = command(sock, cmd="state")
             print("SHOUTER_BRIDGE_AFTER_FIRE=" + json.dumps(after_fire, sort_keys=True))
-            if after_fire["magazine"] >= initial["magazine"]:
+            if after_fire["magazine"] >= before_fire["magazine"]:
                 raise RuntimeError("Firing did not consume ammunition")
-            if after_fire["enemyHealth"] >= initial["enemyHealth"]:
+            if after_fire["enemyHealth"] >= before_fire["enemyHealth"]:
                 raise RuntimeError("No verified damage reached the enemy")
 
             command(sock, cmd="reload")

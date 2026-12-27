@@ -41,11 +41,13 @@ namespace Shouter.Gameplay
         private static float noticeUntil;
 
         public static bool EditorOpen { get; private set; }
+        public static ControlId SelectedControl => selected;
         public static float SelectedSize => Get(selected).size;
         public static float SelectedOpacity => Get(selected).opacity;
         public static Vector2 SelectedAnchor => Get(selected).anchor;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        public static void SelectForTest(ControlId id) { Ensure(); selected = id; }
         public static void AdjustSelectedForTest(float sizeDelta, float opacityDelta)
         {
             ChangeSize(sizeDelta);

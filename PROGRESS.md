@@ -297,3 +297,59 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## 2026-12-27 — HUD and six-finger acceptance pass (active)
+
+- User requested strict order: complete and test HUD + six-finger input first; only then resume camera acceptance.
+- Preserved the user's newer fix/v7-touch-test-and-hud work as the base for this focused branch.
+- Input telemetry now distinguishes Reload, Sprint, Lean Left and Lean Right owners in addition to Move, Fire and ADS.
+- Test bridge can select a HUD control by ID; selected control is exposed in state for deterministic verification.
+- Android bridge scenario upgraded from five to six simultaneous fingers: Move, Fire/drag-look, ADS, Reload, Lean Left and Lean Right. It waits for all six owners and all six role counters, checks fire-drag camera yaw response, then verifies complete release.
+- HUD acceptance independently edits Fire and Joystick size/opacity, moves Fire, closes/reopens the editor to verify persistence, and retains the existing Test → Range → Return check.
+- No Unity/Android run has yet been produced for this branch. The HUD milestone remains open until the new six-finger test passes in the Android emulator. Camera work is intentionally deferred.
+
+
+## 2026-12-27 — Acceptance harness correction
+
+- Source review found that the six-finger Python scenario called `wait_for_state` without defining it. Added bounded polling with a timeout and last-state diagnostics; this prevented a predictable runtime NameError from being mistaken for an input failure.
+- Added explicit joystick-owner telemetry and assertion, so six generic owners cannot falsely pass while the Move touch is misrouted.
+- Added live lean amount telemetry and separate Lean Left / Lean Right response checks after the six-touch hold. Both controls must physically affect the player, not merely increment touch-owner counters.
+- Reordered the acceptance script so six-finger input and HUD editor checks run before camera-system acceptance gates, matching the required milestone order.
+- At that point validation was pending in run 285; later harness hardening is included in run 288. No Unity compile, emulator, or HUD pass is claimed until run 288 completes.
+
+
+## 2026-12-27 — Final acceptance harness hardening
+
+- Corrected the HUD persistence test: Fire is now reselected and its size, opacity, and both position coordinates are checked after editor reopen; Joystick is checked independently. The Test → Range → Return comparison now compares Joystick against its own saved state rather than Fire's state.
+- The six-finger scenario releases the Fire finger immediately after the simultaneous-hold proof, preventing the held button from consuming the magazine during later HUD setup. The controlled combat test now compares ammunition and enemy health against a fresh pre-fire baseline.
+- Restored chest-mount, chest-follow, and sibling-weapon camera assertions after the HUD/touch section. This preserves the required order: HUD and six fingers first, camera system second.
+- Latest source commit: `95c098d39cace4f8b646b1b645d4bad9798891f6`; latest camera-gate follow-up: `d5d4c1cb274c3c8c7cf5a0a8d270278a7f8e2539`. Run 288 reached the Unity build stage and was superseded by the final joystick-response assertion. Current validation run: 52115581893 (run 289). Runtime acceptance remains unverified until its emulator test finishes.
+
+
+## 2026-12-27 — Unity compile failure isolated and corrected
+
+- Android workflow run 52115581893 (run 289) completed Blender preparation but failed at Unity C# compilation before APK generation. The exact compiler errors were CS0023 and CS0019 in ShouterTestBridge.cs: UnityEngine.InputSystem.Touchscreen is a UnityEngine.Object and cannot be tested with implicit boolean operators.
+- Replaced both virtual-touchscreen truthiness checks with explicit null comparisons. This is committed as fbb37f9511d007ca83f20c438f81eafca818397a.
+- Tightened the six-finger gate: Move is now distinguished from a touch that actually owns the Joystick HUD control. Added joystick-specific owner tracking and bridge telemetry; the Python acceptance test now requires exactly one active joystick owner during the six-finger hold and zero after release.
+- These are source corrections only. The next Unity compile and Android emulator run must pass before HUD acceptance can close. Camera work remains deferred.
+
+
+- Source review found one remaining HUD defect before acceptance: the Joystick ring and knob currently multiply only by global opacity, ignoring the Joystick's own per-control opacity. This means the editor can save a joystick opacity value that is not reflected in the rendered control. The rendering path and test telemetry will be corrected and included in a subsequent Android run; HUD acceptance remains open.
+
+
+## 2026-12-27 — Run 293: C# compiles; Unity Android player build blocked by input-backend define mismatch
+
+- The explicit Touchscreen null-check fix compiled successfully. Unity generated the scene and completed 462 build graph tasks, including player script assemblies; the earlier CS0023/CS0019 errors are resolved.
+- Android player build then failed with Unity's class-layout compatibility error for URP Core's `UnityEngine.Rendering.DebugActionDesc`: Editor serialization expected `axisTrigger`, while the Android player assembly contained `buttonAction`. The build log shows `EnsureInputSystemBackends` changed `PlayerSettings.activeInputHandler` to Both inside the already-running Editor process. This changed player compilation defines without restarting the Editor that had compiled the Editor-side URP assembly.
+- Added a dedicated first Editor invocation to configure Both and exit; the actual Android build now starts in a fresh Editor process with matching defines. This is a root-cause fix, not a build-error suppression.
+- Also corrected the discovered Joystick per-control opacity rendering defect: ring and knob now use effective Joystick alpha (per-control × global). The bridge exposes effective alpha and the acceptance test verifies Fire and Joystick effective alpha persistence.
+- The six-finger test now spends one round before the simultaneous hold and requires the Reload finger to replenish ammunition, so Reload is tested as an action rather than only an owner count.
+- Run 293 produced no APK and did not reach emulator testing. Next run must pass the two-stage Unity build, then the Android six-finger/HUD test. Camera acceptance remains after the HUD gate.
+
+
+## 2026-12-27 — Run 294: automation APK builds; release-only compile guard found
+
+- The two-process input-backend fix worked: Unity's development Android build completed with 0 errors and produced an 82,660,315-byte dual-architecture test APK. The previous URP DebugActionDesc class-layout mismatch did not recur.
+- The clean ARM64 build then exposed one release-only compile error: TouchInputBridge referenced its development-only `automationBridge` field unconditionally when setting ADS. Wrapped the override check in `UNITY_EDITOR || DEVELOPMENT_BUILD` and made release builds set ADS directly.
+- Python harness syntax validation passed. Emulator testing was skipped because the clean ARM64 build failed before the smoke-test step. No six-finger runtime pass is claimed yet.

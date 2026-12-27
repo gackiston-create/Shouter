@@ -42,6 +42,7 @@ namespace Shouter.Gameplay
             public int touchId;
             public int slot;
             public string phase;
+            public string control;
             public float dx;
             public float dy;
             public float sizeDelta;
@@ -62,19 +63,28 @@ namespace Shouter.Gameplay
             public float wallBlend;
             public bool recordingStopped;
             public int touchOwners;
+            public int activeMoveTouches;
+            public int activeJoystickTouches;
             public int activeFireTouches;
+            public int activeReloadTouches;
             public int activeAdsTouches;
+            public int activeSprintTouches;
+            public int activeLeanLeftTouches;
+            public int activeLeanRightTouches;
+            public string layoutSelectedControl;
             public bool rangeActive;
             public int rangeTargetCount;
             public bool layoutEditorOpen;
             public float layoutSelectedSize;
             public float layoutSelectedOpacity;
+            public float layoutSelectedEffectiveAlpha;
             public float layoutAnchorX;
             public float layoutAnchorY;
             public int screenWidth;
             public int screenHeight;
             public bool aiming;
             public float health, maxHealth;
+            public float leanAmount;
             public int magazine, reserveAmmo;
             public bool reloading;
             public float enemyHealth;
@@ -187,6 +197,9 @@ namespace Shouter.Gameplay
                     vitals.SetAutomationInvulnerable(false);
                     vitals.ApplyDamage(vitals.MaximumHealth);
                     return "{\"ok\":true}";
+                case "layout_select":
+                    TouchHudLayout.SelectForTest((TouchHudLayout.ControlId)Enum.Parse(typeof(TouchHudLayout.ControlId), command.control, true));
+                    return "{\"ok\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
                     return "{\"ok\":true}";
@@ -216,7 +229,7 @@ namespace Shouter.Gameplay
 
         private void QueueVirtualTouch(BridgeCommand command)
         {
-            if (!virtualTouchscreen || !virtualTouchscreen.added)
+            if (virtualTouchscreen == null || !virtualTouchscreen.added)
                 virtualTouchscreen = InputSystem.AddDevice<Touchscreen>("ShouterTestVirtualTouchscreen");
             if (command.slot < 0 || command.slot >= virtualTouchscreen.touches.Count)
                 throw new ArgumentOutOfRangeException(nameof(command.slot), "Virtual touch slot is outside the touchscreen range.");
@@ -253,18 +266,27 @@ namespace Shouter.Gameplay
                 wallBlend = weapon ? weapon.WallProximityBlend : 0f,
                 recordingStopped = cameraEffects && cameraEffects.RecordingStopped,
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
+                activeMoveTouches = touchInput ? touchInput.ActiveMoveTouchCount : 0,
+                activeJoystickTouches = touchInput ? touchInput.ActiveJoystickTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
+                activeReloadTouches = touchInput ? touchInput.ActiveReloadTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
+                activeSprintTouches = touchInput ? touchInput.ActiveSprintTouchCount : 0,
+                activeLeanLeftTouches = touchInput ? touchInput.ActiveLeanLeftTouchCount : 0,
+                activeLeanRightTouches = touchInput ? touchInput.ActiveLeanRightTouchCount : 0,
+                layoutSelectedControl = TouchHudLayout.SelectedControl.ToString(),
                 rangeActive = rangeSession && rangeSession.IsActive,
                 rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
                 layoutSelectedSize = TouchHudLayout.SelectedSize,
                 layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutSelectedEffectiveAlpha = TouchHudLayout.GetAlpha(TouchHudLayout.SelectedControl),
                 layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
                 layoutAnchorY = TouchHudLayout.SelectedAnchor.y,
                 screenWidth = Screen.width,
                 screenHeight = Screen.height,
                 aiming = weapon && weapon.IsAiming,
+                leanAmount = player.LeanAmount,
                 health = vitals.Health,
                 maxHealth = vitals.MaximumHealth,
                 magazine = weapon.Magazine,
@@ -287,7 +309,7 @@ namespace Shouter.Gameplay
             stopping = true;
             if (listener != null) listener.Stop();
             if (serverThread != null && serverThread.IsAlive) serverThread.Join(500);
-            if (virtualTouchscreen && virtualTouchscreen.added) InputSystem.RemoveDevice(virtualTouchscreen);
+            if (virtualTouchscreen != null && virtualTouchscreen.added) InputSystem.RemoveDevice(virtualTouchscreen);
             Debug.Log("SHOUTER_AUTOMATION_BRIDGE_STOPPED");
         }
     }

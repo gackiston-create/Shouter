@@ -237,3 +237,32 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Main workflow run `51918343447` reached Unity compilation and failed only in `ShouterTestBridge.cs`: eight newly added command responses had one extra level of backslash escaping, producing CS1002/CS1056. No scene build, APK or emulator session was produced.
 - Corrected all eight response literals in feature branch commit `b168e74bdcfbffce28ea94327bb48f337ebc4f95`. The follow-up PR also corrects the virtual touch coordinate origin, exposes actual size/opacity/position state for acceptance, removes the extra fake preset, ignores the player's own hierarchy for muzzle raycasts, and adds foot-contact/weapon-sibling telemetry.
 - This fix is source-reviewed only; it must pass the next Unity compile and emulator run before any acceptance claim.
+
+
+## Focused milestone — HUD and six-finger touch (2026-12-27)
+
+This milestone is first in the requested order. Camera work is explicitly deferred until the HUD/touch acceptance gate passes.
+
+Acceptance requirements:
+1. Six independent concurrent touch owners: Move, Fire with drag-to-look, ADS, Reload, Lean Left, Lean Right.
+2. Assert exactly six retained owners and one active owner for each role; move and fire-drag must produce movement/look response; all six must release without stuck input.
+3. Exercise HUD editor selection, per-control size, opacity and normalized position for Fire and Joystick independently.
+4. Verify editor close/reopen persistence and Test → Range → Return preserving the selected layout.
+5. Build and run the Android emulator bridge test. Source inspection alone does not close this milestone.
+6. Only after all HUD/touch gates pass, proceed to the Bodycam camera milestone.
+
+The existing five-finger v7 acceptance test is superseded by this six-finger acceptance requirement.
+
+
+Additional six-finger acceptance detail (2026-12-27): verify the Move finger is specifically assigned to the joystick, and verify Lean Left and Lean Right each produce the corresponding lean response after the six-finger simultaneous hold. The HUD/six-finger test must execute before camera-system acceptance checks.
+
+
+Additional HUD acceptance gate: per-control opacity must affect the rendered Joystick ring and knob as well as ordinary buttons; verify the effective alpha, not only the saved opacity value. The Joystick's size, opacity and position must persist independently.
+
+Additional six-finger action gate: exercise Reload with a non-full magazine and confirm that the Reload finger starts a real reload, not merely a touch-owner counter. Keep Fire released before waiting for reload completion so the held-fire control cannot consume the replenished rounds.
+
+
+HUD acceptance refinements: the Joystick ring and knob must reflect both per-control and global opacity; acceptance reads effective alpha as well as saved opacity. The six-finger run must start and complete an actual Reload with a non-full magazine. Unity Android build must pass the two-process Input System configuration/restart gate before runtime acceptance.
+
+
+Final-build gate: the clean ARM64 player must compile without development-only automation bridge fields. The touch input bridge must compile in both DEVELOPMENT_BUILD and release configurations before APK delivery.

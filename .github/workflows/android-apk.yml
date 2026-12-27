@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [main]
+    branches: [main, fix/six-finger-hud-acceptance]
     paths:
       - 'Assets/**'
       - 'Packages/**'
@@ -42,6 +42,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Validate Android acceptance harness syntax
+        run: python3 -m py_compile tools/mobile-agent/run_combat_bridge_test.py
 
       - name: Restore user-provided M4 Carbine bundle
         shell: bash
@@ -178,6 +181,19 @@ jobs:
       - name: Prepare optional Appium MCP mobile agent
         uses: ./.github/actions/setup-mobile-agent
 
+      - name: Configure Input System backends before Editor assembly load
+        uses: game-ci/unity-builder@v6
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          buildMethod: Shouter.Editor.ShouterBuild.ConfigureProjectInputBackends
+          manualExit: false
+          androidExportType: androidPackage
+          allowDirtyBuild: true
+          customParameters: -logFile unity-input-setup.log -job-worker-count 2
+
       - name: Build with Unity
         timeout-minutes: 30
         uses: game-ci/unity-builder@v6
@@ -201,7 +217,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Shouter-Unity-Diagnostics
-          path: unity-editor.log
+          path: |
+            unity-input-setup.log
+            unity-editor.log
           if-no-files-found: warn
           retention-days: 7
 
