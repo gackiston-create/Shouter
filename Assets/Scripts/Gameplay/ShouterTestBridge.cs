@@ -194,7 +194,7 @@ namespace Shouter.Gameplay
                     return "{\"ok\":true}";
                 case "layout_select":
                     TouchHudLayout.SelectForTest((TouchHudLayout.ControlId)Enum.Parse(typeof(TouchHudLayout.ControlId), command.control, true));
-                    return "{\\\"ok\\\":true}";
+                    return "{\"ok\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
                     return "{\"ok\":true}";
