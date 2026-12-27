@@ -42,6 +42,7 @@ namespace Shouter.Gameplay
             public int touchId;
             public int slot;
             public string phase;
+            public string control;
             public float dx;
             public float dy;
             public float sizeDelta;
