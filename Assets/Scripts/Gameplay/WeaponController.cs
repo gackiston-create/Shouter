@@ -16,9 +16,9 @@ namespace Shouter.Gameplay
         [SerializeField] private float cameraKickSpringDamping = 0.9f;
         [SerializeField] private float recoilImpulseNewtonSeconds = 5.8f;
         [SerializeField] private float boreHeightAboveGrip = 0.07f;
-        [SerializeField] private float effectivePitchInertia = 0.09f;
-        [SerializeField] private float recoilTranslationScale = 2f;
-        [SerializeField] private float cameraRecoilDelay = 0.02f;
+        [SerializeField] private float effectivePitchInertia = 0.075f;
+        [SerializeField] private float recoilTranslationScale = 2.85f;
+        [SerializeField] private float cameraRecoilDelay = 0.03f;
         [SerializeField] private float fireInterval = 0.105f;
         [SerializeField] private int magazineSize = 30;
         [SerializeField] private int reserveAmmo = 120;
@@ -104,6 +104,7 @@ namespace Shouter.Gameplay
         public float WeaponRecoilPitch => rotationOffset.x;
         public float WeaponRecoilPositionZ => positionOffset.z;
         public float CameraKickPitch => cameraKick.x;
+        public bool CameraKickPending => cameraKickPending;
         public float LastShotMuzzleDirectionErrorDegrees => hasFired
             ? Vector3.Angle(lastShotDirection, lastShotMuzzleDirection) : -1f;
         public float LastShotMuzzleOriginError => hasFired

@@ -78,7 +78,7 @@ namespace Shouter.Gameplay
             public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
             public bool bodycamLensReady;
-            public bool lensTracksPlayerRoot, hasMuzzle;
+            public bool lensTracksPlayerRoot, hasMuzzle, cameraKickPending;
             public bool deathSequenceStarted;
             public bool deathCameraDetached;
             public float deathCameraFallDistance, deathCameraMass, deathSequenceElapsed;
@@ -332,6 +332,7 @@ namespace Shouter.Gameplay
                 weaponRecoilPitch = weapon ? weapon.WeaponRecoilPitch : 0f,
                 weaponRecoilPositionZ = weapon ? weapon.WeaponRecoilPositionZ : 0f,
                 cameraKickPitch = weapon ? weapon.CameraKickPitch : 0f,
+                cameraKickPending = weapon && weapon.CameraKickPending,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
                 cameraNearClip = playerCamera ? playerCamera.nearClipPlane : 0f,
                 sightAlignmentErrorDegrees = weapon ? weapon.SightAlignmentErrorDegrees : -1f,
