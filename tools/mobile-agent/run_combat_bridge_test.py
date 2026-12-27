@@ -76,7 +76,7 @@ def main():
             # The six independent roles are move, fire-drag aim, ADS, sprint and both leans.
             controls = [
                 point(300, 300), point(2100, 320), point(2250, 560),
-                point(420, 720), point(580, 720), point(440, 300)
+                point(420, 720), point(580, 720), point(624, 300)
             ]
             before_six = command(sock, cmd="state")
             for slot, (x, y) in enumerate(controls):
