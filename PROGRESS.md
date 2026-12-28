@@ -395,3 +395,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Removed the destructive root-scale assignment. Added a humanoid-bone ragdoll builder with dormant rigidbodies, segment colliders and CharacterJoint links; on death it disables the Animator, activates the physical rig and applies an impact impulse while preserving the character root scale.
 - Added bridge telemetry and a dedicated Android ragdoll acceptance script to verify rig construction, active physics bodies and unchanged root scale before/after death.
 - Status: implementation committed on `feature/phase1-player-core`; Unity compilation and Android runtime verification are still pending. Do not mark ragdoll complete until the APK test passes and the fall is visually reviewed.
+
+
+## 2026-12-28 — Owner-specified HUD settings redesign implemented (runtime test pending)
+
+- Replaced the text-based rectangular LAYOUT control with a square gear button and matching touch hitbox.
+- Rebuilt the layout panel as a black surface with white controls and centered black labels. It now exposes Save and Cancel plus three sliders: selected button size (60–160%), selected button opacity (10–100%), and look sensitivity (0.03–0.25).
+- Replaced the broken implicit GUI-only button handling with explicit touch hit-testing for Save, Cancel and each slider. Tapping a HUD control selects it; dragging moves it. Live edits are transactional: Save commits to PlayerPrefs; Cancel restores the original saved layout and sensitivity. Look sensitivity is loaded on game startup.
+- Added Android touch acceptance that taps the gear, selects/drags a control, changes all three sliders, verifies Cancel rollback, repeats with Save, and forces a settings reload to verify persistence. The Android workflow now runs this test plus the new ragdoll test after camera acceptance.
+- Status: source changes committed; the first integrated Android CI run `52235690852` is queued. Visual/touch acceptance is not yet verified.
