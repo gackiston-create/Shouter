@@ -99,7 +99,7 @@ def main():
         # Repeat with new values and commit through the visible Save button.
         tap(sock, 0, 808, 1210, 654)
         wait(sock, lambda q: q.get("layoutEditorOpen"))
-        tap(sock, 0, 809, 1120, 506)
+        tap(sock, 0, 809, 1120, 214)
         drag(sock, 0, 810, 1120, 214, 1150, 200)
         tap(sock, 0, 811, 720, 430)
         tap(sock, 0, 812, 650, 374)
