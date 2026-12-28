@@ -123,6 +123,8 @@ namespace Shouter.Gameplay
             public float enemyHealth;
             public bool enemyDefeated;
             public bool enemyRagdollBuilt, enemyRagdollActive;
+            public bool weaponHandIkBound, weaponHandTargetsReady;
+            public float leftHandIkError, rightHandIkError, weaponSprintPoseBlend;
             public int enemyRagdollBodyCount;
             public float enemyRootScaleX, enemyRootScaleY, enemyRootScaleZ;
             public float fps;
@@ -223,6 +225,9 @@ namespace Shouter.Gameplay
                     return "{\"ok\":true}";
                 case "crouch":
                     player.SetCrouchInput(command.enabled);
+                    return "{\"ok\":true}";
+                case "sprint":
+                    player.SetSprintInput(command.enabled);
                     return "{\"ok\":true}";
                 case "lean":
                     player.SetLeanInput(command.x);
@@ -428,6 +433,11 @@ namespace Shouter.Gameplay
                 enemyRagdollBuilt = enemy && enemy.GetComponent<HumanoidRagdoll>() && enemy.GetComponent<HumanoidRagdoll>().IsBuilt,
                 enemyRagdollActive = enemy && enemy.GetComponent<HumanoidRagdoll>() && enemy.GetComponent<HumanoidRagdoll>().IsActive,
                 enemyRagdollBodyCount = enemy && enemy.GetComponent<HumanoidRagdoll>() ? enemy.GetComponent<HumanoidRagdoll>().BodyCount : 0,
+                weaponHandIkBound = UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>() && UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>().IsBound,
+                weaponHandTargetsReady = weapon && weapon.HasBothHandTargets,
+                leftHandIkError = UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>() ? UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>().LeftHandPositionError : -1f,
+                rightHandIkError = UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>() ? UnityEngine.Object.FindFirstObjectByType<WeaponHandIK>().RightHandPositionError : -1f,
+                weaponSprintPoseBlend = weapon ? weapon.SprintPoseBlend : 0f,
                 enemyRootScaleX = enemy ? enemy.transform.localScale.x : 0f,
                 enemyRootScaleY = enemy ? enemy.transform.localScale.y : 0f,
                 enemyRootScaleZ = enemy ? enemy.transform.localScale.z : 0f,
