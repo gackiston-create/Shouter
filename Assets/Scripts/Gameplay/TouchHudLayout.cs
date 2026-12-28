@@ -236,135 +236,217 @@ namespace Shouter.Gameplay
         }
         private static void SetNotice(string value) { notice = value; noticeUntil = Time.unscaledTime + 2.2f; }
 
+        private static Rect GetEditorPanel(Rect safe)
+        {
+            float width = Mathf.Min(460f, safe.width - 24f);
+            float height = Mathf.Min(390f, safe.height - 24f);
+            return new Rect(safe.center.x - width * 0.5f, safe.center.y - height * 0.5f, width, height);
+        }
+
+        private static Rect EditorSliderRect(Rect panel, EditorGesture kind)
+        {
+            float y = kind == EditorGesture.Size ? 116f :
+                      kind == EditorGesture.Opacity ? 172f : 228f;
+            return new Rect(panel.x + 26f, panel.y + y, panel.width - 52f, 18f);
+        }
+
+        private static Rect EditorButtonRect(Rect panel, bool save)
+        {
+            float width = (panel.width - 66f) * 0.5f;
+            return new Rect(panel.x + (save ? 22f : 44f + width), panel.y + panel.height - 66f, width, 42f);
+        }
+
+        private static void DrawWhiteButton(Rect rect, string title, GUIStyle style)
+        {
+            GUI.color = Color.white;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Color.black;
+            GUI.Label(rect, title, style);
+            GUI.color = Color.white;
+        }
+
+        private static void DrawEditorSlider(Rect panel, EditorGesture kind, string title, float value, float min, float max, GUIStyle textStyle)
+        {
+            float y = kind == EditorGesture.Size ? 86f : kind == EditorGesture.Opacity ? 142f : 198f;
+            GUI.color = Color.white;
+            GUI.Label(new Rect(panel.x + 24f, panel.y + y, panel.width - 48f, 24f),
+                title + "   " + Mathf.RoundToInt(value * 100f) + "%", textStyle);
+            Rect track = EditorSliderRect(panel, kind);
+            GUI.color = new Color(0.35f, 0.35f, 0.35f, 1f);
+            GUI.DrawTexture(track, Texture2D.whiteTexture);
+            float t = Mathf.InverseLerp(min, max, value);
+            Rect fill = new Rect(track.x, track.y + 5f, track.width * t, 8f);
+            GUI.color = Color.white;
+            GUI.DrawTexture(fill, Texture2D.whiteTexture);
+            Rect knob = new Rect(track.x + track.width * t - 8f, track.y - 3f, 16f, 24f);
+            GUI.DrawTexture(knob, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
+
         public static void DrawEditor()
         {
             Ensure();
             if (!EditorOpen) return;
             Rect rawSafe = Screen.safeArea;
             Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
-            float panelWidth = Mathf.Min(470, safe.width - 24);
-            float panelX = Mathf.Clamp((Screen.width - panelWidth) * 0.5f,
-                safe.xMin + 12, safe.xMax - panelWidth - 12);
-            Rect panel = new Rect(panelX, safe.yMin + 12, panelWidth, Mathf.Min(560, safe.height - 24));
-            Color old = GUI.color;
-            GUI.color = new Color(0.035f, 0.045f, 0.052f, 0.96f);
-            GUI.Box(panel, GUIContent.none);
+            Rect panel = GetEditorPanel(safe);
+            GUI.color = Color.black;
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = Color.white;
-            GUILayout.BeginArea(new Rect(panel.x + 14, panel.y + 10, panel.width - 28, panel.height - 20));
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("HUD LAYOUT", GUILayout.Width(130));
-            if (GUILayout.Button("DONE", GUILayout.Width(70))) CloseEditor();
-            if (GUILayout.Button("UNDO", GUILayout.Width(70))) Undo();
-            GUILayout.EndHorizontal();
 
-            GUILayout.BeginHorizontal();
-            string[] names = { "2-FINGER", "3-FINGER", "4-FINGER", "6-FINGER" };
-            for (int i = 0; i < names.Length; i++) if (GUILayout.Button(names[i])) ApplyPreset(i);
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("PROFILE 1")) SelectProfile(0);
-            if (GUILayout.Button("PROFILE 2")) SelectProfile(1);
-            if (GUILayout.Button("PROFILE 3")) SelectProfile(2);
-            if (GUILayout.Button("COPY")) CopyProfile();
-            GUILayout.EndHorizontal();
+            GUIStyle heading = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 19, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = Color.white }
+            };
+            GUIStyle label = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13, alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = Color.white }
+            };
+            GUIStyle buttonStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = Color.black }
+            };
+            GUI.Label(new Rect(panel.x + 20f, panel.y + 14f, panel.width - 40f, 30f),
+                "CONTROL SETTINGS", heading);
+            GUI.Label(new Rect(panel.x + 24f, panel.y + 54f, panel.width - 48f, 24f),
+                "Selected: " + selected + (IsOverlapping(selected) ? "  • OVERLAP" : ""), label);
 
-            GUILayout.Label("Selected: " + selected + (IsOverlapping(selected) ? "  ⚠ OVERLAP" : ""));
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("− SIZE")) ChangeSize(-0.1f);
-            GUILayout.Label(Mathf.RoundToInt(Get(selected).size * 100f) + "%", GUILayout.Width(38));
-            if (GUILayout.Button("+ SIZE")) ChangeSize(0.1f);
-            if (GUILayout.Button("− OPACITY")) ChangeOpacity(-0.1f);
-            GUILayout.Label(Mathf.RoundToInt(Get(selected).opacity * 100f) + "%", GUILayout.Width(38));
-            if (GUILayout.Button("+ OPACITY")) ChangeOpacity(0.1f);
-            GUILayout.EndHorizontal();
-            GUILayout.Label("Global opacity");
-            float global = GUILayout.HorizontalSlider(Active.globalOpacity, 0.1f, 1f);
-            if (!Mathf.Approximately(global, Active.globalOpacity)) { PushUndo(); Active.globalOpacity = global; }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("RESET BUTTON")) ResetSelected();
-            if (GUILayout.Button("RESET ALL")) ResetAll();
-            if (GUILayout.Button("HIDE / SHOW")) ToggleSelected();
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("SNAP 8 PX")) SnapSelected();
-            if (GUILayout.Button("SAVE PROFILE")) Save();
-            if (GUILayout.Button("TEST RANGE")) ShootingRangeSession.BeginForPlayer();
-            GUILayout.EndHorizontal();
-            GUILayout.Label("Drag controls on the screen. Grid: 8 px. Keep controls inside the safe area.");
-            if (Time.unscaledTime < noticeUntil) GUILayout.Label(notice);
-            GUILayout.EndArea();
+            DrawEditorSlider(panel, EditorGesture.Size, "BUTTON SIZE", Get(selected).size, 0.6f, 1.6f, label);
+            DrawEditorSlider(panel, EditorGesture.Opacity, "BUTTON OPACITY", Get(selected).opacity, 0.1f, 1f, label);
+            DrawEditorSlider(panel, EditorGesture.Sensitivity, "LOOK SENSITIVITY", sensitivity, 0.03f, 0.25f, label);
+            DrawWhiteButton(EditorButtonRect(panel, true), "SAVE", buttonStyle);
+            DrawWhiteButton(EditorButtonRect(panel, false), "CANCEL", buttonStyle);
+            GUI.Label(new Rect(panel.x + 22f, panel.y + panel.height - 20f, panel.width - 44f, 18f),
+                "Tap a control to select it, then drag to reposition.", label);
 
-            DrawEditorControls(safe);
-            HandleEditorDrag(safe);
-            GUI.color = old;
+            DrawEditorControls(safe, panel);
+            HandleEditorMouse(safe, panel);
         }
 
-        private static void DrawEditorControls(Rect safe)
+        private static void DrawEditorControls(Rect safe, Rect panel)
         {
             foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
             {
-                Item item = Get(id);
+                if (!IsVisible(id)) continue;
                 Rect r = GetRect(id);
                 r.x = Mathf.Clamp(r.x, safe.xMin, safe.xMax - r.width);
                 r.y = Mathf.Clamp(r.y, safe.yMin, safe.yMax - r.height);
-                Color c = id == selected ? new Color(1f, 0.68f, 0.12f, 0.92f) : new Color(0.8f, 0.88f, 0.92f, item.visible ? 0.62f : 0.22f);
-                GUI.color = c;
-                GUI.Box(r, item.visible ? id.ToString() : id + " (HIDDEN)");
+                if (panel.Overlaps(r)) continue;
+                GUI.color = id == selected ? Color.white : new Color(1f, 1f, 1f, 0.58f);
+                GUI.DrawTexture(r, Texture2D.whiteTexture);
+                GUI.color = Color.black;
+                GUI.Label(r, id.ToString(), new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 10, alignment = TextAnchor.MiddleCenter,
+                    normal = { textColor = Color.black }
+                });
             }
             GUI.color = Color.white;
         }
-        private static void HandleEditorDrag(Rect safe)
+
+        private static void ApplyEditorSlider(EditorGesture kind, Rect panel, Vector2 point)
+        {
+            Rect track = EditorSliderRect(panel, kind);
+            float t = Mathf.Clamp01((point.x - track.x) / Mathf.Max(1f, track.width));
+            if (kind == EditorGesture.Size) { PushUndo(); Get(selected).size = Mathf.Lerp(0.6f, 1.6f, t); }
+            else if (kind == EditorGesture.Opacity) { PushUndo(); Get(selected).opacity = Mathf.Lerp(0.1f, 1f, t); }
+            else if (kind == EditorGesture.Sensitivity) sensitivity = Mathf.Lerp(0.03f, 0.25f, t);
+            ApplySensitivity();
+        }
+
+        private static void HandleEditorMouse(Rect safe, Rect panel)
         {
             Event e = Event.current;
             if (e == null) return;
-            Vector2 p = e.mousePosition;
-            if (e.type == EventType.MouseDown && safe.Contains(p))
+            Vector2 point = e.mousePosition;
+            if (e.type == EventType.MouseDown)
             {
-                foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
-                    if (GetRect(id).Contains(p))
-                    {
-                        PushUndo(); selected = id; dragging = true; dragOffset = GetRect(id).center - p; e.Use(); break;
-                    }
+                if (EditorButtonRect(panel, true).Contains(point)) { SaveEditor(); e.Use(); return; }
+                if (EditorButtonRect(panel, false).Contains(point)) { CancelEditor(); e.Use(); return; }
+                foreach (EditorGesture kind in new[] { EditorGesture.Size, EditorGesture.Opacity, EditorGesture.Sensitivity })
+                    if (EditorSliderRect(panel, kind).Contains(point))
+                    { editorGesture = kind; ApplyEditorSlider(kind, panel, point); e.Use(); return; }
+                if (!panel.Contains(point) && safe.Contains(point))
+                {
+                    foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
+                        if (IsVisible(id) && GetRect(id).Contains(point))
+                        { PushUndo(); selected = id; editorGesture = EditorGesture.Move; dragging = true; dragOffset = GetRect(id).center - point; e.Use(); return; }
+                }
             }
-            else if (e.type == EventType.MouseDrag && dragging)
+            else if (e.type == EventType.MouseDrag)
             {
-                Rect r = GetRect(selected);
-                Vector2 center = p + dragOffset;
-                center.x = Mathf.Clamp(center.x, safe.xMin + r.width * 0.5f, safe.xMax - r.width * 0.5f);
-                center.y = Mathf.Clamp(center.y, safe.yMin + r.height * 0.5f, safe.yMax - r.height * 0.5f);
-                Item item = Get(selected);
-                item.anchor = new Vector2(center.x / Screen.width, 1f - center.y / Screen.height);
+                if (editorGesture == EditorGesture.Size || editorGesture == EditorGesture.Opacity || editorGesture == EditorGesture.Sensitivity)
+                    ApplyEditorSlider(editorGesture, panel, point);
+                else if (editorGesture == EditorGesture.Move && dragging)
+                    MoveSelected(point + dragOffset, safe);
                 e.Use();
             }
-            else if (e.type == EventType.MouseUp) { dragging = false; Save(); }
+            else if (e.type == EventType.MouseUp)
+            {
+                editorGesture = EditorGesture.None;
+                dragging = false;
+                e.Use();
+            }
         }
+
+        private static void MoveSelected(Vector2 center, Rect safe)
+        {
+            Rect r = GetRect(selected);
+            center.x = Mathf.Clamp(center.x, safe.xMin + r.width * 0.5f, safe.xMax - r.width * 0.5f);
+            center.y = Mathf.Clamp(center.y, safe.yMin + r.height * 0.5f, safe.yMax - r.height * 0.5f);
+            Get(selected).anchor = new Vector2(center.x / Screen.width, 1f - center.y / Screen.height);
+        }
+
         public static void HandleTouch(int fingerId, Vector2 screenPosition, bool began, bool moved, bool ended)
         {
             if (!EditorOpen) return;
             Rect rawSafe = Screen.safeArea;
             Rect safe = new Rect(rawSafe.xMin, Screen.height - rawSafe.yMax, rawSafe.width, rawSafe.height);
+            Rect panel = GetEditorPanel(safe);
             Vector2 point = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
-            if (began && safe.Contains(point) && dragFingerId < 0)
+            if (began && dragFingerId < 0)
             {
+                if (EditorButtonRect(panel, true).Contains(point)) { SaveEditor(); return; }
+                if (EditorButtonRect(panel, false).Contains(point)) { CancelEditor(); return; }
+                foreach (EditorGesture kind in new[] { EditorGesture.Size, EditorGesture.Opacity, EditorGesture.Sensitivity })
+                {
+                    if (!EditorSliderRect(panel, kind).Contains(point)) continue;
+                    dragFingerId = fingerId;
+                    editorGesture = kind;
+                    ApplyEditorSlider(kind, panel, point);
+                    return;
+                }
+                if (panel.Contains(point) || !safe.Contains(point)) return;
                 foreach (ControlId id in Enum.GetValues(typeof(ControlId)))
                 {
-                    if (!GetRect(id).Contains(point)) continue;
-                    PushUndo(); selected = id; dragging = true; dragFingerId = fingerId;
+                    if (!IsVisible(id) || !GetRect(id).Contains(point)) continue;
+                    PushUndo();
+                    selected = id;
+                    dragging = true;
+                    dragFingerId = fingerId;
+                    editorGesture = EditorGesture.Move;
                     dragOffset = GetRect(id).center - point;
-                    break;
+                    return;
                 }
                 return;
             }
             if (fingerId != dragFingerId) return;
-            if (moved && dragging)
+            if (moved)
             {
-                Rect r = GetRect(selected);
-                Vector2 center = point + dragOffset;
-                center.x = Mathf.Clamp(center.x, safe.xMin + r.width * 0.5f, safe.xMax - r.width * 0.5f);
-                center.y = Mathf.Clamp(center.y, safe.yMin + r.height * 0.5f, safe.yMax - r.height * 0.5f);
-                Get(selected).anchor = new Vector2(center.x / Screen.width, 1f - center.y / Screen.height);
+                if (editorGesture == EditorGesture.Size || editorGesture == EditorGesture.Opacity || editorGesture == EditorGesture.Sensitivity)
+                    ApplyEditorSlider(editorGesture, panel, point);
+                else if (editorGesture == EditorGesture.Move && dragging)
+                    MoveSelected(point + dragOffset, safe);
             }
-            if (ended) { dragging = false; dragFingerId = -1; Save(); }
+            if (ended)
+            {
+                dragging = false;
+                dragFingerId = -1;
+                editorGesture = EditorGesture.None;
+            }
         }
 
         public static ControlId? GetControlAtScreenPoint(Vector2 bottomLeftPoint)
