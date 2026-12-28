@@ -40,7 +40,10 @@ def sample_range(sock,field,count=12,delay=0.35):
 def main():
   with connect_bridge() as s:
     print("SHOUTER_CAMERA_BRIDGE_CONNECTED",flush=True)
-    base=command(s,cmd="state")
+    # The chest mount is spring-damped; wait for its measured world-space offset to settle
+    # before asserting the authored 1.40 m / 0.10 m calibration.
+    base=wait(s,lambda q: abs(q.get("cameraMountHeight",-1)-1.40)<=0.012 and
+        abs(q.get("cameraMountForward",-1)-0.10)<=0.012,timeout=6)
     require(base.get("ready") and base.get("cameraChestMounted") and base.get("bodycamLensReady") and base.get("weaponPivotSibling") and base.get("lensTracksCameraMotion") and base.get("hasMuzzle"),f"Camera rig/lens/muzzle not ready: {base}")
     require(abs(base.get("cameraNearClip",0)-0.03)<=0.003 and abs(base.get("cameraFov",0)-70)<=1,f"Camera clip/FOV incorrect: {base}")
     require(1.35<=base.get("cameraMountHeight",-1)<=1.45 and
