@@ -70,14 +70,14 @@ def main():
         assert opened["layoutEditorOpen"], opened
 
         # Select Fire, reposition it, and adjust all three sliders, then cancel.
-        tap(sock, 0, 802, 1120, 506)
+        tap(sock, 0, 802, 1120, 214)
         selected = wait(sock, lambda q: q.get("layoutSelectedControl") == "Fire")
-        drag(sock, 0, 803, 1120, 506, 1160, 526)
+        drag(sock, 0, 803, 1120, 214, 1160, 194)
 
         # Panel center is derived from the fixed 1280x720 Android acceptance display.
         # Slider tracks: size y=430 bottom-left, opacity y=374, sensitivity y=318.
         tap(sock, 0, 804, 740, 430)
-        tap(sock, 0, 805, 700, 374)
+        tap(sock, 0, 805, 760, 374)
         tap(sock, 0, 806, 800, 318)
         edited = state(sock)
         assert edited.get("layoutEditorOpen"), edited
@@ -100,7 +100,7 @@ def main():
         tap(sock, 0, 808, 1210, 654)
         wait(sock, lambda q: q.get("layoutEditorOpen"))
         tap(sock, 0, 809, 1120, 506)
-        drag(sock, 0, 810, 1120, 506, 1150, 520)
+        drag(sock, 0, 810, 1120, 214, 1150, 200)
         tap(sock, 0, 811, 720, 430)
         tap(sock, 0, 812, 650, 374)
         tap(sock, 0, 813, 760, 318)
