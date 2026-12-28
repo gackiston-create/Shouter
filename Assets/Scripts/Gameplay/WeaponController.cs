@@ -76,6 +76,8 @@ namespace Shouter.Gameplay
         private float cameraKickApplyTime;
         private bool cameraKickPending;
         private uint recoilSeed = 0x9E3779B9u;
+        private float sprintPoseBlend;
+        private float sprintPoseVelocity;
 
         public int Magazine => magazine;
         public int ReserveAmmo => reserveAmmo;
@@ -97,6 +99,10 @@ namespace Shouter.Gameplay
         }
         public bool HasSiblingWeaponPivot => cameraMotion && weaponPivot && cameraMotion.parent == weaponPivot.parent && weaponPivot.parent && weaponPivot.parent.name == "BodyMount";
         public bool HasMuzzle => muzzle;
+        public Transform RightHandTarget => m4CarbineAnimator ? m4CarbineAnimator.RightHandIK : null;
+        public Transform LeftHandTarget => m4CarbineAnimator ? m4CarbineAnimator.LeftHandIK : null;
+        public bool HasBothHandTargets => RightHandTarget && LeftHandTarget;
+        public float SprintPoseBlend => sprintPoseBlend;
         public float MuzzleCameraAlignmentDegrees => muzzle && aimCamera
             ? Vector3.Angle(muzzle.forward, aimCamera.transform.forward) : -1f;
         public float MuzzleYaw => muzzle ? muzzle.eulerAngles.y : 0f;
@@ -209,11 +215,18 @@ namespace Shouter.Gameplay
             }
             wallBlend = Mathf.SmoothDamp(wallBlend, wallTarget, ref wallBlendVelocity, 0.15f);
 
-            Vector3 basePosition = new Vector3(0.235f,
+            bool sprinting = explorer && explorer.IsSprinting;
+            sprintPoseBlend = Mathf.SmoothDamp(sprintPoseBlend, sprinting ? 1f : 0f,
+                ref sprintPoseVelocity, 0.18f, Mathf.Infinity, dt);
+            Vector3 readyPosition = new Vector3(0.235f,
                 Mathf.Lerp(-0.205f, -0.34f, wallBlend),
                 Mathf.Lerp(0.43f, 0.16f, wallBlend));
+            Vector3 lowReadyPosition = new Vector3(0.19f,
+                Mathf.Lerp(-0.205f, -0.36f, wallBlend),
+                Mathf.Lerp(0.39f, 0.27f, wallBlend));
+            Vector3 basePosition = Vector3.Lerp(readyPosition, lowReadyPosition, sprintPoseBlend);
             if (aiming && m4CarbineAnimator && m4CarbineAnimator.AimPoint &&
-                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false) && wallBlend < 0.2f)
+                !sprinting && wallBlend < 0.2f)
             {
                 // Place the imported M4 Aim_Point directly on the camera's forward
                 // line. Calculate the target in WeaponMotion space because WeaponPivot
@@ -230,7 +243,9 @@ namespace Shouter.Gameplay
             Vector3 aimAngles = explorer
                 ? new Vector3(explorer.WeaponAimPitchOffset, explorer.WeaponAimYawOffset, 0f)
                 : Vector3.zero;
-            weaponRoot.localRotation = Quaternion.Euler(aimAngles) * Quaternion.Euler(rotationOffset);
+            Quaternion lowReadyRotation = Quaternion.Euler(24f, -5f, -3f);
+            Quaternion sprintRotation = Quaternion.Slerp(Quaternion.identity, lowReadyRotation, sprintPoseBlend);
+            weaponRoot.localRotation = Quaternion.Euler(aimAngles) * sprintRotation * Quaternion.Euler(rotationOffset);
             aimDelta = Vector2.Lerp(aimDelta, Vector2.zero, 1f - Mathf.Exp(-8f * dt));
         }
 
