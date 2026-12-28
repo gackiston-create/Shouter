@@ -199,3 +199,10 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Run `52136838104`: Unity build, clean ARM64 APK build, and APK content audit succeeded. Android 15 camera acceptance failed at the initial standing mount forward-offset assertion (measured 0.0686 m versus the then-tested 0.08–0.12 m band).
 - Same runtime snapshot: player rendered height 1.9128 m and hostile 1.9005 m, above the 1.80 m ±0.05 m target; camera mount height 1.416 m, chest position follow error 0.00085 m, chest rotation error 0.168°, near clip 0.03 m. Later camera checks were not reached in this run.
 - APK upload was skipped solely because workflow used `if: success()` after the camera test failure. Workflow now always uploads the already-built clean release APK; this is a test build for owner evaluation, not a fully camera-accepted release.
+
+
+## B46 — Humanoid ragdoll runtime verification pending (2026-12-28)
+
+- Root cause of the visible 10 cm collapse was found in `CombatTarget.ApplyDamage`: death explicitly changed the whole enemy root scale to Y=0.12. That assignment has been removed.
+- A bone-based ragdoll implementation and runtime acceptance instrumentation are committed on `feature/phase1-player-core`. It builds physical bodies on humanoid torso/head/arms/legs/feet and activates them only when defeated.
+- Blocker status: awaiting a Unity Android compile, emulator death test, and visual inspection. A successful compile alone will not close this item.
