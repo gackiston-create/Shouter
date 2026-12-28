@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [main, fix/camera-touch-acceptance-closure]
+    branches: [main, fix/camera-touch-acceptance-closure, feature/phase1-player-core]
     paths:
       - 'Assets/**'
       - 'Packages/**'
