@@ -220,7 +220,7 @@ namespace Shouter.Gameplay
         {
             float dpi = Screen.dpi > 0f ? Screen.dpi / 220f : 1f;
             float scale = Mathf.Clamp(Mathf.Max(Screen.height / 560f, dpi), 1f, Mathf.Min(1.65f, Mathf.Max(1f, Screen.height / 300f)));
-            return new Rect(Screen.width - 112f * scale, 18f * scale, 94f * scale, 34f * scale).Contains(p);
+            return new Rect(Screen.width - 64f * scale, 18f * scale, 44f * scale, 44f * scale).Contains(p);
         }
         private static bool IsRangeReturnPoint(Vector2 p)
         {
