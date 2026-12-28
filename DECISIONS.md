@@ -242,3 +242,12 @@ This file records implementation choices made under the autonomous rule in the s
 - Hitscan origin and direction both come from the Muzzle transform; camera-forward is only a fallback if a muzzle socket is absent.
 - Imported visual bounds were 1.07 m despite 1.80 m gameplay capsules. Normalize both rendered humanoids uniformly to 1.80 m and align soles with parent ground anchors.
 - Keep HUD layout and six-finger changes out of this pass. Camera-shake comfort is persisted and scales procedural shake; its user-facing slider remains part of the later settings/HUD pass.
+
+
+## 2026-12-28 — User's requirements are authoritative; Phase 1 split
+
+- The user's current explicit requirements take precedence over conflicting v7 UI/design details. Use v7 for technical detail and test ideas only; do not silently override the user.
+- Keep the map untouched in this phase.
+- Split the requested core gameplay repairs into camera, arms/weapon linkage, locomotion/peek, weapon handling, enemy ragdoll, and HUD settings. Each must be tested before closure.
+- HUD target: square gear icon; black settings panel; white buttons with centered black labels; Save and Cancel; selected control size slider; opacity slider directly below size; sensitivity slider. Live preview, persistence, and correct cancellation are required; app restart must not be needed to close/save.
+- Camera mount offset must be measured and authored in the player-root axes. Chest-bone forward is not a reliable substitute for player-root forward in this generated rig.
