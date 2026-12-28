@@ -72,6 +72,16 @@ namespace Shouter.Gameplay
             Ensure();
             selected = id;
         }
+        public static void ReloadForTest()
+        {
+            data = null;
+            initialized = false;
+            editing = false;
+            editSnapshot = null;
+            EditorOpen = false;
+            Ensure();
+            ApplySensitivity();
+        }
 #endif
         public static float GlobalOpacity { get { Ensure(); return Active.globalOpacity; } }
         private static Profile Active { get { Ensure(); return data.profiles[Mathf.Clamp(data.activeProfile, 0, data.profiles.Count - 1)]; } }
