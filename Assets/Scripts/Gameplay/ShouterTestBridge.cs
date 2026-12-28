@@ -121,6 +121,9 @@ namespace Shouter.Gameplay
             public bool reloading;
             public float enemyHealth;
             public bool enemyDefeated;
+            public bool enemyRagdollBuilt, enemyRagdollActive;
+            public int enemyRagdollBodyCount;
+            public float enemyRootScaleX, enemyRootScaleY, enemyRootScaleZ;
             public float fps;
         }
 
@@ -405,6 +408,12 @@ namespace Shouter.Gameplay
                 reloading = weapon.IsReloading,
                 enemyHealth = enemy ? enemy.Health : 0f,
                 enemyDefeated = enemy && enemy.IsDefeated,
+                enemyRagdollBuilt = enemy && enemy.GetComponent<HumanoidRagdoll>() && enemy.GetComponent<HumanoidRagdoll>().IsBuilt,
+                enemyRagdollActive = enemy && enemy.GetComponent<HumanoidRagdoll>() && enemy.GetComponent<HumanoidRagdoll>().IsActive,
+                enemyRagdollBodyCount = enemy && enemy.GetComponent<HumanoidRagdoll>() ? enemy.GetComponent<HumanoidRagdoll>().BodyCount : 0,
+                enemyRootScaleX = enemy ? enemy.transform.localScale.x : 0f,
+                enemyRootScaleY = enemy ? enemy.transform.localScale.y : 0f,
+                enemyRootScaleZ = enemy ? enemy.transform.localScale.z : 0f,
                 fps = 1f / Mathf.Max(Time.unscaledDeltaTime, 0.0001f)
             };
         }
