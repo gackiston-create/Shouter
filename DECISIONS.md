@@ -242,3 +242,14 @@ This file records implementation choices made under the autonomous rule in the s
 - Hitscan origin and direction both come from the Muzzle transform; camera-forward is only a fallback if a muzzle socket is absent.
 - Imported visual bounds were 1.07 m despite 1.80 m gameplay capsules. Normalize both rendered humanoids uniformly to 1.80 m and align soles with parent ground anchors.
 - Keep HUD layout and six-finger changes out of this pass. Camera-shake comfort is persisted and scales procedural shake; its user-facing slider remains part of the later settings/HUD pass.
+
+
+## 2026-12-28 — Owner-directed Phase 1 requirements take precedence
+
+The owner's latest eight-item defect report is the controlling design specification for the next playable-core milestone. The v7 document is supplemental technical guidance only; any conflicting HUD or gameplay requirement is superseded by the owner's explicit instruction.
+
+- Priority: camera placement/behavior; coherent arms and weapon rig; walk vs sprint weapon poses; movement/peek/lean and weapon physics/recoil; enemy death ragdoll; redesigned, fully functional HUD settings.
+- HUD requirements: square gear icon; black settings panel; white controls with centered black text; Save and Cancel; selected-control size percentage slider; opacity slider below size; camera sensitivity slider; live preview; durable persistence without an app restart; Cancel restores prior saved state.
+- Keep camera aim independent from weapon aim where required, but use natural damped coupling, body response and physical weapon inertia. Diagnose the reported dry feel rather than assuming a single parameter is responsible.
+- Map/environment redesign is explicitly deferred. Preserve current map assets/layout throughout this phase.
+- Never merge a PR solely because it is marked mergeable; require successful build, Android runtime acceptance and visual review.
