@@ -109,6 +109,7 @@ namespace Shouter.Gameplay
             public bool layoutEditorOpen;
             public float layoutSelectedSize;
             public float layoutSelectedOpacity;
+            public float layoutSelectedSensitivity;
             public float layoutSelectedAlpha;
             public string layoutSelectedControl;
             public float layoutAnchorX;
@@ -272,6 +273,15 @@ namespace Shouter.Gameplay
                 case "layout_toggle":
                     TouchHudLayout.ToggleEditor();
                     return "{\"ok\":true}";
+                case "layout_save":
+                    TouchHudLayout.SaveEditor();
+                    return "{\"ok\":true}";
+                case "layout_cancel":
+                    TouchHudLayout.CancelEditor();
+                    return "{\"ok\":true}";
+                case "layout_sensitivity":
+                    TouchHudLayout.SetSensitivity(command.x);
+                    return "{\"ok\":true}";
                 case "range_begin":
                     rangeSession.Begin();
                     return "{\"ok\":true}";
@@ -397,6 +407,7 @@ namespace Shouter.Gameplay
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
                 layoutSelectedSize = TouchHudLayout.SelectedSize,
                 layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutSelectedSensitivity = TouchHudLayout.SelectedSensitivity,
                 layoutSelectedAlpha = TouchHudLayout.SelectedAlpha,
                 layoutSelectedControl = TouchHudLayout.SelectedControlName,
                 layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
