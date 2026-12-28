@@ -52,6 +52,8 @@ adb shell rm -f /sdcard/shouter-camera.mp4
 adb shell screenrecord --bit-rate 5000000 --time-limit 180 /sdcard/shouter-camera.mp4 >/tmp/shouter-camera-screenrecord.log 2>&1 &
 SCREENRECORD_HOST_PID=$!; RECORDING=1; sleep 2
 python3 tools/mobile-agent/run_camera_acceptance.py
+python3 tools/mobile-agent/run_ragdoll_acceptance.py
+python3 tools/mobile-agent/run_hud_settings_acceptance.py
 finish_recording; test -s "$OUT/camera-acceptance.mp4"
 capture "$OUT/development-camera-accepted.png"
 adb logcat -d -v threadtime > "$OUT/development-logcat.txt"
