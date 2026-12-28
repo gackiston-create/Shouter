@@ -413,3 +413,10 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Added a smooth transition to a lowered M4 carry pose only while sprinting; walking retains the standard ready position. The weapon's mass/recoil springs remain active on top of the stance offset.
 - Added Android acceptance for idle/walk/sprint hand alignment and low-ready transition. The test returns the player to the starting position before camera acceptance.
 - Status: source implementation committed. Android build and visual/runtime verification remain pending in run `52236033121`.
+
+
+## 2026-12-28 — Character review preview inspection
+
+- Downloaded and inspected the generated Field Operator review preview and turntable before the Unity build finished.
+- Body proportions and clothing are generally coherent, but the added olive helmet is visibly oversized relative to the head from front and rear views. This conflicts with the owner's earlier correction about oversized character heads.
+- The Blender report confirms the helmet is generated as a separate head-bone accessory. Next asset pass should reduce helmet width/depth/height and rim radius, then regenerate the preview and re-check all 8 angles before accepting the model. This is not a map task and should not be hidden by camera framing.
