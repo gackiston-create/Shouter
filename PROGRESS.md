@@ -378,3 +378,13 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Latest run `52136838104` on commit `7cb06194cc90c2779e9919fcc8d53a56073ee23d`: Unity build succeeded, clean ARM64 release APK build succeeded, and the APK contents audit succeeded. The Android emulator camera acceptance did not pass; it stopped at the standing mount forward-offset check.
 - Runtime telemetry from that run also reports player visual height 1.913 m and hostile visual height 1.901 m (not the 1.80 m target); standing mount height 1.416 m and forward offset 0.069 m. Treat these as remaining camera/character calibration defects, not completed acceptance.
 - APK upload had been guarded by `if: success()`, so it was skipped when camera acceptance failed even though the clean release APK was built. The upload condition is changed to `if: always()` so the most recent built APK can be delivered for owner evaluation while the remaining acceptance items stay open.
+
+
+## 2026-12-28 — User requirements and first camera correction
+
+- User confirmed their requirements are the primary design authority; v7 is supplemental technical reference only.
+- Phase 1 was split into six independently testable sub-milestones: camera; arms/weapon linkage; locomotion/peek; weapon mass/recoil; enemy ragdoll; HUD settings redesign/persistence. Map work is explicitly excluded.
+- Audited latest camera-closure PR and its failed Android 15 emulator run `52146948547`. Unity compilation and clean ARM64 APK build/audit succeeded; emulator camera acceptance failed at the initial mount assertion. Runtime telemetry measured `cameraMountHeight=1.4184 m` and `cameraMountForward=0.0708 m`; the chest mount target used `chestBone.forward`, which did not match the player-root axes used by calibration.
+- Corrected the chest camera mount offset to use `playerRoot.forward` and retained height correction along `playerRoot.up` (commit `83f89b971d8f8d0449656abb2ccc742cbfd3aff6`).
+- Corrected the acceptance harness to wait for the spring-damped mount to settle at 1.40 m / 0.10 m before asserting calibration (commit `49630588aa2598870da6d304d619c52238ce96e7`). This new run is in progress; no pass is claimed yet.
+- Remaining first camera gate: inspect the new emulator result, then continue through the complete camera scenario and review screenshots/video. Existing user-reported issues with hand/weapon decoupling, sprint pose, weapon feel, ragdoll, and HUD remain open and must be addressed in their own sub-milestones.
