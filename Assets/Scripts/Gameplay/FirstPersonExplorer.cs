@@ -25,11 +25,16 @@ namespace Shouter.Gameplay
         private bool hasSpeedParameter;
         private bool hasCrouchParameter;
         private float aimPitch;
-        private float pitch;
+        private float goalPitch;
+        private float camPitch;
+        private float camPitchVelocity;
         private float aimYawOffset;
+        private float goalYaw;
+        private float camYaw;
+        private float camYawVelocity;
         private float verticalVelocity;
         private float cameraHeightVelocity;
-        private float cameraHeight = 1.57f;
+        private float cameraHeight = 1.4f;
         private Vector2 moveInput;
         private Vector2 lookInput;
         private bool sprintInput;
@@ -54,8 +59,10 @@ namespace Shouter.Gameplay
         public bool IsCrouching => crouchInput;
         public bool IsMoving => PlanarSpeed > 0.12f;
         public float CameraHeight => cameraHeight;
-        public float CameraPitch => pitch;
-        public float CameraYawOffset => aimYawOffset;
+        public float CameraPitch => camPitch;
+        public float CameraYawOffset => camYaw;
+        public float WeaponAimYawOffset => Mathf.DeltaAngle(camYaw, aimYawOffset);
+        public float WeaponAimPitchOffset => Mathf.DeltaAngle(camPitch, aimPitch);
         public Vector2 MoveInput => moveInput;
         public float LeanAmount => leanAmount;
         public bool IsGrounded => controller && controller.isGrounded;
@@ -122,30 +129,45 @@ namespace Shouter.Gameplay
 
         private void UpdateLook()
         {
-            if (lookInput.sqrMagnitude < 0.000001f) return;
-            aimYawOffset += lookInput.x * lookSensitivity;
+            Vector2 frameLook = lookInput;
+            bool hasLookInput = frameLook.sqrMagnitude >= 0.000001f;
+            if (hasLookInput)
+            {
+                aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset + frameLook.x * lookSensitivity);
+                aimPitch = Mathf.Clamp(aimPitch - frameLook.y * lookSensitivity, -80f, 80f);
+            }
+
             var aimWeapon = playerCamera ? playerCamera.GetComponent<WeaponController>() : null;
             float yawDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 5f;
-            float bodyTurn = Mathf.Abs(aimYawOffset) > yawDeadZone
-                ? aimYawOffset - Mathf.Sign(aimYawOffset) * yawDeadZone : 0f;
+            // Exact v7 decoupled-aim rule: aim -> dead-zone goal -> damped camera yaw.
+            float dYaw = Mathf.DeltaAngle(goalYaw, aimYawOffset);
+            goalYaw += dYaw - Mathf.Clamp(dYaw, -yawDeadZone, yawDeadZone);
+            camYaw = Mathf.SmoothDampAngle(camYaw, goalYaw, ref camYawVelocity, 0.12f);
+
+            // The body catches the chest camera at its turn-rate cap. Convert aim and
+            // camera targets into the body's local frame as the root rotates.
             float turnRate = IsSprinting ? 180f : 360f;
-            float appliedBodyTurn = Mathf.Clamp(bodyTurn, -turnRate * Time.deltaTime, turnRate * Time.deltaTime);
+            float dt = Mathf.Max(0.0001f, Time.deltaTime);
+            float appliedBodyTurn = Mathf.Clamp(camYaw, -turnRate * dt, turnRate * dt);
             if (Mathf.Abs(appliedBodyTurn) > 0.0001f)
             {
                 transform.Rotate(Vector3.up, appliedBodyTurn, Space.World);
-                aimYawOffset -= appliedBodyTurn;
+                aimYawOffset = Mathf.DeltaAngle(0f, aimYawOffset - appliedBodyTurn);
+                goalYaw = Mathf.DeltaAngle(0f, goalYaw - appliedBodyTurn);
+                camYaw = Mathf.DeltaAngle(0f, camYaw - appliedBodyTurn);
+                camYawVelocity -= appliedBodyTurn / dt;
             }
-            aimPitch = Mathf.Clamp(aimPitch - lookInput.y * lookSensitivity, -80f, 80f);
+
             float pitchDeadZone = aimWeapon && aimWeapon.IsAiming ? 1f : 3f;
-            pitch = Mathf.Abs(aimPitch) > pitchDeadZone
-                ? aimPitch - Mathf.Sign(aimPitch) * pitchDeadZone
-                : 0f;
+            float dPitch = Mathf.DeltaAngle(goalPitch, aimPitch);
+            goalPitch += dPitch - Mathf.Clamp(dPitch, -pitchDeadZone, pitchDeadZone);
+            camPitch = Mathf.SmoothDampAngle(camPitch, goalPitch, ref camPitchVelocity, 0.12f);
+
             if (playerCamera)
             {
                 if (!playerCamera.transform.parent || playerCamera.transform.parent.name != "CameraMotion")
-                    playerCamera.transform.localRotation = Quaternion.Euler(pitch, 0f, 0f);
-                var weapon = playerCamera.GetComponent<WeaponController>();
-                if (weapon) weapon.AddLookDelta(lookInput);
+                    playerCamera.transform.localRotation = Quaternion.Euler(camPitch, camYaw, 0f);
+                if (aimWeapon && hasLookInput) aimWeapon.AddLookDelta(frameLook);
             }
             lookInput = Vector2.zero;
         }
@@ -157,8 +179,7 @@ namespace Shouter.Gameplay
             controller.center = new Vector3(0f, controller.height * 0.5f, 0f);
 
             float standingMountHeight = bodycamSettings ? bodycamSettings.camera.bodyMountHeight : 1.4f;
-            float cameraOffsetY = playerCamera && playerCamera.transform.parent && playerCamera.transform.parent.name == "CameraMotion" ? 0.17f : 0f;
-            float targetCameraHeight = crouchInput ? 1.0f - cameraOffsetY : standingMountHeight;
+            float targetCameraHeight = crouchInput ? 1.0f : standingMountHeight;
             cameraHeight = Mathf.SmoothDamp(cameraHeight, targetCameraHeight,
                 ref cameraHeightVelocity, 0.12f);
 

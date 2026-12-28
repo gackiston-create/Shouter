@@ -215,3 +215,30 @@ This file records implementation choices made under the autonomous rule in the s
 - Run `51921310455` verified the separate Input System preflight: Unity logged `SHOUTER_INPUT_BACKENDS_CONFIGURED=Both`, exited, and the fresh build process logged `SHOUTER_INPUT_BACKENDS=Both`. The chest mount was bound to `Spine1`, the player model/animator loaded, the camera rig hierarchy validated, and the Android scene was generated.
 - The automation build then failed with `UnityException: Target architecture not specified` after selecting Mono + x86_64. Unity's scripting-backend documentation lists Android Mono support for ARMv7 only; x86_64 requires IL2CPP. The test build is therefore changed to IL2CPP x86_64, while the distributable remains IL2CPP ARM64. M4 audit is skipped in the automation build because the workflow already performs it earlier.
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
+
+
+## 2026-12-27 — Virtual touchscreen phase encoding
+
+- Unity Input System's virtual `TouchControl.phase` is a one-byte control. The test bridge must queue `(byte)TouchPhase`, not the four-byte C# enum representation. Keep the virtual touchscreen state injection aligned to the control's declared byte width; do not change production touch ownership code to compensate for a test-driver serialization error.
+
+
+## Decision — six-finger mobile control acceptance (2026-12-27)
+
+- The user's explicit requirement supersedes the v7 five-finger count: Shouter must support and be tested with six simultaneous independent touches.
+- The acceptance combination is movement joystick + fire-drag aiming + ADS + sprint + left lean + right lean. The test checks all six owners concurrently and verifies all are released cleanly.
+- Add a dedicated 6-FINGER HUD preset; keep existing 2-, 3- and 4-finger presets available. Do not count a preset or source-code capability as completion without Android runtime verification.
+- Work order is strict: HUD/six-finger first, bodycam camera second; no art tasks before both pass.
+
+## Decision — six-touch hitbox separation (2026-12-27)
+
+- The 6-FINGER Sprint control must not overlap the Joystick hitbox. The joystick hit-test has priority, so overlap can steal Sprint touches.
+- Place Sprint at normalized x=0.26 for the 6-FINGER preset and keep the automation touch at the center of that button. Validate on the Android emulator before acceptance.
+
+
+## 2026-12-27 — Select one camera integration line and correct aim ownership
+
+- Use `fix/camera-touch-acceptance-closure` as the integration branch; do not merge the six-finger HUD branch into this pass. The selected line already contains camera chest-mount, foot self-collision, Animator AlwaysAnimate, IL2CPP x86_64 emulator, Input System preflight, and Pixel Launcher ANR fixes from older specialized branches.
+- v7 dead-zone rule: the weapon leads. Hip yaw stays inside ±5° and pitch inside ±3°; ADS uses ±1°. The old code incorrectly applied residual hip yaw to CameraMotion. Keep residual aim on WeaponMotion and smooth the body/chest turn toward the camera goal at 0.12 s, respecting 360°/s walk and 180°/s sprint caps.
+- Hitscan origin and direction both come from the Muzzle transform; camera-forward is only a fallback if a muzzle socket is absent.
+- Imported visual bounds were 1.07 m despite 1.80 m gameplay capsules. Normalize both rendered humanoids uniformly to 1.80 m and align soles with parent ground anchors.
+- Keep HUD layout and six-finger changes out of this pass. Camera-shake comfort is persisted and scales procedural shake; its user-facing slider remains part of the later settings/HUD pass.

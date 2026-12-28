@@ -43,7 +43,9 @@ namespace Shouter.Gameplay
         public static bool EditorOpen { get; private set; }
         public static float SelectedSize => Get(selected).size;
         public static float SelectedOpacity => Get(selected).opacity;
+        public static float SelectedAlpha => GetAlpha(selected);
         public static Vector2 SelectedAnchor => Get(selected).anchor;
+        public static string SelectedControlName => selected.ToString();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static void AdjustSelectedForTest(float sizeDelta, float opacityDelta)
@@ -58,6 +60,11 @@ namespace Shouter.Gameplay
             item.anchor = new Vector2(Mathf.Clamp01(item.anchor.x + normalizedDelta.x),
                                       Mathf.Clamp01(item.anchor.y + normalizedDelta.y));
             Save();
+        }
+        public static void SelectForTest(ControlId id)
+        {
+            Ensure();
+            selected = id;
         }
 #endif
         public static float GlobalOpacity { get { Ensure(); return Active.globalOpacity; } }
@@ -191,8 +198,8 @@ namespace Shouter.Gameplay
             GUILayout.EndHorizontal();
 
             GUILayout.BeginHorizontal();
-            string[] names = { "2-FINGER", "3-FINGER", "4-FINGER" };
-            for (int i = 0; i < 3; i++) if (GUILayout.Button(names[i])) ApplyPreset(i);
+            string[] names = { "2-FINGER", "3-FINGER", "4-FINGER", "6-FINGER" };
+            for (int i = 0; i < names.Length; i++) if (GUILayout.Button(names[i])) ApplyPreset(i);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("PROFILE 1")) SelectProfile(0);
@@ -344,8 +351,38 @@ namespace Shouter.Gameplay
             PushUndo();
             Profile defaults = CreateDefaults().profiles[0];
             Active.items = defaults.items;
-            if (preset == 1) { Get(ControlId.Fire).anchor = new Vector2(0.91f, 0.31f); Get(ControlId.Ads).anchor = new Vector2(0.94f, 0.72f); Get(ControlId.LeftFire).visible = false; }
-            if (preset == 2) { Get(ControlId.Fire).anchor = new Vector2(0.12f, 0.76f); Get(ControlId.Ads).anchor = new Vector2(0.88f, 0.76f); Get(ControlId.LeftFire).visible = true; }
+            if (preset == 0)
+            {
+                Get(ControlId.LeftFire).visible = false;
+                Get(ControlId.LeanLeft).visible = false;
+                Get(ControlId.LeanRight).visible = false;
+            }
+            if (preset == 1)
+            {
+                Get(ControlId.Fire).anchor = new Vector2(0.91f, 0.31f);
+                Get(ControlId.Ads).anchor = new Vector2(0.94f, 0.72f);
+                Get(ControlId.LeftFire).visible = true;
+                Get(ControlId.LeanLeft).visible = false;
+                Get(ControlId.LeanRight).visible = false;
+            }
+            if (preset == 2)
+            {
+                Get(ControlId.Fire).anchor = new Vector2(0.12f, 0.76f);
+                Get(ControlId.Ads).anchor = new Vector2(0.88f, 0.76f);
+                Get(ControlId.LeftFire).visible = true;
+                Get(ControlId.LeanLeft).visible = true;
+                Get(ControlId.LeanRight).visible = true;
+            }
+            if (preset == 3)
+            {
+                Get(ControlId.LeftFire).visible = true;
+                Get(ControlId.LeanLeft).visible = true;
+                Get(ControlId.LeanRight).visible = true;
+                Get(ControlId.Sprint).visible = true;
+                Get(ControlId.Ads).anchor = new Vector2(0.91f, 0.72f);
+                Get(ControlId.Fire).anchor = new Vector2(0.91f, 0.31f);
+                Get(ControlId.Sprint).anchor = new Vector2(0.26f, 0.31f);
+            }
             Save();
         }
     }

@@ -23,10 +23,15 @@ namespace Shouter.Gameplay
         private WeaponController weapon;
         private Camera playerCamera;
         private BodycamCameraEffects cameraEffects;
+        private BodycamLensDriver lensDriver;
         private TouchInputBridge touchInput;
         private ShootingRangeSession rangeSession;
         private Touchscreen virtualTouchscreen;
         private CombatTarget enemy;
+        private Transform playerModel;
+        private Transform enemyModel;
+        private Renderer[] playerModelRenderers = Array.Empty<Renderer>();
+        private Renderer[] enemyModelRenderers = Array.Empty<Renderer>();
         private bool hasAutomationAimOverride;
         private bool automationAimOverride;
 
@@ -42,6 +47,7 @@ namespace Shouter.Gameplay
             public int touchId;
             public int slot;
             public string phase;
+            public string control;
             public float dx;
             public float dy;
             public float sizeDelta;
@@ -54,8 +60,31 @@ namespace Shouter.Gameplay
             public bool ready;
             public float playerX, playerY, playerZ;
             public float playerYaw, cameraYaw, cameraYawOffset, cameraPitch;
+            public float weaponAimYawOffset, weaponAimPitchOffset;
+            public float muzzleYaw, muzzlePitch, muzzleCameraAlignmentDegrees;
+            public float lastShotMuzzleDirectionErrorDegrees, lastShotMuzzleOriginError, timeSinceLastShot;
+            public float weaponRecoilPitch, weaponRecoilPositionZ, cameraKickPitch;
             public float cameraFov;
+            public float cameraNearClip;
+            public float sightAlignmentErrorDegrees;
+            public bool hasSightAlignmentPoint;
+            public float cameraHeight, cameraMountHeight, cameraMountForward, cameraShakeComfort;
+            public float leanAmount;
+            public float playerModelHeight, enemyModelHeight, playerModelScale, enemyModelScale;
+            public bool isGrounded;
+            public int targetFrameRate;
+            public float cameraMotionLocalX;
+            public float cameraMotionLocalY;
+            public float cameraMotionLocalRoll;
             public bool cameraChestMounted;
+            public bool bodycamLensReady;
+            public bool lensTracksCameraMotion, hasMuzzle, cameraKickPending;
+            public float lensYawRate;
+            public bool deathSequenceStarted;
+            public bool deathCameraDetached;
+            public float deathCameraFallDistance, deathCameraMass, deathSequenceElapsed;
+            public bool deathCameraStatic;
+            public float chestRotationErrorDegrees;
             public float chestFollowError;
             public int footContactCount;
             public bool footBonesReady;
@@ -71,11 +100,17 @@ namespace Shouter.Gameplay
             public int touchOwners;
             public int activeFireTouches;
             public int activeAdsTouches;
+            public bool moveTouchActive;
+            public int activeSprintTouches;
+            public int activeLeanLeftTouches;
+            public int activeLeanRightTouches;
             public bool rangeActive;
             public int rangeTargetCount;
             public bool layoutEditorOpen;
             public float layoutSelectedSize;
             public float layoutSelectedOpacity;
+            public float layoutSelectedAlpha;
+            public string layoutSelectedControl;
             public float layoutAnchorX;
             public float layoutAnchorY;
             public int screenWidth;
@@ -103,10 +138,18 @@ namespace Shouter.Gameplay
             playerCamera = GetComponentInChildren<Camera>();
             if (playerCamera) weapon = playerCamera.GetComponent<WeaponController>();
             cameraEffects = playerCamera ? playerCamera.GetComponent<BodycamCameraEffects>() : null;
+            lensDriver = playerCamera ? playerCamera.GetComponent<BodycamLensDriver>() : null;
             touchInput = GetComponent<TouchInputBridge>();
             rangeSession = GetComponent<ShootingRangeSession>();
             if (vitals) vitals.SetAutomationInvulnerable(true);
+            playerModel = player.transform.Find("Player Field Operator Model");
+            if (playerModel) playerModelRenderers = playerModel.GetComponentsInChildren<Renderer>(true);
             enemy = FindFirstObjectByType<CombatTarget>();
+            if (enemy)
+            {
+                enemyModel = enemy.transform.Find("Field Operator Model");
+                if (enemyModel) enemyModelRenderers = enemyModel.GetComponentsInChildren<Renderer>(true);
+            }
             listener = new TcpListener(IPAddress.Loopback, Port);
             listener.Start(1);
             serverThread = new Thread(ServerLoop) { IsBackground = true, Name = "Shouter automation bridge" };
@@ -174,6 +217,19 @@ namespace Shouter.Gameplay
                 case "look":
                     player.AddLookInput(new Vector2(command.x, command.y));
                     return "{\"ok\":true}";
+                case "crouch":
+                    player.SetCrouchInput(command.enabled);
+                    return "{\"ok\":true}";
+                case "lean":
+                    player.SetLeanInput(command.x);
+                    return "{\"ok\":true}";
+                case "comfort":
+                    cameraEffects.SetCameraShakeComfort(command.x);
+                    return "{\"ok\":true}";
+                case "target_fps":
+                    Application.targetFrameRate = Mathf.Clamp(Mathf.RoundToInt(command.x), 15, 120);
+                    QualitySettings.vSyncCount = 0;
+                    return "{\"ok\":true}";
                 case "ads":
                     automationAimOverride = command.enabled;
                     hasAutomationAimOverride = command.enabled;
@@ -189,6 +245,9 @@ namespace Shouter.Gameplay
                     player.transform.SetPositionAndRotation(new Vector3(command.x, command.y, command.z),
                         Quaternion.Euler(0f, command.yaw, 0f));
                     player.SetMoveInput(Vector2.zero);
+                    player.SetSprintInput(false);
+                    player.SetCrouchInput(false);
+                    player.SetLeanInput(0f);
                     return "{\"ok\":true}";
                 case "kill_player":
                     vitals.SetAutomationInvulnerable(false);
@@ -196,6 +255,10 @@ namespace Shouter.Gameplay
                     return "{\"ok\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
+                    return "{\"ok\":true}";
+                case "layout_select":
+                    TouchHudLayout.SelectForTest((TouchHudLayout.ControlId)Enum.Parse(
+                        typeof(TouchHudLayout.ControlId), command.control, true));
                     return "{\"ok\":true}";
                 case "layout_move":
                     TouchHudLayout.MoveSelectedForTest(new Vector2(command.x, command.y));
@@ -215,6 +278,8 @@ namespace Shouter.Gameplay
                 case "stop":
                     player.SetMoveInput(Vector2.zero);
                     player.SetSprintInput(false);
+                    player.SetCrouchInput(false);
+                    player.SetLeanInput(0f);
                     return "{\"ok\":true}";
                 default:
                     return "{\"ok\":false,\"error\":\"unknown-command\"}";
@@ -234,7 +299,7 @@ namespace Shouter.Gameplay
             InputSystem.QueueDeltaStateEvent(control.touchId, command.touchId);
             InputSystem.QueueDeltaStateEvent(control.position, new Vector2(command.x, command.y));
             InputSystem.QueueDeltaStateEvent(control.delta, new Vector2(command.dx, command.dy));
-            InputSystem.QueueDeltaStateEvent(control.phase, phase);
+            InputSystem.QueueDeltaStateEvent(control.phase, (byte)phase);
             InputSystem.QueueDeltaStateEvent(control.press,
                 phase == UnityEngine.InputSystem.TouchPhase.Ended || phase == UnityEngine.InputSystem.TouchPhase.Canceled ? 0f : 1f);
         }
@@ -242,6 +307,11 @@ namespace Shouter.Gameplay
         private BridgeState CaptureState()
         {
             if (!enemy) enemy = FindFirstObjectByType<CombatTarget>();
+            if (enemy && !enemyModel)
+            {
+                enemyModel = enemy.transform.Find("Field Operator Model");
+                if (enemyModel) enemyModelRenderers = enemyModel.GetComponentsInChildren<Renderer>(true);
+            }
             return new BridgeState
             {
                 ready = player && vitals && weapon && enemy && playerCamera,
@@ -252,8 +322,48 @@ namespace Shouter.Gameplay
                 cameraYaw = playerCamera ? playerCamera.transform.eulerAngles.y : 0f,
                 cameraYawOffset = player.CameraYawOffset,
                 cameraPitch = player.CameraPitch,
+                weaponAimYawOffset = player.WeaponAimYawOffset,
+                weaponAimPitchOffset = player.WeaponAimPitchOffset,
+                muzzleYaw = weapon ? weapon.MuzzleYaw : 0f,
+                muzzlePitch = weapon ? weapon.MuzzlePitch : 0f,
+                muzzleCameraAlignmentDegrees = weapon ? weapon.MuzzleCameraAlignmentDegrees : -1f,
+                lastShotMuzzleDirectionErrorDegrees = weapon ? weapon.LastShotMuzzleDirectionErrorDegrees : -1f,
+                lastShotMuzzleOriginError = weapon ? weapon.LastShotMuzzleOriginError : -1f,
+                timeSinceLastShot = weapon ? weapon.TimeSinceLastShot : -1f,
+                weaponRecoilPitch = weapon ? weapon.WeaponRecoilPitch : 0f,
+                weaponRecoilPositionZ = weapon ? weapon.WeaponRecoilPositionZ : 0f,
+                cameraKickPitch = weapon ? weapon.CameraKickPitch : 0f,
+                cameraKickPending = weapon && weapon.CameraKickPending,
                 cameraFov = playerCamera ? playerCamera.fieldOfView : 0f,
+                cameraNearClip = playerCamera ? playerCamera.nearClipPlane : 0f,
+                sightAlignmentErrorDegrees = weapon ? weapon.SightAlignmentErrorDegrees : -1f,
+                hasSightAlignmentPoint = weapon && weapon.HasSightAlignmentPoint,
+                cameraHeight = player ? player.CameraHeight : 0f,
+                cameraMountHeight = cameraEffects ? cameraEffects.CameraMountHeight : -1f,
+                cameraMountForward = cameraEffects ? cameraEffects.CameraMountForward : -1f,
+                cameraShakeComfort = cameraEffects ? cameraEffects.CameraShakeComfort : -1f,
+                leanAmount = player ? player.LeanAmount : 0f,
+                playerModelHeight = MeasureRendererHeight(playerModelRenderers),
+                enemyModelHeight = MeasureRendererHeight(enemyModelRenderers),
+                playerModelScale = playerModel ? playerModel.lossyScale.x : 0f,
+                enemyModelScale = enemyModel ? enemyModel.lossyScale.x : 0f,
+                isGrounded = player && player.IsGrounded,
+                targetFrameRate = Application.targetFrameRate,
+                cameraMotionLocalX = cameraEffects ? cameraEffects.CameraMotionLocalPosition.x : 0f,
+                cameraMotionLocalY = cameraEffects ? cameraEffects.CameraMotionLocalPosition.y : 0f,
+                cameraMotionLocalRoll = cameraEffects ? cameraEffects.CameraMotionLocalRoll : 0f,
                 cameraChestMounted = cameraEffects && cameraEffects.HasChestMount,
+                bodycamLensReady = lensDriver && lensDriver.enabled,
+                lensTracksCameraMotion = lensDriver && lensDriver.TracksCameraMotion,
+                lensYawRate = lensDriver ? lensDriver.YawRateDegreesPerSecond : 0f,
+                hasMuzzle = weapon && weapon.HasMuzzle,
+                deathSequenceStarted = cameraEffects && cameraEffects.DeathSequenceStarted,
+                deathCameraDetached = cameraEffects && cameraEffects.DeathCameraDetached,
+                deathCameraFallDistance = cameraEffects ? cameraEffects.DeathCameraFallDistance : 0f,
+                deathCameraMass = cameraEffects ? cameraEffects.DeathCameraMass : -1f,
+                deathCameraStatic = cameraEffects && cameraEffects.DeathCameraStatic,
+                deathSequenceElapsed = cameraEffects ? cameraEffects.DeathSequenceElapsed : -1f,
+                chestRotationErrorDegrees = cameraEffects ? cameraEffects.ChestRotationErrorDegrees : -1f,
                 chestFollowError = cameraEffects ? cameraEffects.ChestFollowError : -1f,
                 footContactCount = cameraEffects ? cameraEffects.FootContactCount : 0,
                 footBonesReady = cameraEffects && cameraEffects.FootBonesReady,
@@ -272,11 +382,17 @@ namespace Shouter.Gameplay
                 touchOwners = touchInput ? touchInput.OwnedTouchCount : 0,
                 activeFireTouches = touchInput ? touchInput.ActiveFireTouchCount : 0,
                 activeAdsTouches = touchInput ? touchInput.ActiveAdsTouchCount : 0,
+                moveTouchActive = touchInput && touchInput.HasMoveTouch,
+                activeSprintTouches = touchInput ? touchInput.ActiveSprintTouchCount : 0,
+                activeLeanLeftTouches = touchInput ? touchInput.ActiveLeanLeftTouchCount : 0,
+                activeLeanRightTouches = touchInput ? touchInput.ActiveLeanRightTouchCount : 0,
                 rangeActive = rangeSession && rangeSession.IsActive,
                 rangeTargetCount = rangeSession ? rangeSession.TargetCount : 0,
                 layoutEditorOpen = TouchHudLayout.EditorOpen,
                 layoutSelectedSize = TouchHudLayout.SelectedSize,
                 layoutSelectedOpacity = TouchHudLayout.SelectedOpacity,
+                layoutSelectedAlpha = TouchHudLayout.SelectedAlpha,
+                layoutSelectedControl = TouchHudLayout.SelectedControlName,
                 layoutAnchorX = TouchHudLayout.SelectedAnchor.x,
                 layoutAnchorY = TouchHudLayout.SelectedAnchor.y,
                 screenWidth = Screen.width,
@@ -291,6 +407,15 @@ namespace Shouter.Gameplay
                 enemyDefeated = enemy && enemy.IsDefeated,
                 fps = 1f / Mathf.Max(Time.unscaledDeltaTime, 0.0001f)
             };
+        }
+
+        private static float MeasureRendererHeight(Renderer[] renderers)
+        {
+            if (renderers == null || renderers.Length == 0 || !renderers[0]) return -1f;
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                if (renderers[i]) bounds.Encapsulate(renderers[i].bounds);
+            return bounds.size.y;
         }
 
         private static string Quote(string value)

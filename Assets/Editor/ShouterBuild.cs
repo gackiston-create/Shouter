@@ -668,6 +668,62 @@ namespace Shouter.Editor
             Debug.Log("SHOUTER_INPUT_BACKENDS=Both");
         }
 
+        private static Bounds GetRendererBounds(Renderer[] renderers)
+        {
+            if (renderers == null || renderers.Length == 0 || !renderers[0])
+                throw new InvalidOperationException("Humanoid model has no measurable renderers.");
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                if (renderers[i]) bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        private static float NormalizeCharacterVisualHeight(GameObject model, float targetHeight, string role)
+        {
+            if (!model) throw new ArgumentNullException(nameof(model));
+            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
+            Bounds original = GetRendererBounds(renderers);
+            if (original.size.y < 0.5f || original.size.y > 2.8f)
+                throw new InvalidOperationException(role + " imported visual height is implausible: " +
+                    original.size.y.ToString("F3") + "m.");
+            float scaleFactor = targetHeight / original.size.y;
+            if (scaleFactor < 0.5f || scaleFactor > 2.5f)
+                throw new InvalidOperationException(role + " model normalization scale is unsafe: " +
+                    scaleFactor.ToString("F3") + ".");
+            model.transform.localScale *= scaleFactor;
+            Physics.SyncTransforms();
+            Bounds scaled = GetRendererBounds(renderers);
+            float groundAnchorY = model.transform.parent ? model.transform.parent.position.y : 0f;
+            model.transform.position += Vector3.up * (groundAnchorY - scaled.min.y);
+            Physics.SyncTransforms();
+            Bounds finalBounds = GetRendererBounds(renderers);
+            if (Mathf.Abs(finalBounds.size.y - targetHeight) > 0.04f ||
+                Mathf.Abs(finalBounds.min.y - groundAnchorY) > 0.025f)
+                throw new InvalidOperationException(role + " model failed real-world height/ground normalization. Final=" +
+                    finalBounds.size.y.ToString("F3") + "m footY=" + finalBounds.min.y.ToString("F3") +
+                    "m anchorY=" + groundAnchorY.ToString("F3") + "m.");
+            Debug.Log("SHOUTER_CHARACTER_HEIGHT_NORMALIZED role=" + role +
+                " source=" + original.size.y.ToString("F3") +
+                " target=" + targetHeight.ToString("F3") +
+                " factor=" + scaleFactor.ToString("F3") +
+                " final=" + finalBounds.size.y.ToString("F3") +
+                " footY=" + finalBounds.min.y.ToString("F3") +
+                " modelScale=" + model.transform.localScale);
+            return finalBounds.size.y;
+        }
+
+        private static void ValidateCharacterVisualHeight(Transform model, string role)
+        {
+            if (!model) throw new InvalidOperationException(role + " humanoid model root is missing.");
+            Bounds bounds = GetRendererBounds(model.GetComponentsInChildren<Renderer>(true));
+            if (bounds.size.y < 1.75f || bounds.size.y > 1.85f ||
+                Mathf.Abs(bounds.min.y - (model.parent ? model.parent.position.y : 0f)) > 0.025f)
+                throw new InvalidOperationException(role + " humanoid visual bounds do not match a grounded 1.80 m human. Bounds=" +
+                    bounds.size + " feet=" + bounds.min.y.ToString("F3") + "m.");
+            Debug.Log("SHOUTER_CHARACTER_HEIGHT_VALIDATED role=" + role + " height=" +
+                bounds.size.y.ToString("F3") + "m feet=" + bounds.min.y.ToString("F3") + "m");
+        }
+
         private static Animator AddPlayerFieldOperator(GameObject playerRoot, AnimatorController controller)
         {
             const string modelPath = "Assets/Characters/FieldOperator.fbx";
@@ -688,6 +744,7 @@ namespace Shouter.Editor
             Debug.Log("SHOUTER_PLAYER_ANIMATOR_ALWAYS_ANIMATE enabled=true");
             var identity = playerRoot.AddComponent<TeamVisualIdentity>();
             identity.Configure(animator, CombatFaction.Friendly);
+            NormalizeCharacterVisualHeight(model, 1.8f, "PLAYER");
             var renderers = model.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length == 0) throw new InvalidOperationException("Player field operator has no renderers.");
             foreach (var renderer in renderers)
@@ -726,10 +783,10 @@ namespace Shouter.Editor
             animator.runtimeAnimatorController = controller;
             animator.applyRootMotion = false;
 
-            // Keep the generated humanoid's body scale intact while correcting the
-            // oversized head silhouette and adding restrained faction-readable armbands.
+            // Normalize the generated humanoid after applying the smaller tactical head and armbands.
             var teamIdentity = root.AddComponent<TeamVisualIdentity>();
             teamIdentity.Configure(animator, CombatFaction.Hostile);
+            NormalizeCharacterVisualHeight(model, 1.8f, "HOSTILE");
 
             var modelRenderers = model.GetComponentsInChildren<Renderer>(true);
             if (modelRenderers.Length == 0)
@@ -760,9 +817,10 @@ namespace Shouter.Editor
                 " rendererCount=" + modelRenderers.Length +
                 " combinedBoundsCenter=" + combinedBounds.center +
                 " combinedBoundsSize=" + combinedBounds.size);
-            if (combinedBounds.size.y < 0.8f || combinedBounds.size.y > 3.2f ||
-                combinedBounds.size.x > 3.2f || combinedBounds.size.z > 3.2f)
-                Debug.LogError("SHOUTER_OPERATOR_BOUNDS_SUSPICIOUS: imported humanoid bounds do not resemble an upright human.");
+            if (combinedBounds.size.y < 1.75f || combinedBounds.size.y > 1.85f ||
+                combinedBounds.size.x > 1.6f || combinedBounds.size.z > 1.6f)
+                throw new InvalidOperationException("Hostile humanoid visual bounds do not match a 1.80 m upright human. Bounds=" +
+                    combinedBounds.size);
 
             var characterController = root.AddComponent<CharacterController>();
             characterController.height = 1.8f;
@@ -809,6 +867,11 @@ namespace Shouter.Editor
                 throw new InvalidOperationException("Player chest camera mount is invalid. Follow error=" +
                     chestMountError.ToString("F3") + "m; expected 0.100m or less.");
             Debug.Log("SHOUTER_CAMERA_CHEST_MOUNT_VALIDATED error=" + chestMountError.ToString("F3") + "m");
+            float cameraMountHeight = cameraEffects.CameraMountHeight;
+            if (cameraMountHeight < 1.35f || cameraMountHeight > 1.45f)
+                throw new InvalidOperationException("Standing BodyMount height must be 1.40m. Actual=" +
+                    cameraMountHeight.ToString("F3") + "m.");
+            Debug.Log("SHOUTER_CAMERA_MOUNT_HEIGHT_VALIDATED height=" + cameraMountHeight.ToString("F3") + "m");
             if (File.Exists("Assets/M4_Carbine/M4_Carbine.fbx"))
             {
                 var userWeaponPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/M4_Carbine.prefab");
@@ -820,6 +883,9 @@ namespace Shouter.Editor
             var markers = UnityEngine.Object.FindObjectsByType<ScanTarget>(FindObjectsSortMode.None);
 
             if (!player) throw new InvalidOperationException("Generated scene has no FirstPersonExplorer.");
+            Transform playerModel = player.transform.Find("Player Field Operator Model");
+            if (!playerModel) throw new InvalidOperationException("Generated player has no full-body humanoid model.");
+            ValidateCharacterVisualHeight(playerModel, "PLAYER");
             if (!camera) throw new InvalidOperationException("Generated scene has no camera.");
             if (!camera.transform.parent || camera.transform.parent.name != "CameraMotion" ||
                 !camera.transform.parent.parent || camera.transform.parent.parent.name != "BodyMount" ||
@@ -835,6 +901,8 @@ namespace Shouter.Editor
                 throw new InvalidOperationException("Generated humanoid opponent has no combat target component.");
             if (opponent)
             {
+                Transform hostileModel = opponent.transform.Find("Field Operator Model");
+                ValidateCharacterVisualHeight(hostileModel, "HOSTILE");
                 var teamIdentity = opponent.GetComponent<TeamVisualIdentity>();
                 if (!teamIdentity || teamIdentity.Faction != CombatFaction.Hostile)
                     throw new InvalidOperationException("Generated humanoid opponent has no hostile team identity.");

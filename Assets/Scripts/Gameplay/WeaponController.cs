@@ -7,11 +7,18 @@ namespace Shouter.Gameplay
     public sealed class WeaponController : MonoBehaviour
     {
         [Header("Weapon handling")]
-        [SerializeField] private float weaponMass = 3.4f;
-        [SerializeField] private float positionStiffness = 34f;
-        [SerializeField] private float positionDamping = 10f;
-        [SerializeField] private float rotationStiffness = 42f;
-        [SerializeField] private float rotationDamping = 11f;
+        [SerializeField] private float weaponMass = 3.8f;
+        [SerializeField] private float positionSpringFrequency = 7f;
+        [SerializeField] private float positionSpringDamping = 0.85f;
+        [SerializeField] private float rotationSpringFrequency = 5.5f;
+        [SerializeField] private float rotationSpringDamping = 0.8f;
+        [SerializeField] private float cameraKickSpringFrequency = 6.7f;
+        [SerializeField] private float cameraKickSpringDamping = 0.9f;
+        [SerializeField] private float recoilImpulseNewtonSeconds = 5.8f;
+        [SerializeField] private float boreHeightAboveGrip = 0.07f;
+        [SerializeField] private float effectivePitchInertia = 0.075f;
+        [SerializeField] private float recoilTranslationScale = 2.85f;
+        [SerializeField] private float cameraRecoilDelay = 0.03f;
         [SerializeField] private float fireInterval = 0.105f;
         [SerializeField] private int magazineSize = 30;
         [SerializeField] private int reserveAmmo = 120;
@@ -33,6 +40,7 @@ namespace Shouter.Gameplay
         private Light muzzleLight;
         private LineRenderer tracer;
         private Camera aimCamera;
+        private FirstPersonExplorer explorer;
         private Vector3 positionOffset;
         private Vector3 positionVelocity;
         private Vector3 rotationOffset;
@@ -58,6 +66,16 @@ namespace Shouter.Gameplay
         private AudioSource weaponAudio;
         private static AudioClip gunshotClip;
         private static AudioClip reloadClip;
+        private bool hasFired;
+        private float lastShotTime;
+        private Vector3 lastShotOrigin;
+        private Vector3 lastShotMuzzlePosition;
+        private Vector3 lastShotDirection;
+        private Vector3 lastShotMuzzleDirection;
+        private Vector3 pendingCameraKick;
+        private float cameraKickApplyTime;
+        private bool cameraKickPending;
+        private uint recoilSeed = 0x9E3779B9u;
 
         public int Magazine => magazine;
         public int ReserveAmmo => reserveAmmo;
@@ -66,11 +84,37 @@ namespace Shouter.Gameplay
         public Vector3 CameraKick => cameraKick;
         public float WeaponMass => weaponMass;
         public float WallProximityBlend => wallBlend;
+        public bool HasSightAlignmentPoint => m4CarbineAnimator && m4CarbineAnimator.AimPoint;
+        public float SightAlignmentErrorDegrees
+        {
+            get
+            {
+                if (!aimCamera || !HasSightAlignmentPoint) return -1f;
+                Vector3 sightDirection = m4CarbineAnimator.AimPoint.position - aimCamera.transform.position;
+                if (sightDirection.sqrMagnitude < 0.000001f) return -1f;
+                return Vector3.Angle(aimCamera.transform.forward, sightDirection);
+            }
+        }
         public bool HasSiblingWeaponPivot => cameraMotion && weaponPivot && cameraMotion.parent == weaponPivot.parent && weaponPivot.parent && weaponPivot.parent.name == "BodyMount";
+        public bool HasMuzzle => muzzle;
+        public float MuzzleCameraAlignmentDegrees => muzzle && aimCamera
+            ? Vector3.Angle(muzzle.forward, aimCamera.transform.forward) : -1f;
+        public float MuzzleYaw => muzzle ? muzzle.eulerAngles.y : 0f;
+        public float MuzzlePitch => muzzle ? Mathf.DeltaAngle(0f, muzzle.eulerAngles.x) : 0f;
+        public float WeaponRecoilPitch => rotationOffset.x;
+        public float WeaponRecoilPositionZ => positionOffset.z;
+        public float CameraKickPitch => cameraKick.x;
+        public bool CameraKickPending => cameraKickPending;
+        public float LastShotMuzzleDirectionErrorDegrees => hasFired
+            ? Vector3.Angle(lastShotDirection, lastShotMuzzleDirection) : -1f;
+        public float LastShotMuzzleOriginError => hasFired
+            ? Vector3.Distance(lastShotOrigin, lastShotMuzzlePosition) : -1f;
+        public float TimeSinceLastShot => hasFired ? Time.time - lastShotTime : -1f;
 
         private void Awake()
         {
             aimCamera = GetComponent<Camera>();
+            explorer = GetComponentInParent<FirstPersonExplorer>();
             magazine = magazineSize;
             weaponAudio = gameObject.AddComponent<AudioSource>();
             weaponAudio.playOnAwake = false;
@@ -84,6 +128,13 @@ namespace Shouter.Gameplay
 
         private void Update()
         {
+            // Apply the delayed chest impulse in Update so the camera's later LateUpdate
+            // sees it in the same frame; this keeps the total delay inside 20–60 ms at 30 FPS.
+            if (cameraKickPending && Time.time >= cameraKickApplyTime)
+            {
+                cameraKick += pendingCameraKick;
+                cameraKickPending = false;
+            }
             UpdateImpactPool();
             if (!Application.isMobilePlatform)
             {
@@ -126,19 +177,21 @@ namespace Shouter.Gameplay
                 weaponPivot.localPosition = cameraMotion.localPosition;
                 weaponPivot.localRotation = cameraMotion.localRotation;
             }
-            float dt = Mathf.Min(Time.deltaTime, 0.033f);
+            float dt = Mathf.Min(Time.deltaTime, 0.05f);
+            float massFrequencyScale = Mathf.Sqrt(3.8f / Mathf.Max(0.7f, weaponMass));
+            float positionFrequency = positionSpringFrequency * massFrequencyScale;
+            float rotationFrequency = rotationSpringFrequency * massFrequencyScale;
+            float cameraFrequency = cameraKickSpringFrequency * massFrequencyScale;
             Vector3 targetPosition = new Vector3(-aimDelta.x * 0.0008f, -aimDelta.y * 0.00055f, 0f);
-            positionVelocity += (targetPosition - positionOffset) * (positionStiffness / weaponMass) * dt;
-            positionVelocity *= Mathf.Exp(-positionDamping / weaponMass * dt);
-            positionOffset += positionVelocity * dt;
-
-            rotationVelocity += (-rotationOffset) * (rotationStiffness / weaponMass) * dt;
-            rotationVelocity *= Mathf.Exp(-rotationDamping / weaponMass * dt);
-            rotationOffset += rotationVelocity * dt;
-
-            cameraKickVelocity += -cameraKick * 26f * dt;
-            cameraKickVelocity *= Mathf.Exp(-8.5f * dt);
-            cameraKick += cameraKickVelocity * dt;
+            Spring(ref positionOffset.x, ref positionVelocity.x, targetPosition.x, positionFrequency, positionSpringDamping, dt);
+            Spring(ref positionOffset.y, ref positionVelocity.y, targetPosition.y, positionFrequency, positionSpringDamping, dt);
+            Spring(ref positionOffset.z, ref positionVelocity.z, targetPosition.z, positionFrequency, positionSpringDamping, dt);
+            Spring(ref rotationOffset.x, ref rotationVelocity.x, 0f, rotationFrequency, rotationSpringDamping, dt);
+            Spring(ref rotationOffset.y, ref rotationVelocity.y, 0f, rotationFrequency, rotationSpringDamping, dt);
+            Spring(ref rotationOffset.z, ref rotationVelocity.z, 0f, rotationFrequency, rotationSpringDamping, dt);
+            Spring(ref cameraKick.x, ref cameraKickVelocity.x, 0f, cameraFrequency, cameraKickSpringDamping, dt);
+            Spring(ref cameraKick.y, ref cameraKickVelocity.y, 0f, cameraFrequency, cameraKickSpringDamping, dt);
+            Spring(ref cameraKick.z, ref cameraKickVelocity.z, 0f, cameraFrequency, cameraKickSpringDamping, dt);
 
             float wallTarget = 0f;
             int wallHitCount = Physics.SphereCastNonAlloc(aimCamera.transform.position, 0.07f,
@@ -160,14 +213,24 @@ namespace Shouter.Gameplay
                 Mathf.Lerp(-0.205f, -0.34f, wallBlend),
                 Mathf.Lerp(0.43f, 0.16f, wallBlend));
             if (aiming && m4CarbineAnimator && m4CarbineAnimator.AimPoint &&
-                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false))
+                !(GetComponentInParent<FirstPersonExplorer>()?.IsSprinting ?? false) && wallBlend < 0.2f)
             {
+                // Place the imported M4 Aim_Point directly on the camera's forward
+                // line. Calculate the target in WeaponMotion space because WeaponPivot
+                // is a sibling of CameraMotion, not a child of the Camera.
                 Vector3 sightOffset = weaponRoot.InverseTransformPoint(m4CarbineAnimator.AimPoint.position);
-                basePosition.x -= sightOffset.x;
-                basePosition.y -= sightOffset.y;
+                Vector3 sightOffsetInMotion = weaponRoot.localRotation * sightOffset;
+                Vector3 sightPointInMotion = weaponMotion.InverseTransformPoint(m4CarbineAnimator.AimPoint.position);
+                Vector3 cameraOriginInMotion = weaponMotion.InverseTransformPoint(aimCamera.transform.position);
+                Vector3 cameraForwardInMotion = weaponMotion.InverseTransformDirection(aimCamera.transform.forward).normalized;
+                Vector3 cameraLineAtSightDepth = cameraOriginInMotion + cameraForwardInMotion * sightPointInMotion.z;
+                basePosition = cameraLineAtSightDepth - sightOffsetInMotion;
             }
             weaponRoot.localPosition = basePosition + positionOffset;
-            weaponRoot.localRotation = Quaternion.Euler(rotationOffset);
+            Vector3 aimAngles = explorer
+                ? new Vector3(explorer.WeaponAimPitchOffset, explorer.WeaponAimYawOffset, 0f)
+                : Vector3.zero;
+            weaponRoot.localRotation = Quaternion.Euler(aimAngles) * Quaternion.Euler(rotationOffset);
             aimDelta = Vector2.Lerp(aimDelta, Vector2.zero, 1f - Mathf.Exp(-8f * dt));
         }
 
@@ -198,12 +261,17 @@ namespace Shouter.Gameplay
 
             float movement = Mathf.Clamp01(GetComponentInParent<FirstPersonExplorer>()?.NormalizedSpeed ?? 0f);
             float spread = baseSpreadDegrees + movingSpreadDegrees * movement;
-            Vector3 direction = aimCamera.transform.forward;
-            direction = Quaternion.Euler(
+            Vector3 muzzleDirection = muzzle ? muzzle.forward : aimCamera.transform.forward;
+            Vector3 direction = Quaternion.Euler(
                 Random.Range(-spread, spread),
-                Random.Range(-spread, spread), 0f) * direction;
-
+                Random.Range(-spread, spread), 0f) * muzzleDirection;
             Vector3 origin = muzzle ? muzzle.position : aimCamera.transform.position;
+            hasFired = true;
+            lastShotTime = Time.time;
+            lastShotOrigin = origin;
+            lastShotMuzzlePosition = muzzle ? muzzle.position : origin;
+            lastShotMuzzleDirection = muzzleDirection.normalized;
+            lastShotDirection = direction.normalized;
             Vector3 end = origin + direction * range;
             RaycastHit[] hits = Physics.RaycastAll(origin, direction, range, Physics.DefaultRaycastLayers,
                 QueryTriggerInteraction.Collide);
@@ -233,13 +301,46 @@ namespace Shouter.Gameplay
                 flashEndTime = Time.time + 0.045f;
             }
 
-            // Recoil is a coupled impulse: heavier weapon mass reduces angular and translational response.
-            float massScale = 3.4f / Mathf.Max(0.7f, weaponMass);
-            rotationVelocity += new Vector3(-Random.Range(1.05f, 1.55f), Random.Range(-0.22f, 0.22f),
-                Random.Range(-0.18f, 0.18f)) * massScale * 8.5f;
-            positionVelocity += new Vector3(Random.Range(-0.006f, 0.006f), 0.012f, -0.035f) * massScale * 7f;
-            cameraKickVelocity += new Vector3(Random.Range(0.72f, 1.08f), Random.Range(-0.2f, 0.2f),
-                Random.Range(-0.25f, 0.25f)) * massScale * 4.8f;
+            // 5.56 mm recoil: 5.8 N·s along the bore. The bore/grip lever arm
+            // creates pitch torque; effective inertia is tuned to the v7 3-degree
+            // muzzle-rise target. Chest-camera impulse arrives 40 ms later.
+            float massScale = 3.8f / Mathf.Max(0.7f, weaponMass);
+            float massFrequencyScale = Mathf.Sqrt(3.8f / Mathf.Max(0.7f, weaponMass));
+            float positionOmega = 2f * Mathf.PI * positionSpringFrequency * massFrequencyScale;
+            float rotationImpulse = recoilImpulseNewtonSeconds * boreHeightAboveGrip /
+                                    Mathf.Max(0.01f, effectivePitchInertia) * Mathf.Rad2Deg * massScale;
+            rotationVelocity.x -= rotationImpulse;
+            rotationVelocity.y += RecoilRange(-0.8f, 0.8f) *
+                                  (2f * Mathf.PI * rotationSpringFrequency) * massScale;
+            rotationVelocity.z += RecoilRange(-0.25f, 0.25f) *
+                                  (2f * Mathf.PI * rotationSpringFrequency) * massScale;
+            positionVelocity.z -= recoilImpulseNewtonSeconds / Mathf.Max(0.7f, weaponMass) *
+                                  recoilTranslationScale;
+            positionVelocity.x += RecoilRange(-0.0015f, 0.0015f) * positionOmega * massScale;
+            positionVelocity.y += 0.0015f * positionOmega * massScale;
+            pendingCameraKick = new Vector3(1.2f, RecoilRange(-0.4f, 0.4f),
+                RecoilRange(-0.8f, 0.8f)) * massScale;
+            cameraKickApplyTime = Time.time + cameraRecoilDelay;
+            cameraKickPending = true;
+        }
+
+        private float RecoilRange(float minimum, float maximum)
+        {
+            recoilSeed ^= recoilSeed << 13;
+            recoilSeed ^= recoilSeed >> 17;
+            recoilSeed ^= recoilSeed << 5;
+            float unit = (recoilSeed & 0x00FFFFFFu) / 16777215f;
+            return Mathf.Lerp(minimum, maximum, unit);
+        }
+
+        private static void Spring(ref float x, ref float v, float target, float f, float z, float dt)
+        {
+            float w = 2f * Mathf.PI * f;
+            float det = 1f + 2f * dt * z * w + dt * dt * w * w;
+            float nx = (x * (1f + 2f * dt * z * w) + dt * v +
+                        dt * dt * w * w * target) / det;
+            v = (v + dt * w * w * (target - x)) / det;
+            x = nx;
         }
 
         private static AudioClip CreateGunshotClip()

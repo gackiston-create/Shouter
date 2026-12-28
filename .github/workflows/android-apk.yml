@@ -1,4 +1,4 @@
-name: Shouter Camera HUD Build
+name: Shouter Bodycam Camera Acceptance Build
 
 on:
   workflow_dispatch:
@@ -9,7 +9,7 @@ on:
         type: boolean
         default: true
   push:
-    branches: [main]
+    branches: [main, fix/camera-touch-acceptance-closure]
     paths:
       - 'Assets/**'
       - 'Packages/**'
@@ -298,7 +298,10 @@ jobs:
       - name: Install screenshot validation dependency
         run: python -m pip install --disable-pip-version-check pillow
 
-      - name: Run Android 15 emulator combat smoke test
+      - name: Validate camera acceptance harness syntax
+        run: python3 -m py_compile tools/mobile-agent/run_camera_acceptance.py
+
+      - name: Run Android 15 emulator camera acceptance test
         env:
           SHOUTER_AUTOMATION: '1'
         uses: reactivecircus/android-emulator-runner@v2
@@ -310,7 +313,7 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
-          script: bash tools/validation/run_android_smoke_test.sh
+          script: bash tools/validation/run_camera_acceptance.sh
 
       - name: Upload Android emulator evidence
         if: always()
@@ -322,7 +325,7 @@ jobs:
           retention-days: 7
 
       - name: Upload APK
-        if: success()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Shouter-Android-APK

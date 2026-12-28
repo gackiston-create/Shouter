@@ -266,17 +266,17 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 
 | Requirement | Status | Evidence / remaining gate |
 |---|---|---|
-| Camera hierarchy and independent weapon pivot | implemented, CI pending | RuntimeWorldBuilder creates Player/BodyMount/CameraMotion/Camera; WeaponController creates a sibling WeaponPivot. ShouterBuild now validates the scene hierarchy. Requires Unity build and runtime log verification. |
-| Bodycam camera motion | implemented, runtime verification pending | Spring-damped mount/camera motion, breathing, sensor idle noise, foot-distance contact impulses, strafe/lean roll, crouch height, ADS FOV and yaw dead zones are implemented. Requires emulator video review at 30/60 target profiles. |
-| Camera settings data | implemented, CI pending | BodycamSettings now owns mount height/forward offset, mount spring, FOV, breathing, foot impulses, camera spring and lean tuning. |
-| Chest-bone mount / visible full player body | blocked (B05) | Current Player has no full-body Humanoid mesh/Animator or chest bone. BodyMount is a root-mounted fallback, not a chest-bone mount. |
-| Death camera fall and REC STOPPED | implemented, runtime verification pending | Camera rig detaches on player death, falls under a 1 kg Rigidbody, holds for two seconds, freezes and changes HUD to REC STOPPED. Requires a scripted death test and emulator video review. |
-| Wall proximity low-ready | implemented, runtime verification pending | Allocation-free spherecast probes 0.78 m ahead and smoothly blends the independent weapon pivot down/back over 0.15 s. Requires wall-distance emulator scenarios. |
-| Touch HUD drag editor | implemented, runtime verification pending | Direct finger drag, normalized anchors, safe-area clamp and persistent JSON layout are implemented. |
-| Button size and opacity | implemented, runtime verification pending | Per-control 60–160% size and 10–100% opacity, plus global opacity. |
+| Camera hierarchy and independent weapon pivot | verified in Unity/Android build | Run 268 generated and launched the Android player; bridge state confirms CameraMotion and WeaponPivot are sibling children under BodyMount. |
+| Bodycam camera motion | partially verified; expanded acceptance pending | Run 268 verified live left/right foot animation and 3 foot-contact impulses, ADS FOV 70°→60°, chest follow and camera yaw movement. Breathing, lean, crouch and full settle/death/wall scenarios are added to the next bridge acceptance run. |
+| Camera settings data | Unity build verified | The settings asset and lens driver load in run 268; the next bridge run now explicitly asserts lens-driver readiness and idle breathing motion. |
+| Chest-bone mount / visible full player body | chest mount verified; full-body visual acceptance remains open | Run 268 binds BodyMount to the player's Humanoid Spine1 chest reference (1.40m calibrated height, 0.10m forward offset); measured follow error was ~0.002m while moving. This closes the missing chest-bone mount fact; separate first-person body/arms/shadow polish remains outside this focused task. |
+| Death camera fall and REC STOPPED | implemented; enhanced runtime assertion pending | The bridge now reports sequence start, detached-rig state, measured fall distance and REC STOPPED; the next emulator gate requires all four, not merely the HUD flag. |
+| Wall proximity low-ready | implemented; runtime assertion pending | The bridge test now waits for the required low-ready blend near the wall and for the weapon to return to normal away from it. |
+| Touch HUD drag editor | implemented; physical gesture acceptance pending | Direct-finger drag, normalized anchors, safe-area clamp and JSON persistence are present. The Android workflow captures the editor and drag states; the expanded bridge test checks normalized movement and persistence. |
+| Button size and opacity | implemented; effective-alpha acceptance pending | Per-control size and opacity plus global opacity are implemented. This pass also fixes the joystick ring/knob ignoring its own alpha/visibility; bridge checks the effective alpha and persisted Fire/Joystick edits. |
 | Presets and profiles | implemented, runtime verification pending | Two/three/four-finger presets, three editable profiles, profile copy, reset, hide/show, undo, 8 px snap and overlap warning. |
-| Five-touch Input System routing | blocked (B08) | Touch routing still uses legacy Input.touches; controls have configurable hit ownership but the required Input System package/action map and five-touch owner model are not implemented. |
-| Layout test-range round trip | blocked (B09/B25) | No shooting-range mode or menu flow exists yet, so the editor's Test → Range → Return loop is unavailable. |
+| Five-touch Input System routing | EnhancedTouch implementation present; five-owner runtime test pending | Input System 1.20.2 and EnhancedTouch assign independent per-finger owners. The next emulator scenario requires exactly five owners simultaneously for move, fire, ADS, left lean and right lean, followed by complete release. Physical-phone touch acceptance remains blocked by B03. |
+| Layout test-range round trip | implemented; runtime round-trip pending | ShootingRangeSession creates 8 static + 4 moving targets and returns to the editor. The expanded bridge run checks both Fire and Joystick values after editor close/reopen and Test → Range → Return. |
 | Final touch/editor acceptance | pending | Requires successful Unity CI, screenshots and direct emulator interaction on at least 16:9 and 20:9 layouts. |
 
 
@@ -312,3 +312,69 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Run `51921310455` verified the separate Input System preflight: Unity logged `SHOUTER_INPUT_BACKENDS_CONFIGURED=Both`, exited, and the fresh build process logged `SHOUTER_INPUT_BACKENDS=Both`. The chest mount was bound to `Spine1`, the player model/animator loaded, the camera rig hierarchy validated, and the Android scene was generated.
 - The automation build then failed with `UnityException: Target architecture not specified` after selecting Mono + x86_64. Unity's scripting-backend documentation lists Android Mono support for ARMv7 only; x86_64 requires IL2CPP. The test build is therefore changed to IL2CPP x86_64, while the distributable remains IL2CPP ARM64. M4 audit is skipped in the automation build because the workflow already performs it earlier.
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
+
+
+## 2026-12-27 — Camera and touch acceptance closure pass
+
+- Run 268 evidence: Unity build and clean ARM64 APK build/audit succeeded. Android bridge confirmed the Spine1 chest mount, a low measured chest-follow error, animated foot bones, 3 detected foot contacts, sibling WeaponPivot and ADS FOV 70°→60°. The run stopped at the yaw-return sample before the touch tests; the subsequent frame-aware test in run 269 was not reached because the startup screenshot was uniformly dark.
+- The authored locomotion clip fix is confirmed by Unity logs: Idle, Walk and Run are selected from the real FBX clips, excluding hidden preview clips and crouch-idle as the standing idle.
+- This branch adds explicit bridge telemetry for idle camera breathing, chest follow, camera roll/height, death-rig detach/fall, five distinct touch roles, selected control and effective alpha.
+- The bridge acceptance test now covers camera lens readiness, breathing, foot contacts, ≤60mm chest follow, yaw/pitch, left/right lean, crouch/stand mount height, five simultaneous touch roles and release, Fire/Joystick size-opacity-position, editor persistence, range round-trip, wall low-ready and detached death fall/REC STOPPED.
+- The joystick ring and knob now respect the joystick's own opacity and visibility. The bridge also measures the camera near plane and M4 Aim_Point-to-camera-axis error; ADS must bring SightAlign within 1.5 degrees while FOV moves 70°→60°. Five-touch acceptance additionally verifies that dragging the Fire finger changes camera yaw while all five owners remain held. Screenshot validation retries slow/empty frames, but automation cannot pass without a valid post-gameplay render.
+- New branch CI/runtime evidence is required before marking these gates verified. Emulator input is not a substitute for physical Android touch/thermal/performance acceptance.
+
+
+### 2026-12-27 — Camera/touch acceptance run 270
+
+- Run 52091307855 compiled the project, completed Blender character export, built the clean ARM64 release APK and passed the APK content audit. Android 15 startup screenshot validation passed; the bridge connected and verified camera chest binding, low follow error, 70°→62.69° ADS transition, breathing, foot diagnostics, movement, camera yaw and pitch.
+- The run then stopped in the test harness while injecting the sixth virtual finger for the lean-control probe: `TouchPhase` was queued as a 4-byte enum into a 1-byte Input System control. This is a test-driver encoding defect, not evidence of a gameplay touch failure.
+- Corrected the injection to queue `(byte)phase` in `ShouterTestBridge`. The full Android acceptance must be rerun; no five-touch, HUD persistence, wall low-ready or death-fall pass is claimed from run 270.
+
+
+## 2026-12-27 — HUD-first, six-finger acceptance update
+
+- User reprioritized the remaining work: finish HUD settings and six-finger controls first, then complete camera acceptance. No character or weapon art work is in scope until these two gates pass.
+- Updated the HUD layout editor with an explicit 6-FINGER preset. It keeps the left-fire and both lean controls visible and places sprint in a dedicated position.
+- Replaced the previous five-contact automation scenario with a six-contact scenario on the Android virtual touchscreen. It simultaneously holds movement, fire-drag look, ADS, sprint, left lean and right lean; it asserts six independent owners and verifies clean release.
+- These are implementation/test-harness changes only. They are not accepted until the next Android emulator run passes the six-contact and HUD edit/persistence checks. Camera testing follows only after that gate passes.
+
+
+### 2026-12-27 — Test ordering correction
+
+- Reordered the live Android acceptance script so six-touch ownership/release and HUD editor size, opacity, position, persistence and range round-trip execute before lean/crouch and camera-rig assertions.
+- The six-touch probe still verifies fire-drag look while all six contacts are held; camera mount, breathing, look restoration, lean and crouch checks are sequenced after the HUD acceptance marker.
+- Commit `9295082b804f2616b3adac490cc01d6f10694ad6` contains the ordering correction. Android runtime result is pending; no acceptance gate is marked passed.
+
+### 2026-12-27 — Six-touch hitbox collision correction
+
+- Reviewed actual 1280×720 hitbox geometry and found the previous Sprint anchor overlapped the Joystick rectangle. The control hit-test checks Joystick first, so Sprint input could be consumed as movement.
+- Moved Sprint to normalized x=0.26 in the 6-FINGER preset and moved the automation contact to the corresponding reference coordinate. Commits: `a39e464` (layout), `e74eab4` (test coordinates).
+- Fresh Android run 278 is pending. This is a source-level correction, not a verified runtime pass.
+
+
+## 2026-12-27 — Camera-first branch audit and implementation baseline
+
+- Branch audit: `fix/camera-touch-acceptance-closure` is 42 commits ahead of `main`, 0 behind, and PR #20 is mergeable. It contains chest-mount/foot-contact diagnostics, separate Input System preflight, IL2CPP emulator build, launcher-ANR recovery, and wall/death camera work. Older camera/animator/emulator branches are earlier snapshots; their useful fixes are represented in this integration line. The newer six-finger HUD branch remains separate and untouched.
+- Previous Android run 52096093370 built a 41,718,862-byte ARM64 release APK and launched Android 15. It verified chest follow error below 4 mm, near clip 0.03 m, FOV 70→60, lens driver, Humanoid bones, foot contacts and the weapon-pivot sibling. It exposed a dead-zone mismatch: the camera rotated inside the 5-degree hip dead zone.
+- The same run measured both human visual bounds at approximately 1.07 m while gameplay capsules were 1.80 m. This confirms the user's observation. Both models are being normalized to 1.80 m with feet aligned to their ground anchors.
+- Camera implementation separates weapon aim from camera yaw, uses the v7 dead-zone follow rule, directs hitscan along the muzzle, uses stable frequency/damping springs for rifle handling, and applies 3.8 kg rifle recoil. Chest-mount baseline is 1.40 m (crouch target 1.00 m); saved camera-shake comfort scales procedural shake.
+- Camera-only Android acceptance and clean-release smoke tests have been added. No APK has yet been built for these changes. Camera completion and PR #20 merge remain pending one full automation + release smoke run. HUD/six-finger acceptance remains deferred.
+
+
+## 2026-12-27 — Camera build completed; first runtime gate failed (Run 52136838104)
+
+- Unity Android development build completed and produced `build/Shouter.apk` (53,610,351 bytes). The clean ARM64 release build also completed and passed the APK architecture/content audit at 41,724,202 bytes.
+- Android 15 emulator installed/launched the development APK; startup screenshot passed the visual gate at 1280×720 (magenta ratio 0.0000, channel standard deviation 38.69). This rules out the previous black/pink startup failure for this build.
+- Camera acceptance connected to the live game bridge but stopped at the very first calibration assertion. Runtime BodyMount telemetry was 1.416 m high and 0.0686 m forward, while the required target is 1.400 m / 0.100 m. The assertion was deliberately strict; no subsequent dynamic camera checks ran.
+- Runtime renderer bounds contradicted the editor-side build validation: player 1.9128 m and hostile 1.9005 m, versus the 1.800 m editor bounds report. The hostile's initial renderer feet were also 0.240 m above the hostile root/ground anchor. The current scale validation is therefore insufficient; runtime skinned-mesh bounds and both characters' feet need correcting and validating after animation evaluation.
+- Confirmed in the initial live state: chest camera is bound; follow position error 0.00085 m; chest rotation error 0.168°; near clip 0.03 m; hip FOV 70°; lens driver tracks CameraMotion; M4 muzzle socket and sibling weapon pivot exist; app is rendering normally.
+- Not verified because the first assertion stopped the run: 5°/1° dead-zone transitions, ADS sight alignment, 30/60 FPS recoil equivalence, foot-contact impulses, landing dip, lean/wall blocking, wall low-ready and death-camera 1 kg / 2 s hold / REC STOPPED.
+- The workflow's APK-upload step was skipped after the camera test failure. No APK has been delivered. Run conclusion: failure at initial camera calibration, not a Unity compile/build failure.
+
+
+
+## 2026-12-27 — Latest release build and downloadable artifact
+
+- Latest run `52136838104` on commit `7cb06194cc90c2779e9919fcc8d53a56073ee23d`: Unity build succeeded, clean ARM64 release APK build succeeded, and the APK contents audit succeeded. The Android emulator camera acceptance did not pass; it stopped at the standing mount forward-offset check.
+- Runtime telemetry from that run also reports player visual height 1.913 m and hostile visual height 1.901 m (not the 1.80 m target); standing mount height 1.416 m and forward offset 0.069 m. Treat these as remaining camera/character calibration defects, not completed acceptance.
+- APK upload had been guarded by `if: success()`, so it was skipped when camera acceptance failed even though the clean release APK was built. The upload condition is changed to `if: always()` so the most recent built APK can be delivered for owner evaluation while the remaining acceptance items stay open.

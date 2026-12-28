@@ -252,3 +252,48 @@ The latest Blender review artifact from run `51897056676` shows both gloves fitt
 - Run `51921310455` verified the separate Input System preflight: Unity logged `SHOUTER_INPUT_BACKENDS_CONFIGURED=Both`, exited, and the fresh build process logged `SHOUTER_INPUT_BACKENDS=Both`. The chest mount was bound to `Spine1`, the player model/animator loaded, the camera rig hierarchy validated, and the Android scene was generated.
 - The automation build then failed with `UnityException: Target architecture not specified` after selecting Mono + x86_64. Unity's scripting-backend documentation lists Android Mono support for ARMv7 only; x86_64 requires IL2CPP. The test build is therefore changed to IL2CPP x86_64, while the distributable remains IL2CPP ARM64. M4 audit is skipped in the automation build because the workflow already performs it earlier.
 - No APK or emulator test was produced by this run. Next CI must verify the IL2CPP x86_64 test APK, run the emulator acceptance script, then build/audit the ARM64 release.
+
+
+## Focused milestone — Bodycam camera and six-finger HUD acceptance (2026-12-27)
+
+Scope is deliberately limited to the two requested areas: complete the bodycam camera rig and verify touch HUD movement, sizing, opacity and six simultaneous fingers.
+
+Acceptance gates:
+1. Build the Android automation player and the clean ARM64 release; audit the release payload.
+2. Verify chest-bone binding, ≤60mm follow error, animated foot contacts, breathing, horizontal/vertical look, ADS FOV, lean, crouch mount, wall low-ready and death-camera detach/fall/REC STOPPED on Android.
+3. Verify six independent simultaneous Input System owners (move, fire-drag look, ADS, sprint, left lean and right lean), clean release, per-button position/size/opacity, effective joystick alpha, JSON persistence and Test → Range → Return preservation.
+4. Keep screenshot validation strict. Retry late/empty capture frames, but require a valid post-gameplay render before the CI gate passes.
+5. Keep physical-phone acceptance explicitly open when no device is connected. Do not equate emulator input with real-device touch comfort.
+
+No unrelated game systems are in scope for this milestone.
+
+
+## Updated acceptance order — 2026-12-27
+
+1. Complete the mobile HUD and six-finger control acceptance first. Verify six concurrent independent touch owners (move, fire-drag look, ADS, sprint, left lean, right lean), release cleanup, HUD layout editor interaction, per-control size/opacity/position changes, and settings persistence on Android emulator.
+2. Only after HUD/six-finger acceptance passes, complete the bodycam camera acceptance: chest follow, breathing/footstep response, horizontal and vertical look, ADS alignment/FOV, lean, crouch, wall proximity, and death-camera sequence. Diagnose real gameplay behavior; do not loosen thresholds to hide failures.
+3. Do not begin character-size or art-polish tasks until both acceptance gates above pass.
+
+Six simultaneous fingers supersede the earlier five-finger requirement.
+
+## Six-touch layout collision correction — 2026-12-27
+
+- Geometry review found the 6-FINGER Sprint hitbox overlapped the Joystick hitbox at 1280×720. Because Joystick is checked first, Sprint could be misclassified as movement.
+- Moved Sprint from normalized anchor x=0.19 to x=0.26 and updated the virtual-touch probe to the matching point. The change is not accepted until Android emulator telemetry confirms all six independent owners.
+
+
+## 2026-12-27 — Camera-first completion order (supersedes the previous HUD-first queue)
+
+1. Audit branches against `main`; use `fix/camera-touch-acceptance-closure` as the camera integration line (42 commits ahead, 0 behind, PR #20 mergeable). Keep the six-finger HUD branch separate. Do not delete branches with unique unreviewed work.
+2. Complete the camera/weapon rig in one implementation pass: weapon-first dead-zone aim, stable 6-DOF rifle springs and recoil, muzzle-directed shots, chest mount height, comfort scaling, and runtime telemetry.
+3. Normalize both humanoid instances to 1.80 m and place boot soles on their ground anchors; validate player and hostile visual bounds.
+4. Build once after implementation. Run camera-only Android 15 acceptance, then smoke-test the clean ARM64 release APK in the same emulator session. HUD acceptance is deferred to the owner's APK test.
+5. Merge the validated camera integration PR into main; only then clean up branches proven redundant. Deliver only after automation and clean-release smoke checks pass.
+
+
+## 2026-12-27 — Runtime acceptance findings from Android run 52136838104
+
+- The first complete Unity Android build and clean ARM64 release build succeeded. The app launched in Android 15 emulator and passed the initial screenshot render gate.
+- Fix next: make live BodyMount telemetry exactly 1.40 m high and 0.10 m forward (observed 1.416 / 0.0686 m).
+- Fix next: move human scale validation to the actual evaluated SkinnedMeshRenderer bounds in play mode and ground both characters. Editor-time report said 1.80 m, while live measured player 1.9128 m / enemy 1.9005 m and hostile feet were +0.240 m above root anchor.
+- Then rerun full camera-only acceptance from the beginning. No later camera system has yet been runtime-accepted. Keep HUD and six-finger work deferred.
