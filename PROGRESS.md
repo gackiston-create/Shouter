@@ -404,3 +404,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Replaced the broken implicit GUI-only button handling with explicit touch hit-testing for Save, Cancel and each slider. Tapping a HUD control selects it; dragging moves it. Live edits are transactional: Save commits to PlayerPrefs; Cancel restores the original saved layout and sensitivity. Look sensitivity is loaded on game startup.
 - Added Android touch acceptance that taps the gear, selects/drags a control, changes all three sliders, verifies Cancel rollback, repeats with Save, and forces a settings reload to verify persistence. The Android workflow now runs this test plus the new ragdoll test after camera acceptance.
 - Status: source changes committed; the first integrated Android CI run `52235690852` is queued. Visual/touch acceptance is not yet verified.
+
+
+## 2026-12-28 — Weapon-hand integration and sprint carry pose added
+
+- The M4 import setup already validates dedicated `RightHandGrip` and `LeftHand_IK` sockets. Added a Humanoid Animator IK driver that binds both player hands to those M4 sockets, so arm animation follows the weapon rather than drifting independently.
+- Enabled IK Pass on the generated humanoid Animator Controller. Added hand-target presence and hand-to-socket error telemetry for runtime acceptance.
+- Added a smooth transition to a lowered M4 carry pose only while sprinting; walking retains the standard ready position. The weapon's mass/recoil springs remain active on top of the stance offset.
+- Added Android acceptance for idle/walk/sprint hand alignment and low-ready transition. The test returns the player to the starting position before camera acceptance.
+- Status: source implementation committed. Android build and visual/runtime verification remain pending in run `52236033121`.
