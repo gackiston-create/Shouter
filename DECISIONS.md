@@ -253,3 +253,11 @@ The owner's latest eight-item defect report is the controlling design specificat
 - Keep camera aim independent from weapon aim where required, but use natural damped coupling, body response and physical weapon inertia. Diagnose the reported dry feel rather than assuming a single parameter is responsible.
 - Map/environment redesign is explicitly deferred. Preserve current map assets/layout throughout this phase.
 - Never merge a PR solely because it is marked mergeable; require successful build, Android runtime acceptance and visual review.
+
+
+## 2026-12-28 — HUD settings interaction and persistence
+
+- The former layout panel used GUILayout controls but its mobile touch router only supported dragging HUD controls; panel buttons/sliders had no explicit touch hit-testing. Replace that interaction path rather than relying on incidental OnGUI mouse emulation on Android.
+- Treat layout editing as a transaction. Preview changes immediately in memory; Save persists the complete layout and sensitivity; Cancel restores the pre-edit snapshot. Never persist each drag/slider change before the user chooses Save.
+- The gear entry point is a 44×44 scaled square with a centered gear glyph. The panel is black; button surfaces are white with centered black labels. The required three sliders are per-selected-control size, per-selected-control opacity and camera look sensitivity.
+- Verify Save and Cancel using actual Android virtual touchscreen events, not only direct method calls.
