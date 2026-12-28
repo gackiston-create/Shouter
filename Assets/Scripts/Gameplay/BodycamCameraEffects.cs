@@ -206,7 +206,7 @@ namespace Shouter.Gameplay
                 if (chestBone)
                 {
                     Vector3 chestLocal = playerRoot.InverseTransformPoint(chestBone.position);
-                    Vector3 targetMount = chestBone.position + chestBone.forward * mountForward +
+                    Vector3 targetMount = chestBone.position + playerRoot.forward * mountForward +
                                           playerRoot.up * (explorer.CameraHeight - chestLocal.y);
                     Vector3 mountPosition = bodyMount.position;
                     Spring(ref mountPosition, ref mountPositionVelocity, targetMount, mountHz, 1f, dt);
