@@ -282,6 +282,9 @@ namespace Shouter.Gameplay
                 case "layout_sensitivity":
                     TouchHudLayout.SetSensitivity(command.x);
                     return "{\"ok\":true}";
+                case "layout_reload":
+                    TouchHudLayout.ReloadForTest();
+                    return "{\"ok\":true}";
                 case "range_begin":
                     rangeSession.Begin();
                     return "{\"ok\":true}";
