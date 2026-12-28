@@ -72,6 +72,7 @@ namespace Shouter.Gameplay
         private void Awake()
         {
             controller = GetComponent<CharacterController>();
+            lookSensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("Shouter.LookSensitivity", lookSensitivity), 0.03f, 0.25f);
             bodyAnimator = GetComponentInChildren<Animator>();
             if (bodyAnimator)
             {
@@ -261,6 +262,7 @@ namespace Shouter.Gameplay
         {
             if (lookSensitivity > 0.0001f) lookInput += degrees / lookSensitivity;
         }
+        public void SetLookSensitivity(float value) => lookSensitivity = Mathf.Clamp(value, 0.03f, 0.25f);
         public void RequestScan() => scanPressed = true;
     }
 }
