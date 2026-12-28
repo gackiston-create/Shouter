@@ -39,6 +39,11 @@ namespace Shouter.Gameplay
         private static Vector2 dragOffset;
         private static string notice;
         private static float noticeUntil;
+        private static bool editing;
+        private static string editSnapshot;
+        private static float sensitivity = 0.105f;
+        private enum EditorGesture { None, Move, Size, Opacity, Sensitivity }
+        private static EditorGesture editorGesture;
 
         public static bool EditorOpen { get; private set; }
         public static float SelectedSize => Get(selected).size;
@@ -46,6 +51,7 @@ namespace Shouter.Gameplay
         public static float SelectedAlpha => GetAlpha(selected);
         public static Vector2 SelectedAnchor => Get(selected).anchor;
         public static string SelectedControlName => selected.ToString();
+        public static float SelectedSensitivity { get { Ensure(); return sensitivity; } }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static void AdjustSelectedForTest(float sizeDelta, float opacityDelta)
@@ -81,6 +87,7 @@ namespace Shouter.Gameplay
             }
             if (data == null || data.profiles == null || data.profiles.Count == 0)
                 data = CreateDefaults();
+            sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("Shouter.LookSensitivity", 0.105f), 0.03f, 0.25f);
             while (data.profiles.Count < 4) data.profiles.Add(CloneProfile(data.profiles[0], "Custom " + data.profiles.Count));
             data.activeProfile = Mathf.Clamp(data.activeProfile, 0, data.profiles.Count - 1);
             foreach (Profile profile in data.profiles) EnsureItems(profile);
@@ -170,10 +177,63 @@ namespace Shouter.Gameplay
             return false;
         }
 
-        public static void ToggleEditor() { EditorOpen = !EditorOpen; dragging = false; dragFingerId = -1; }
-        public static void CloseEditor() { EditorOpen = false; dragging = false; dragFingerId = -1; Save(); }
+        public static void ToggleEditor()
+        {
+            if (EditorOpen) { SaveEditor(); return; }
+            Ensure();
+            editSnapshot = JsonUtility.ToJson(data);
+            editing = true;
+            EditorOpen = true;
+            dragging = false;
+            dragFingerId = -1;
+            editorGesture = EditorGesture.None;
+        }
+        public static void CloseEditor() => SaveEditor();
+        public static void SaveEditor()
+        {
+            if (!EditorOpen) return;
+            editing = false;
+            EditorOpen = false;
+            dragging = false;
+            dragFingerId = -1;
+            editorGesture = EditorGesture.None;
+            SaveNow();
+            editSnapshot = null;
+            SetNotice("Settings saved");
+        }
+        public static void CancelEditor()
+        {
+            if (!EditorOpen) return;
+            if (!string.IsNullOrEmpty(editSnapshot))
+            {
+                data = JsonUtility.FromJson<SaveData>(editSnapshot);
+                initialized = true;
+            }
+            sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat("Shouter.LookSensitivity", 0.105f), 0.03f, 0.25f);
+            ApplySensitivity();
+            editing = false;
+            EditorOpen = false;
+            dragging = false;
+            dragFingerId = -1;
+            editorGesture = EditorGesture.None;
+            editSnapshot = null;
+            SetNotice("Changes cancelled");
+        }
         private static void PushUndo() { undo.Push(JsonUtility.ToJson(data)); if (undo.Count > 20) { var keep = undo.ToArray(); undo.Clear(); for (int i = keep.Length - 1; i >= 0; i--) undo.Push(keep[i]); } }
-        private static void Save() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data)); PlayerPrefs.Save(); }
+        private static void Save() { if (!editing) SaveNow(); }
+        private static void SaveNow() { PlayerPrefs.SetString(SaveKey, JsonUtility.ToJson(data)); PlayerPrefs.SetFloat("Shouter.LookSensitivity", sensitivity); PlayerPrefs.Save(); }
+        public static void SetSensitivity(float value)
+        {
+            Ensure();
+            sensitivity = Mathf.Clamp(value, 0.03f, 0.25f);
+            ApplySensitivity();
+            Save();
+        }
+        private static void ApplySensitivity()
+        {
+            FirstPersonExplorer player = UnityEngine.Object.FindFirstObjectByType<FirstPersonExplorer>();
+            if (player) player.SetLookSensitivity(sensitivity);
+        }
         private static void SetNotice(string value) { notice = value; noticeUntil = Time.unscaledTime + 2.2f; }
 
         public static void DrawEditor()
