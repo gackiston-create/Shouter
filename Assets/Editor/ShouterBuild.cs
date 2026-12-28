@@ -583,6 +583,9 @@ namespace Shouter.Editor
             var controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
             controller.AddParameter("Crouch", AnimatorControllerParameterType.Bool);
+            var baseLayer = controller.layers[0];
+            baseLayer.iKPass = true;
+            controller.layers = new[] { baseLayer };
 
             var stateMachine = controller.layers[0].stateMachine;
             var idleState = stateMachine.AddState("Idle");
@@ -760,6 +763,9 @@ namespace Shouter.Editor
             var effects = playerRoot.GetComponentInChildren<BodycamCameraEffects>();
             if (!effects) throw new InvalidOperationException("BodycamCameraEffects is missing from the player camera rig.");
             effects.BindChest(chest, playerRoot.transform);
+            var handIk = animator.gameObject.GetComponent<WeaponHandIK>();
+            if (!handIk) handIk = animator.gameObject.AddComponent<WeaponHandIK>();
+            Debug.Log("SHOUTER_PLAYER_WEAPON_HAND_IK_COMPONENT_READY animator=" + animator.name);
             Debug.Log("SHOUTER_PLAYER_CHEST_CAMERA_READY bone=" + chest.name + " rendererCount=" + renderers.Length);
             return animator;
         }
