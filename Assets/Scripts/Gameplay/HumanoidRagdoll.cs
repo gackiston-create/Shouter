@@ -86,6 +86,9 @@ namespace Shouter.Gameplay
                 body.interpolation = RigidbodyInterpolation.Interpolate;
                 body.collisionDetectionMode = CollisionDetectionMode.Continuous;
             }
+            // Do not let dormant ragdoll shapes interfere with locomotion or AI navigation.
+            foreach (Collider collider in colliders)
+                if (collider) collider.enabled = false;
             built = bodies.Count >= 10;
             Debug.Log("SHOUTER_RAGDOLL_BUILT bodies=" + bodies.Count + " ready=" + built);
         }
