@@ -256,6 +256,9 @@ namespace Shouter.Gameplay
                     vitals.SetAutomationInvulnerable(false);
                     vitals.ApplyDamage(vitals.MaximumHealth);
                     return "{\"ok\":true}";
+                case "kill_enemy":
+                    if (enemy) enemy.ApplyDamage(1000f, enemy.transform.position + Vector3.up * 1.1f, enemy.transform.forward);
+                    return "{\"ok\":true}";
                 case "layout_adjust":
                     TouchHudLayout.AdjustSelectedForTest(command.sizeDelta, command.opacityDelta);
                     return "{\"ok\":true}";
