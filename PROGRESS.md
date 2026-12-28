@@ -387,3 +387,11 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - A new Android camera acceptance workflow for PR #20 was started on 2026-12-28 (run `52234825467`); result is pending at this checkpoint. An earlier concurrent run `52234813365` was cancelled. No camera pass is claimed.
 - Recorded the owner's eight requirements and made them authoritative over conflicting v7 details. Map redesign is explicitly excluded from Phase 1.
 - Next: inspect the latest camera run and its failure evidence; close camera defects before integrating arm/weapon animation, ragdoll and the owner-specified HUD settings redesign.
+
+
+## 2026-12-28 — First concrete defect fix: enemy death scale and ragdoll
+
+- Source audit found the exact cause of the reported ~10 cm enemy collapse: `CombatTarget.ApplyDamage` explicitly set the entire enemy root's local scale to `(1, 0.12, 1)` on defeat. This was not a mysterious physics solver issue; the code directly flattened the whole character.
+- Removed the destructive root-scale assignment. Added a humanoid-bone ragdoll builder with dormant rigidbodies, segment colliders and CharacterJoint links; on death it disables the Animator, activates the physical rig and applies an impact impulse while preserving the character root scale.
+- Added bridge telemetry and a dedicated Android ragdoll acceptance script to verify rig construction, active physics bodies and unchanged root scale before/after death.
+- Status: implementation committed on `feature/phase1-player-core`; Unity compilation and Android runtime verification are still pending. Do not mark ragdoll complete until the APK test passes and the fall is visually reviewed.
