@@ -35,6 +35,7 @@ namespace Shouter.Gameplay
         private void Awake()
         {
             if (!animator) animator = GetComponent<Animator>();
+            if (!weapon) weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
         }
 
         private void OnAnimatorIK(int layerIndex)
