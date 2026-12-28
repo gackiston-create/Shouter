@@ -297,3 +297,19 @@ Six simultaneous fingers supersede the earlier five-finger requirement.
 - Fix next: make live BodyMount telemetry exactly 1.40 m high and 0.10 m forward (observed 1.416 / 0.0686 m).
 - Fix next: move human scale validation to the actual evaluated SkinnedMeshRenderer bounds in play mode and ground both characters. Editor-time report said 1.80 m, while live measured player 1.9128 m / enemy 1.9005 m and hostile feet were +0.240 m above root anchor.
 - Then rerun full camera-only acceptance from the beginning. No later camera system has yet been runtime-accepted. Keep HUD and six-finger work deferred.
+
+
+## 2026-12-28 — User-directed Phase 1 acceptance order
+
+The user's current requirements override conflicting presentation or interaction details in `bodycam_master_prompt_v7.md`; the v7 document is supplemental for technical detail and verification only. Work is divided into independently testable sub-milestones:
+
+1. Camera placement/feel and camera-to-weapon relationship.
+2. Properly connected hands/arms/weapon rig; sprint must lower the complete held weapon assembly while walking retains the normal ready pose.
+3. Locomotion, transitions, sprint, and left/right peek with coherent body/arms/weapon response.
+4. Weapon handling: mass/inertia, physically convincing recoil and recovery, firing feedback.
+5. Enemy death ragdoll must preserve human proportions and collapse through valid joint physics (never shrink to a tiny height).
+6. HUD settings redesign and functional persistence. User's required visual layout: square gear icon; black panel/background; white buttons with centered black labels; Save and Cancel; selected-button size slider; opacity slider below size; sensitivity slider. Changes must preview immediately and Save/Cancel must work without restarting the game.
+
+Explicit exclusion: do not redesign the map during this phase. Later phases are graphics, map structure/geometry, AI, then game-mode concept selection.
+
+Acceptance is based on actual Android runtime interaction and reviewed evidence, not source presence or a green compile alone.
