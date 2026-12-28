@@ -206,3 +206,10 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Root cause of the visible 10 cm collapse was found in `CombatTarget.ApplyDamage`: death explicitly changed the whole enemy root scale to Y=0.12. That assignment has been removed.
 - A bone-based ragdoll implementation and runtime acceptance instrumentation are committed on `feature/phase1-player-core`. It builds physical bodies on humanoid torso/head/arms/legs/feet and activates them only when defeated.
 - Blocker status: awaiting a Unity Android compile, emulator death test, and visual inspection. A successful compile alone will not close this item.
+
+
+## B47 — First-person hand rig and HUD settings require Android acceptance (2026-12-28)
+
+- Weapon-hand IK is now wired to the validated M4 `RightHandGrip` and `LeftHand_IK` sockets; the generated Animator Controller has IK Pass enabled. A smooth sprint-only low-ready weapon pose is implemented. Runtime hand-to-socket error and sprint pose telemetry are exposed.
+- The HUD editor now has explicit mobile touch hit-testing for Save, Cancel and all three sliders, plus transactional persistence. A touch-driven Android acceptance script exercises the actual gear button, button drag, size, opacity, sensitivity, Save and Cancel.
+- No source-level implementation is considered accepted until run `52236033121` builds and the Android emulator tests pass. Inspect the gameplay video for visible arm/weapon alignment and the new settings panel.
