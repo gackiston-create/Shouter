@@ -109,11 +109,19 @@ namespace Shouter.Gameplay
                 }
                 else
                 {
-                    Rect layoutButton = new Rect(Screen.width - 112f * scale, 18f * scale, 94f * scale, 34f * scale);
-                    Color previousBackground = GUI.backgroundColor;
-                    GUI.backgroundColor = new Color(0.08f, 0.13f, 0.17f, 1f);
-                    GUI.Box(layoutButton, "LAYOUT", button);
-                    GUI.backgroundColor = previousBackground;
+                    Rect layoutButton = new Rect(Screen.width - 64f * scale, 18f * scale, 44f * scale, 44f * scale);
+                    GUI.color = Color.white;
+                    GUI.DrawTexture(layoutButton, pixel);
+                    GUI.color = Color.black;
+                    GUIStyle gearStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = Mathf.RoundToInt(25f * scale),
+                        fontStyle = FontStyle.Bold,
+                        alignment = TextAnchor.MiddleCenter,
+                        normal = { textColor = Color.black }
+                    };
+                    GUI.Label(layoutButton, "⚙", gearStyle);
+                    GUI.color = Color.white;
                     TouchHudLayout.DrawEditor();
                 }
             }
