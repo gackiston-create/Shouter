@@ -199,3 +199,12 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Run `52136838104`: Unity build, clean ARM64 APK build, and APK content audit succeeded. Android 15 camera acceptance failed at the initial standing mount forward-offset assertion (measured 0.0686 m versus the then-tested 0.08–0.12 m band).
 - Same runtime snapshot: player rendered height 1.9128 m and hostile 1.9005 m, above the 1.80 m ±0.05 m target; camera mount height 1.416 m, chest position follow error 0.00085 m, chest rotation error 0.168°, near clip 0.03 m. Later camera checks were not reached in this run.
 - APK upload was skipped solely because workflow used `if: success()` after the camera test failure. Workflow now always uploads the already-built clean release APK; this is a test build for owner evaluation, not a fully camera-accepted release.
+
+
+## 2026-12-28 — Active Phase 1 blockers
+
+- Camera acceptance run `52146948547` failed in the Android emulator before the movement/aim scenarios: actual mount telemetry was 1.4184 m high and 0.0708 m forward against the 1.40 m / 0.10 m target. Source correction now uses player-root forward/up axes; acceptance now waits for the spring-damped mount to settle. New run `52234825467` is in progress; outcome not yet known.
+- The same failed run did produce a clean ARM64 release APK and passed its APK audit, but that artifact is not accepted as a verified gameplay build because the emulator acceptance gate failed.
+- Camera acceptance still needs full scenario completion and visual review after the calibration fix.
+- User-confirmed runtime defects remain unverified/unfixed: enemy ragdoll collapsing to ~10 cm; camera framing/placement feels wrong; hands/arms detach from weapon during sprint; walking/run weapon poses need distinct correct transitions; weapon mass/recoil/handling and peek/locomotion feel remain poor; HUD editor controls and Done/Save/Cancel are nonfunctional. HUD redesign must follow the user's exact visual and control requirements recorded in PLAN.md.
+- Map redesign is explicitly deferred and must not be included in this phase.
