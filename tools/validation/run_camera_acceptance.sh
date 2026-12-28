@@ -51,6 +51,7 @@ adb forward --remove tcp:47621 2>/dev/null || true; adb forward tcp:47621 tcp:47
 adb shell rm -f /sdcard/shouter-camera.mp4
 adb shell screenrecord --bit-rate 5000000 --time-limit 180 /sdcard/shouter-camera.mp4 >/tmp/shouter-camera-screenrecord.log 2>&1 &
 SCREENRECORD_HOST_PID=$!; RECORDING=1; sleep 2
+python3 tools/mobile-agent/run_weapon_hand_acceptance.py
 python3 tools/mobile-agent/run_camera_acceptance.py
 python3 tools/mobile-agent/run_ragdoll_acceptance.py
 python3 tools/mobile-agent/run_hud_settings_acceptance.py
