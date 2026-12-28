@@ -297,3 +297,29 @@ Six simultaneous fingers supersede the earlier five-finger requirement.
 - Fix next: make live BodyMount telemetry exactly 1.40 m high and 0.10 m forward (observed 1.416 / 0.0686 m).
 - Fix next: move human scale validation to the actual evaluated SkinnedMeshRenderer bounds in play mode and ground both characters. Editor-time report said 1.80 m, while live measured player 1.9128 m / enemy 1.9005 m and hostile feet were +0.240 m above root anchor.
 - Then rerun full camera-only acceptance from the beginning. No later camera system has yet been runtime-accepted. Keep HUD and six-finger work deferred.
+
+
+## Owner-directed Phase 1 — playable FPS core (2026-12-28)
+
+**Priority and authority:** The owner's latest explicit gameplay and UI requirements override conflicting details in the older v7 specification. Use v7 only as supplemental technical reference and acceptance-detail source. Do not silently restore any v7 requirement that conflicts with the owner's directions.
+
+### In-scope defects to close
+1. Enemy death ragdoll must preserve full character proportions and collapse/fall naturally; diagnose root scale, Animator-to-Rigidbody handoff, joint setup and ground collision rather than masking the symptom.
+2. Rebuild camera placement and behavior as a coherent human/bodycam rig; validate framing, body/chest relation, motion, and camera/weapon interaction in runtime.
+3. Bind both hands to the M4 using a real arm/weapon rig and hand IK. Sprint uses a coherent low-ready carry pose; ordinary walking retains the normal weapon-ready pose. No independently drifting hands or weapon.
+4. Replace the broken HUD layout/settings panel with the owner's requested visual design and working controls: square gear icon; black panel/background; white buttons with centered black labels; Save and Cancel; selected-control size percentage slider; opacity slider below it; camera sensitivity slider. Moving/resizing/fading controls previews immediately; Save persists without restarting; Cancel restores the pre-edit state. Settings must survive app restart.
+5. **Explicitly out of scope:** do not redesign the map, map structure, terrain or environment art in this phase.
+6. Rework movement, peek/lean, sprint, weapon handling and firing as connected systems. Add believable weapon mass/inertia, individualized recoil and return, and movement/stace influence. Avoid generic one-pattern shake or cosmetic-only weapon lowering.
+7. Repair all settings interactions and persistence; every visible control must have a verified action.
+8. Investigate the reported dry/unnatural camera rotation through runtime measurements and visual review; retain independent camera/weapon aim where appropriate, but provide natural inertial coupling and coherent body response.
+
+### Execution order
+A. Audit current main and in-flight camera/HUD branches; do not merge an unverified PR or discard unique work.
+B. Complete and runtime-verify camera placement, aim response, body follow, lens, movement interaction and death behavior.
+C. Complete the arm/weapon rig, walk/sprint poses, peek/lean and weapon physics/recoil.
+D. Fix and verify enemy ragdoll.
+E. Rebuild HUD settings to the owner's design, including working Save/Cancel, size, opacity, sensitivity, drag positioning and durable persistence.
+F. Run integrated Android emulator tests, inspect screenshots/video and logs, fix failures, then build a clean installable APK for owner testing.
+
+### Acceptance rule
+No source-only claim counts as completion. Verify behavior in a built Android runtime. The phase is complete only when all eight owner-reported issues are fixed or a concrete external blocker is recorded. Keep the existing Unity 6000.3.31f1 + URP 17.3.0, Android-first scope, user-supplied M4 and existing map untouched. Commit each working step. Update PROGRESS.md, DECISIONS.md and BLOCKERS.md as evidence changes.
