@@ -213,3 +213,9 @@ The Android smoke workflow on the earlier main build (run 51765816562) logged a 
 - Weapon-hand IK is now wired to the validated M4 `RightHandGrip` and `LeftHand_IK` sockets; the generated Animator Controller has IK Pass enabled. A smooth sprint-only low-ready weapon pose is implemented. Runtime hand-to-socket error and sprint pose telemetry are exposed.
 - The HUD editor now has explicit mobile touch hit-testing for Save, Cancel and all three sliders, plus transactional persistence. A touch-driven Android acceptance script exercises the actual gear button, button drag, size, opacity, sensitivity, Save and Cancel.
 - No source-level implementation is considered accepted until run `52236033121` builds and the Android emulator tests pass. Inspect the gameplay video for visible arm/weapon alignment and the new settings panel.
+
+
+## B48 — Generated helmet proportions need correction (2026-12-28)
+
+- The latest Field Operator preview artifact shows the olive combat helmet is visibly too large from front and rear views. The helmet is a separate bone-parented accessory in `tools/blender/process_field_operator.py`.
+- Before accepting the character asset, reduce the helmet shell and impact-rim dimensions, regenerate the FBX, and inspect all turntable angles. The current Android build uses the current asset; this correction requires a subsequent asset/build pass.
