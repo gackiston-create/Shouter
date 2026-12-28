@@ -15,10 +15,15 @@ namespace Shouter.Gameplay
         private Animator animator;
         private WeaponController weapon;
         private bool warnedMissingTargets;
+        private bool reportedActive;
+        private float rightHandError = -1f;
+        private float leftHandError = -1f;
 
         public bool IsBound => animator && weapon;
         public bool HasBothTargets => weapon && weapon.HasBothHandTargets;
         public float AppliedWeight => handWeight;
+        public float RightHandPositionError => rightHandError;
+        public float LeftHandPositionError => leftHandError;
 
         public void Bind(Animator targetAnimator, WeaponController targetWeapon)
         {
@@ -36,6 +41,17 @@ namespace Shouter.Gameplay
         {
             if (!animator) animator = GetComponent<Animator>();
             if (!weapon) weapon = UnityEngine.Object.FindFirstObjectByType<WeaponController>();
+        }
+
+        private void LateUpdate()
+        {
+            if (!animator || !weapon) return;
+            Transform rightHand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+            Transform leftHand = animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            rightHandError = rightHand && weapon.RightHandTarget
+                ? Vector3.Distance(rightHand.position, weapon.RightHandTarget.position) : -1f;
+            leftHandError = leftHand && weapon.LeftHandTarget
+                ? Vector3.Distance(leftHand.position, weapon.LeftHandTarget.position) : -1f;
         }
 
         private void OnAnimatorIK(int layerIndex)
@@ -59,6 +75,11 @@ namespace Shouter.Gameplay
 
             SetHandWeight(AvatarIKGoal.RightHand, rightTarget, handWeight);
             SetHandWeight(AvatarIKGoal.LeftHand, leftTarget, handWeight);
+            if (!reportedActive)
+            {
+                reportedActive = true;
+                Debug.Log("SHOUTER_WEAPON_HAND_IK_ACTIVE right=" + rightTarget.name + " left=" + leftTarget.name);
+            }
             ApplyElbowHint(AvatarIKHint.RightElbow, HumanBodyBones.RightUpperArm,
                 HumanBodyBones.RightLowerArm, 1f);
             ApplyElbowHint(AvatarIKHint.LeftElbow, HumanBodyBones.LeftUpperArm,
