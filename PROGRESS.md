@@ -378,3 +378,12 @@ Source of truth: the single uploaded `bodycam_master_prompt_v7.md`. This ledger 
 - Latest run `52136838104` on commit `7cb06194cc90c2779e9919fcc8d53a56073ee23d`: Unity build succeeded, clean ARM64 release APK build succeeded, and the APK contents audit succeeded. The Android emulator camera acceptance did not pass; it stopped at the standing mount forward-offset check.
 - Runtime telemetry from that run also reports player visual height 1.913 m and hostile visual height 1.901 m (not the 1.80 m target); standing mount height 1.416 m and forward offset 0.069 m. Treat these as remaining camera/character calibration defects, not completed acceptance.
 - APK upload had been guarded by `if: success()`, so it was skipped when camera acceptance failed even though the clean release APK was built. The upload condition is changed to `if: always()` so the most recent built APK can be delivered for owner evaluation while the remaining acceptance items stay open.
+
+
+## 2026-12-28 — Owner-directed Phase 1 started
+
+- Created isolated integration branch `feature/phase1-player-core` from the latest camera acceptance line at `49630588aa2598870da6d304d619c52238ce96e7`; no existing branches or PRs were deleted or merged.
+- Audited current main, PR #20 camera branch and PR #21 six-finger HUD branch. Main still contains legacy camera control and OnGUI HUD code; PR #20 contains a substantially newer chest-mounted camera, damped decoupled aim, weapon inertia/recoil, muzzle-origin fire and camera acceptance harness. PR #20 remains unmerged and requires Android runtime acceptance. PR #21 is based on a separate older HUD branch and is not yet integrated.
+- A new Android camera acceptance workflow for PR #20 was started on 2026-12-28 (run `52234825467`); result is pending at this checkpoint. An earlier concurrent run `52234813365` was cancelled. No camera pass is claimed.
+- Recorded the owner's eight requirements and made them authoritative over conflicting v7 details. Map redesign is explicitly excluded from Phase 1.
+- Next: inspect the latest camera run and its failure evidence; close camera defects before integrating arm/weapon animation, ragdoll and the owner-specified HUD settings redesign.
